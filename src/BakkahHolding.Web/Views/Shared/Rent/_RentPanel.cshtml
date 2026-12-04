@@ -1,0 +1,34 @@
+@* Rent panel for the property details page. Render with:
+   <partial name="~/Views/Shared/Rent/_RentPanel.cshtml" model="Model" />   (Model = Property) *@
+@model BakkahHolding.Domain.Entities.Property
+@if (Model.RentAmount is > 0)
+{
+    var period = Model.RentPeriod ?? BakkahHolding.Domain.Enums.RentPeriod.Monthly;
+    var rented = Model.Status == BakkahHolding.Domain.Entities.PropertyStatus.Rented;
+    <section class="card rent-panel" aria-labelledby="rent-panel-title">
+        <div class="card-body stack">
+            <span class="eyebrow">@L("rent.panel.eyebrow")</span>
+            <h3 id="rent-panel-title" class="h3">@Money(Model.RentAmount.Value, Model.CurrencyCode)
+                <small class="text-muted">/ @L("rent.period." + period)</small></h3>
+            @if (rented)
+            {
+                <span class="badge badge-neutral">@L("rent.panel.rented")</span>
+                <p class="text-muted">@L("rent.panel.rentedHint")</p>
+            }
+            else if (Model.Status == BakkahHolding.Domain.Entities.PropertyStatus.Available)
+            {
+                <span class="badge badge-success">@L("rent.panel.available")</span>
+                <p class="text-muted">@L("rent.panel.contactHint")</p>
+                <a class="btn btn-primary" asp-controller="Contact" asp-action="Index" asp-area="">@L("shared.contactUs")</a>
+            }
+            else
+            {
+                <span class="badge badge-warning">@L("rent.panel.unavailable")</span>
+            }
+            @if (Can(BakkahHolding.Domain.Constants.Permissions.Customer.Leases))
+            {
+                <a class="btn btn-outline btn-sm" href="/User/Leases">@L("rent.panel.myLease")</a>
+            }
+        </div>
+    </section>
+}

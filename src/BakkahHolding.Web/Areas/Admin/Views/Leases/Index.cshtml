@@ -1,0 +1,62 @@
+@model BakkahHolding.Web.Models.Rent.LeaseListViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("rent.leases.title");
+    var pager = new BakkahHolding.Web.Models.Rent.RentPagerModel(Model.Leases.Page, Model.Leases.TotalPages, Model.Leases.Total,
+        p => Url.Action("Index", new { status = Model.Status, propertyId = Model.PropertyId, page = p })!);
+}
+<div class="page-header">
+    <h1>@L("rent.leases.title")</h1>
+    @if (Can(Permissions.Leases.Manage))
+    {
+        <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("rent.leases.new")</a>
+    }
+</div>
+
+<form method="get" class="card card-body mb-2">
+    <div class="stack-row gap-2 center-y">
+        <div class="form-group">
+            <label class="label" for="status">@L("shared.status")</label>
+            <select class="select" id="status" name="status">
+                <option value="">@L("shared.all")</option>
+                @foreach (var s in Enum.GetValues<LeaseStatus>())
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@L("rent.leaseStatus." + s)</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-dark">@L("shared.filter")</button>
+        <a class="btn btn-ghost" asp-action="Index">@L("shared.reset")</a>
+    </div>
+</form>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>#</th><th>@L("rent.field.property")</th><th>@L("rent.field.tenant")</th><th>@L("rent.field.monthlyRent")</th>
+                <th>@L("rent.field.start")</th><th>@L("rent.field.end")</th><th>@L("shared.status")</th><th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Model.Leases.Items)
+            {
+                <tr>
+                    <td>@l.Id</td>
+                    <td>@(l.Property == null ? "-" : Pick(l.Property.Title, l.Property.TitleBn))</td>
+                    <td>@(Model.Tenants.TryGetValue(l.TenantUserId, out var t) ? t.Name : "-")</td>
+                    <td>@Money(l.MonthlyRent, l.Currency)</td>
+                    <td>@Date(l.StartDate, "dd MMM yyyy")</td>
+                    <td>@DateOrDash(l.EndDate, "dd MMM yyyy")</td>
+                    <td><partial name="~/Views/Shared/Rent/_LeaseBadge.cshtml" model="l" /></td>
+                    <td class="actions"><a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@l.Id">@L("shared.details")</a></td>
+                </tr>
+            }
+            @if (!Model.Leases.Items.Any())
+            {
+                <tr><td colspan="8" class="table-empty">@L("rent.leases.empty")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<partial name="~/Views/Shared/Rent/_Pager.cshtml" model="pager" />

@@ -1,0 +1,63 @@
+@model HomeViewModel
+@using BakkahHolding.Application.Interfaces
+@{
+    // Background media chosen by the admin (single image, slideshow or video); the site-settings hero image is the fallback.
+    var hero = Model.Hero ?? new HeroMediaSettings();
+    var mode = hero.EffectiveMode;
+    var bgUrl = !string.IsNullOrEmpty(hero.BackgroundImage) ? hero.BackgroundImage
+              : !string.IsNullOrEmpty(Model.HeroBackgroundImage) ? Model.HeroBackgroundImage
+              : Site.Branding.HeroImage;
+    var overlayStep = Math.Clamp(hero.OverlayPercent / 10, 0, 9);
+    var slides = mode == HeroMediaSettings.ModeSlideshow ? hero.Slides : new List<HeroSlide>();
+
+    var title = Pick(Site.Branding.HeroTitle);
+    if (string.IsNullOrWhiteSpace(title)) title = Pick(Site.Branding.Tagline);
+    if (string.IsNullOrWhiteSpace(title)) title = L("public.home.heroTitle");
+    var subtitle = Pick(Site.Branding.HeroSubtitle);
+    if (string.IsNullOrWhiteSpace(subtitle)) subtitle = L("public.home.heroSubtitle");
+}
+<section class="hero hero-overlay-@overlayStep @(hero.KenBurns ? "hero-ken" : "")">
+    <div class="hero-media" @(mode == HeroMediaSettings.ModeSlideshow ? "data-hero-slides" : "") data-interval="@hero.SlideIntervalSeconds">
+        @if (mode == HeroMediaSettings.ModeSlideshow)
+        {
+            @for (var i = 0; i < slides.Count; i++)
+            {
+                <img class="hero-slide @(i == 0 ? "active" : "")" src="@slides[i].Image" alt="" data-caption="@slides[i].Caption" data-link="@slides[i].Link"
+                     loading="@(i == 0 ? "eager" : "lazy")" decoding="async" />
+            }
+        }
+        else if (mode == HeroMediaSettings.ModeVideo)
+        {
+            var videoType = hero.VideoPath!.EndsWith(".webm", StringComparison.OrdinalIgnoreCase) ? "video/webm" : "video/mp4";
+            <video autoplay muted loop playsinline preload="metadata" poster="@(hero.VideoPoster ?? bgUrl)" aria-hidden="true" tabindex="-1">
+                <source src="@hero.VideoPath" type="@videoType" />
+            </video>
+        }
+        else if (!string.IsNullOrEmpty(bgUrl))
+        {
+            <img src="@bgUrl" alt="" fetchpriority="high" decoding="async" />
+        }
+    </div>
+    @if (mode == HeroMediaSettings.ModeSlideshow)
+    {
+        <a class="hero-caption" data-hero-caption hidden></a>
+    }
+    <div class="container">
+        <div class="hero-content" data-reveal>
+            <span class="eyebrow">@Pick(Site.Branding.SiteName)</span>
+            <h1>@title</h1>
+            <p class="lead">@subtitle</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary btn-lg" asp-controller="Property" asp-action="Index">@L("public.home.browseProperties")</a>
+                <a class="btn btn-outline-light btn-lg" asp-controller="Contact" asp-action="Index">@L("shared.contactUs")</a>
+            </div>
+            @if (Model.TotalProperties > 0 || Model.TotalAgents > 0)
+            {
+                <div class="hero-stats">
+                    @if (Model.TotalProperties > 0) { <div><strong>@Num(Model.TotalProperties)+</strong><span>@L("public.home.statProperties")</span></div> }
+                    @if (Model.TotalAgents > 0) { <div><strong>@Num(Model.TotalAgents)+</strong><span>@L("public.home.statAgents")</span></div> }
+                </div>
+            }
+        </div>
+    </div>
+</section>

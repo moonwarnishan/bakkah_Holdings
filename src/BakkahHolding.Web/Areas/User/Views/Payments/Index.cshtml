@@ -1,0 +1,82 @@
+@model BakkahHolding.Web.ViewModels.Payments.UserPaymentsViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.ViewModels.Payments
+@{
+    ViewData["Title"] = L("payments.user.title");
+}
+
+<link rel="stylesheet" href="~/css/modules/payments.css" asp-append-version="true" />
+
+@await Html.PartialAsync("_PaymentsFlash")
+
+<div class="page-header">
+    <div>
+        <h1>@L("payments.user.title")</h1>
+        <p class="text-muted">@L("payments.user.subtitle")</p>
+    </div>
+</div>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("payments.field.transaction")</th>
+                <th>@L("payments.field.purpose")</th>
+                <th>@L("payments.field.method")</th>
+                <th>@L("shared.amount")</th>
+                <th>@L("shared.status")</th>
+                <th>@L("shared.date")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Payments.Items.Count == 0)
+            {
+                <tr><td colspan="7" class="table-empty">@L("payments.user.empty")</td></tr>
+            }
+            @foreach (var p in Model.Payments.Items)
+            {
+                <tr>
+                    <td class="pay-mono">@p.TranId</td>
+                    <td>@L("payments.purpose." + p.Purpose.ToString().ToLowerInvariant())</td>
+                    <td>@L("payments.method." + p.Method.ToString().ToLowerInvariant())</td>
+                    <td class="pay-amount">@Money(p.Amount, p.Currency)</td>
+                    <td>@await Html.PartialAsync("_PaymentStatusBadge", p.Status)</td>
+                    <td class="nowrap">@(LocalDateTime((p.PaidAt ?? p.CreatedAt)))</td>
+                    <td class="actions"><a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@p.Id">@L("shared.details")</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@await Html.PartialAsync("_PaymentsPager", new PagerModel("/User/Payments", Model.Payments.Page, Model.Payments.TotalPages, new Dictionary<string, string?>()))
+
+@if (Model.Transfers.Count > 0)
+{
+    <h2 class="pay-section-title">@L("payments.user.transfers")</h2>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>@L("payments.bank.reference")</th>
+                    <th>@L("shared.amount")</th>
+                    <th>@L("shared.status")</th>
+                    <th>@L("shared.date")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.Transfers)
+                {
+                    var tone = t.Status switch { BankTransferStatus.Confirmed => "success", BankTransferStatus.Rejected => "danger", _ => "warning" };
+                    <tr>
+                        <td class="pay-mono">@t.ReferenceNo</td>
+                        <td class="pay-amount">@Money(t.Amount, t.Currency)</td>
+                        <td><span class="badge badge-@tone">@L("payments.bank.status." + t.Status.ToString().ToLowerInvariant())</span></td>
+                        <td class="nowrap">@LocalDateTime(t.CreatedAt)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,154 @@
+@using BakkahHolding.Web.ViewModels.Marketplace
+@model ServiceItemForm
+@* Shared create/edit form. Fields are plain inputs (no prefix) so POST binding and ModelState keys stay simple. *@
+@{
+    var isNew = Model.Id == 0;
+    var categories = ViewBag.Categories as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+}
+<form method="post" enctype="multipart/form-data" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id.ToString())">
+    @Html.ValidationSummary(true, "", new { @class = "validation-summary-errors" })
+    <div class="svc-two-col">
+        <div class="stack">
+            <div class="card">
+                <div class="card-body">
+                    <div class="svc-form-grid">
+                        <div class="form-group full">
+                            <label class="label" for="ServiceCategoryId">@L("services.admin.col.category")</label>
+                            <select class="select" id="ServiceCategoryId" name="ServiceCategoryId" required>
+                                <option value="">@L("shared.select")</option>
+                                @foreach (var c in categories)
+                                {
+                                    <option value="@c.Value" selected="@(c.Value == Model.ServiceCategoryId.ToString())">@c.Text</option>
+                                }
+                            </select>
+                            @Html.ValidationMessage("ServiceCategoryId", new { @class = "form-error" })
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="NameEn">@L("services.admin.field.nameEn")</label>
+                            <input class="input" id="NameEn" name="NameEn" value="@Model.NameEn" maxlength="200" required />
+                            @Html.ValidationMessage("NameEn", new { @class = "form-error" })
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="NameBn">@L("services.admin.field.nameBn")</label>
+                            <input class="input" id="NameBn" name="NameBn" value="@Model.NameBn" maxlength="200" />
+                            @Html.ValidationMessage("NameBn", new { @class = "form-error" })
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="SummaryEn">@L("services.admin.field.summaryEn")</label>
+                            <textarea class="textarea" id="SummaryEn" name="SummaryEn" rows="2" maxlength="500">@Model.SummaryEn</textarea>
+                            @Html.ValidationMessage("SummaryEn", new { @class = "form-error" })
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="SummaryBn">@L("services.admin.field.summaryBn")</label>
+                            <textarea class="textarea" id="SummaryBn" name="SummaryBn" rows="2" maxlength="500">@Model.SummaryBn</textarea>
+                            @Html.ValidationMessage("SummaryBn", new { @class = "form-error" })
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="DescriptionEn">@L("services.admin.field.descriptionEn")</label>
+                            <textarea class="textarea" id="DescriptionEn" name="DescriptionEn" rows="6">@Model.DescriptionEn</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="DescriptionBn">@L("services.admin.field.descriptionBn")</label>
+                            <textarea class="textarea" id="DescriptionBn" name="DescriptionBn" rows="6">@Model.DescriptionBn</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="DurationEn">@L("services.admin.field.durationEn")</label>
+                            <input class="input" id="DurationEn" name="DurationEn" value="@Model.DurationEn" maxlength="200" />
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="DurationBn">@L("services.admin.field.durationBn")</label>
+                            <input class="input" id="DurationBn" name="DurationBn" value="@Model.DurationBn" maxlength="200" />
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="Slug">@L("services.admin.field.slug")</label>
+                            <input class="input" id="Slug" name="Slug" value="@Model.Slug" maxlength="150" />
+                            <span class="form-hint">@L("services.admin.field.slugHint")</span>
+                            @Html.ValidationMessage("Slug", new { @class = "form-error" })
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h2 class="h4">@L("services.admin.field.pricing")</h2></div>
+                <div class="card-body">
+                    <div class="svc-form-grid">
+                        <div class="form-group full">
+                            <label class="label" for="PriceType">@L("services.admin.field.priceType")</label>
+                            <select class="select" id="PriceType" name="PriceType">
+                                <option value="@((int)ServicePriceType.Fixed)" selected="@(Model.PriceType == ServicePriceType.Fixed)">@L("services.admin.priceType.fixed")</option>
+                                <option value="@((int)ServicePriceType.StartingFrom)" selected="@(Model.PriceType == ServicePriceType.StartingFrom)">@L("services.admin.priceType.startingFrom")</option>
+                                <option value="@((int)ServicePriceType.Quote)" selected="@(Model.PriceType == ServicePriceType.Quote)">@L("services.admin.priceType.quote")</option>
+                            </select>
+                            <span class="form-hint">@L("services.admin.field.priceTypeHint")</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="BasePrice">@L("services.admin.field.price")</label>
+                            <input class="input" id="BasePrice" name="BasePrice" type="number" step="0.01" min="0" value="@(Model.BasePrice?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" />
+                            @Html.ValidationMessage("BasePrice", new { @class = "form-error" })
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="Currency">@L("services.admin.field.currency")</label>
+                            <input class="input" id="Currency" name="Currency" value="@Model.Currency" maxlength="3" required />
+                            @Html.ValidationMessage("Currency", new { @class = "form-error" })
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="PriceUnitEn">@L("services.admin.field.unitEn")</label>
+                            <input class="input" id="PriceUnitEn" name="PriceUnitEn" value="@Model.PriceUnitEn" maxlength="100" />
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="PriceUnitBn">@L("services.admin.field.unitBn")</label>
+                            <input class="input" id="PriceUnitBn" name="PriceUnitBn" value="@Model.PriceUnitBn" maxlength="100" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stack">
+            <div class="card">
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="label" for="image">@L("services.admin.field.image")</label>
+                        @if (!string.IsNullOrEmpty(Model.Image))
+                        {
+                            <img class="svc-detail-image mb-2" src="@Model.Image" alt="" />
+                            <label class="check"><input type="checkbox" name="removeImage" value="true" /> @L("services.admin.field.removeImage")</label>
+                        }
+                        <input class="input" id="image" type="file" name="image" accept="image/*" />
+                        <span class="form-hint">@L("services.admin.field.imageHint")</span>
+                        @Html.ValidationMessage("Image", new { @class = "form-error" })
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-body stack">
+                    <div class="form-group">
+                        <label class="label" for="SortOrder">@L("services.admin.field.order")</label>
+                        <input class="input" id="SortOrder" name="SortOrder" type="number" value="@Model.SortOrder" />
+                    </div>
+                    <div class="cluster">
+                        <label class="switch">
+                            <input type="checkbox" name="IsActive" value="true" checked="@Model.IsActive" />
+                            <span class="slider"></span>
+                        </label>
+                        <input type="hidden" name="IsActive" value="false" />
+                        <span>@L("shared.active")</span>
+                    </div>
+                    <div class="cluster">
+                        <label class="switch">
+                            <input type="checkbox" name="IsFeatured" value="true" checked="@Model.IsFeatured" />
+                            <span class="slider"></span>
+                        </label>
+                        <input type="hidden" name="IsFeatured" value="false" />
+                        <span>@L("services.admin.featured")</span>
+                    </div>
+                </div>
+            </div>
+            <div class="stack-row">
+                <button type="submit" class="btn btn-primary">@L("shared.save")</button>
+                <a class="btn btn-ghost" asp-action="Index">@L("shared.cancel")</a>
+            </div>
+        </div>
+    </div>
+</form>

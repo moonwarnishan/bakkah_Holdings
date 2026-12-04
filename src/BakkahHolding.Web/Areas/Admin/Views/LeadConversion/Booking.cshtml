@@ -1,0 +1,69 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadConvertPageModel<BakkahHolding.Web.Models.Leads.Insights.LeadConvertBookingForm>
+@using BakkahHolding.Application.Interfaces
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.Models.Leads.Insights
+@{
+    ViewData["Title"] = L("leads.insights.convert.booking");
+    var f = Model.Form;
+    var canSubmit = Model.Account.State is LeadAccountState.Linked or LeadAccountState.Matched or LeadAccountState.CanCreate;
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header"><h1>@L("leads.insights.convert.booking")</h1></div>
+
+<form method="post" class="card" asp-action="Booking" asp-route-id="@Model.Lead.Id">
+    <div class="card-body stack">
+        <partial name="~/Views/Shared/Leads/_ConvertHeader.cshtml" model="new LeadConvertHeaderModel(Model.Lead, Model.Account, Model.Error)" />
+
+        <div class="grid grid-2 gap-3">
+            <div class="form-group">
+                <label class="label" for="PropertyId">@L("leads.insights.filter.property")</label>
+                <select class="select" id="PropertyId" name="PropertyId" required>
+                    <option value="">@L("shared.select")</option>
+                    @foreach (var p in Model.Options)
+                    {
+                        <option value="@p.Id" selected="@(p.Id == f.PropertyId)">@Pick(p.NameEn, p.NameBn)@(p.Amount.HasValue ? " - " + Money(p.Amount.Value, p.Currency) : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="PaymentMode">@L("leads.insights.convert.paymentMode")</label>
+                <select class="select" id="PaymentMode" name="PaymentMode" data-lead-paymode>
+                    @foreach (var m in Enum.GetValues<BookingPaymentMode>())
+                    {
+                        <option value="@m" selected="@(f.PaymentMode == m)">@L("leads.insights.convert.mode." + m.ToString().ToLowerInvariant())</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group" data-installment-only hidden>
+                <label class="label" for="TenureMonths">@L("leads.insights.convert.tenure")</label>
+                <input class="input" id="TenureMonths" name="TenureMonths" type="number" min="1" max="600" value="@f.TenureMonths" />
+            </div>
+            <div class="form-group" data-installment-only hidden>
+                <label class="label" for="DownPayment">@L("leads.insights.convert.downPayment") (@Site.Currency.Code)</label>
+                <input class="input" id="DownPayment" name="DownPayment" type="number" min="0" step="0.01" value="@(f.DownPayment?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="label" for="Notes">@L("shared.notes") (@L("shared.optional"))</label>
+            <textarea class="textarea" id="Notes" name="Notes" rows="3" maxlength="900">@f.Notes</textarea>
+        </div>
+
+        <div class="cluster">
+            @if (canSubmit)
+            {
+                <button type="submit" class="btn btn-primary">@L("leads.insights.convert.submit")</button>
+            }
+            else
+            {
+                <button type="submit" class="btn btn-primary" disabled>@L("leads.insights.convert.submit")</button>
+            }
+            <a class="btn btn-ghost" href="/Admin/Leads/Details/@Model.Lead.Id">@L("shared.cancel")</a>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/modules/leads-insights.js" asp-append-version="true"></script>
+}

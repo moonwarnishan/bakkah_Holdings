@@ -1,0 +1,52 @@
+/* Mortgage calculator popup (Views/Shared/_MortgageModal.cshtml). Design-system tokens only. */
+.mortgage-modal .modal-dialog { max-inline-size: 1040px; }
+.mortgage-modal .modal-header { background: var(--footer-bg); color: var(--on-dark); border-block-end: 0; align-items: flex-start; }
+.mortgage-modal .modal-title { color: var(--on-dark); margin-block: .15rem .25rem; }
+.mortgage-modal .modal-header p { margin: 0; color: var(--on-dark-muted); font-size: .9rem; }
+.mortgage-modal .modal-close { color: var(--on-dark); }
+.mc-eyebrow { font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--primary); }
+
+.mc-sticky { display: none; position: sticky; inset-block-start: 0; z-index: 2; justify-content: space-between; align-items: center; padding: .6rem 1rem; margin: -1.25rem -1.25rem 1rem; background: var(--surface-alt); border-block-end: 1px solid var(--border); font-size: .85rem; }
+.mc-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 1.5rem; }
+.mc-inputs { display: grid; gap: 1.25rem; align-content: start; }
+.mc-field-head { display: flex; justify-content: space-between; align-items: baseline; margin-block-end: .4rem; }
+.mc-field-head label { font-weight: 600; font-size: .85rem; }
+.mc-words { font-size: .8rem; color: var(--ink-soft); }
+.mc-badge { font-size: .8rem; font-weight: 700; color: var(--primary); }
+.mc-amount { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); padding-inline: .9rem; }
+.mc-amount input { flex: 1; min-inline-size: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; padding-block: .7rem; outline: none; }
+.mc-amount:focus-within { border-color: var(--primary); }
+.mc-prefix, .mc-suffix { color: var(--ink-soft); font-weight: 600; }
+.mc-range { inline-size: 100%; margin-block-start: .75rem; accent-color: var(--primary); }
+.mc-scale { display: flex; justify-content: space-between; font-size: .72rem; color: var(--ink-soft); }
+.mc-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .6rem; }
+.mc-chips button { border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); border-radius: var(--radius-pill); padding: .35rem .9rem; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.mc-chips button:hover { border-color: var(--primary); color: var(--primary); }
+.mc-chips button.is-active { background: var(--primary); border-color: var(--primary); color: var(--primary-contrast); }
+
+.mc-result { background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; display: grid; gap: 1rem; align-content: start; }
+.mc-result-label { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.mc-monthly { font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; color: var(--primary); line-height: 1.1; }
+.mc-result-sub { font-size: .85rem; color: var(--ink-soft); }
+.mc-breakdown { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+.mc-donut { --a: 0deg; --b: 0deg; inline-size: 7.5rem; block-size: 7.5rem; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: conic-gradient(var(--primary) 0 var(--a), var(--warning) var(--a) var(--b), var(--info) var(--b) 360deg); }
+.mc-donut > div { inline-size: 70%; block-size: 70%; border-radius: 50%; background: var(--surface-alt); display: grid; place-items: center; text-align: center; font-size: .7rem; color: var(--ink-soft); }
+.mc-donut strong { color: var(--ink); font-size: .85rem; }
+.mc-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; flex: 1; min-inline-size: 12rem; font-size: .85rem; }
+.mc-legend li { display: flex; align-items: center; gap: .5rem; }
+.mc-legend strong { margin-inline-start: auto; }
+.mc-dot { inline-size: .7rem; block-size: .7rem; border-radius: 50%; display: inline-block; }
+.mc-dot-pi { background: var(--primary); }
+.mc-dot-tax { background: var(--warning); }
+.mc-dot-ins { background: var(--info); }
+.mc-summary { display: grid; gap: .5rem; border-block-start: 1px solid var(--border-strong); padding-block-start: 1rem; font-size: .88rem; }
+.mc-summary > div { display: flex; justify-content: space-between; }
+.mc-cta { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: .85rem 1.2rem; border-radius: var(--radius-pill); background: var(--primary); color: var(--primary-contrast); font-weight: 600; text-decoration: none; letter-spacing: .02em; }
+.mc-cta:hover { background: var(--primary-dark); color: var(--primary-contrast); }
+.mc-note { margin: 0; font-size: .75rem; color: var(--ink-soft); }
+
+@media (max-width: 860px) {
+  .mc-grid { grid-template-columns: 1fr; }
+  .mc-sticky { display: flex; }
+}

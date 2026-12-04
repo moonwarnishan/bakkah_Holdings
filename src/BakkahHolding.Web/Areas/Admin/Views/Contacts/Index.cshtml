@@ -1,0 +1,213 @@
+@model List<Contact>
+@{
+    ViewData["Title"] = L("legacy.messages");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.messages")</h4>
+        <p class="text-muted mb-0">@L("legacy.contact-form-submissions")</p>
+    </div>
+    @if ((int)ViewBag.UnreadCount > 0)
+    {
+        <span class="badge bg-danger fs-6">@L("legacy.0-unread", (object?)(ViewBag.UnreadCount))</span>
+    }
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <form method="get" class="row g-2 align-items-end flex-grow-1">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="@L("legacy.search-messages")" value="@ViewBag.Search">
+            </div>
+            <div class="col-md-2">
+                <select name="isRead" class="form-select form-select-sm">
+                    <option value="">@L("legacy.all")</option>
+                    <option value="false" selected="@(ViewBag.IsRead == false)">@L("legacy.unread")</option>
+                    <option value="true" selected="@(ViewBag.IsRead == true)">@L("legacy.read")</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm">@L("legacy.filter")</button>
+            </div>
+        </form>
+        <button type="button" class="btn btn-danger btn-sm d-none ms-2" id="deleteSelectedBtn">
+            <i class="bi bi-trash me-1"></i>@L("legacy.delete-selected")<span id="selectedCount">0</span>)
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th width="40">
+                            <input type="checkbox" class="form-check-input" id="selectAll">
+                        </th>
+                        <th>@L("legacy.from-5da6")</th>
+                        <th>@L("legacy.subject")</th>
+                        <th>@L("legacy.date")</th>
+                        <th>@L("legacy.status")</th>
+                        <th class="text-end">@L("legacy.actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var contact in Model)
+                        {
+                            <tr class="@(!contact.IsRead ? "table-light fw-bold" : "")">
+                                <td>
+                                    <input type="checkbox" class="form-check-input contact-checkbox" value="@contact.Id">
+                                </td>
+                                <td>
+                                    <div>
+                                        @contact.Name
+                                        <small class="d-block text-muted fw-normal">@contact.Email</small>
+                                    </div>
+                                </td>
+                                <td>@contact.Subject</td>
+                                <td><small>@Date(contact.CreatedAt, "MMM dd, yyyy HH:mm")</small></td>
+                                <td>
+                                    @if (contact.IsRead)
+                                    {
+                                        <span class="badge bg-secondary">@L("legacy.read")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary">@L("legacy.new")</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a asp-action="Details" asp-route-id="@contact.Id" asp-route-returnPage="@ViewBag.CurrentPage" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <form asp-action="Delete" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-message")" asp-permission="@Permissions.Contacts.Delete">
+                                            <input type="hidden" name="id" value="@contact.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <i class="bi bi-envelope text-muted" style="font-size: 3rem;"></i>
+                                <p class="text-muted mt-2 mb-0">@L("legacy.no-messages-found")</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if ((int)ViewBag.TotalPages > 1)
+    {
+        int curPage = (int)ViewBag.CurrentPage;
+        int totalPages = (int)ViewBag.TotalPages;
+        int startPage = Math.Max(1, curPage - 2);
+        int endPage = Math.Min(totalPages, curPage + 2);
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <small class="text-muted">
+                @L("legacy.showing-page-0-of-1-2-total", (object?)(curPage), (object?)(totalPages), (object?)(ViewBag.TotalItems))
+            </small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                        <a class="page-link" href="?page=@(curPage - 1)&search=@ViewBag.Search&isRead=@ViewBag.IsRead"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @if (startPage > 1)
+                    {
+                        <li class="page-item"><a class="page-link" href="?page=1&search=@ViewBag.Search&isRead=@ViewBag.IsRead">1</a></li>
+                        if (startPage > 2)
+                        {
+                            <li class="page-item disabled"><span class="page-link">…</span></li>
+                        }
+                    }
+                    @for (int i = startPage; i <= endPage; i++)
+                    {
+                        <li class="page-item @(i == curPage ? "active" : "")">
+                            <a class="page-link" href="?page=@i&search=@ViewBag.Search&isRead=@ViewBag.IsRead">@i</a>
+                        </li>
+                    }
+                    @if (endPage < totalPages)
+                    {
+                        if (endPage < totalPages - 1)
+                        {
+                            <li class="page-item disabled"><span class="page-link">…</span></li>
+                        }
+                        <li class="page-item"><a class="page-link" href="?page=@totalPages&search=@ViewBag.Search&isRead=@ViewBag.IsRead">@totalPages</a></li>
+                    }
+                    <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                        <a class="page-link" href="?page=@(curPage + 1)&search=@ViewBag.Search&isRead=@ViewBag.IsRead"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script asp-add-nonce="true">
+    document.getElementById('selectAll')?.addEventListener('change', function() {
+        var checkboxes = document.querySelectorAll('.contact-checkbox');
+        checkboxes.forEach(function(checkbox) {
+            checkbox.checked = this.checked;
+        }.bind(this));
+        updateDeleteButton();
+    });
+
+    document.querySelectorAll('.contact-checkbox').forEach(function(checkbox) {
+        checkbox.addEventListener('change', updateDeleteButton);
+    });
+
+    function updateDeleteButton() {
+        var selected = document.querySelectorAll('.contact-checkbox:checked');
+        var deleteBtn = document.getElementById('deleteSelectedBtn');
+        var countSpan = document.getElementById('selectedCount');
+
+        if (selected.length > 0) {
+            deleteBtn.classList.remove('d-none');
+            countSpan.textContent = selected.length;
+        } else {
+            deleteBtn.classList.add('d-none');
+        }
+    }
+
+    document.getElementById('deleteSelectedBtn')?.addEventListener('click', async function() {
+        if (!confirm('Are you sure you want to delete the selected messages?')) {
+            return;
+        }
+
+        var selected = document.querySelectorAll('.contact-checkbox:checked');
+        var ids = Array.from(selected).map(function(checkbox) {
+            return parseInt(checkbox.value);
+        });
+
+        try {
+            var response = await fetch('@Url.Action("DeleteSelected")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                },
+                body: JSON.stringify(ids)
+            });
+
+            var result = await response.json();
+            if (result.success) {
+                window.location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('An error occurred. Please try again.');
+        }
+    });
+</script>
+}

@@ -1,0 +1,21 @@
+@model BakkahHolding.Web.Models.Rent.RentPagerModel
+@if (Model.TotalPages > 1)
+{
+    var start = Math.Max(1, Model.Page - 2);
+    var end = Math.Min(Model.TotalPages, Model.Page + 2);
+    <nav class="stack-row between center-y mt-2" aria-label="@L("rent.pager.label")">
+        <span class="text-muted">@L("shared.pageOf", Model.Page, Model.TotalPages)</span>
+        <ul class="pagination">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@Model.Url(Math.Max(1, Model.Page - 1))" aria-label="@L("shared.previous")"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+            </li>
+            @for (var i = start; i <= end; i++)
+            {
+                <li class="page-item @(i == Model.Page ? "active" : "")"><a class="page-link" href="@Model.Url(i)">@i</a></li>
+            }
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="@Model.Url(Math.Min(Model.TotalPages, Model.Page + 1))" aria-label="@L("shared.next")"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            </li>
+        </ul>
+    </nav>
+}

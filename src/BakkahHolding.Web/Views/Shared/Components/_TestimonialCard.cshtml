@@ -1,0 +1,20 @@
+@model BakkahHolding.Domain.Entities.Testimonial
+@{
+    var position = Pick(Model.Position, Model.PositionBn);
+    var rating = Math.Clamp(Model.Rating, 0, 5);
+    var byline = string.Join(", ", new[] { position, Model.Company }.Where(s => !string.IsNullOrWhiteSpace(s)));
+}
+<article class="card testimonial-card">
+    @if (rating > 0)
+    {
+        <div class="stars" aria-label="@rating / 5">@(new string('★', rating))<span class="text-muted">@(new string('★', 5 - rating))</span></div>
+    }
+    <blockquote>&ldquo;@Pick(Model.Content, Model.ContentBn)&rdquo;</blockquote>
+    <div class="tc-by">
+        @if (!string.IsNullOrEmpty(Model.Photo)) { <img src="@Model.Photo" alt="" loading="lazy" /> }
+        <div>
+            <strong>@Model.Name</strong>
+            @if (!string.IsNullOrWhiteSpace(byline)) { <div class="text-muted small">@byline</div> }
+        </div>
+    </div>
+</article>

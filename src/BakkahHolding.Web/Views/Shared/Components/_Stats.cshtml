@@ -1,0 +1,14 @@
+@model IEnumerable<StatItem>
+@if (Model.Any())
+{
+    <section class="section-sm section-dark">
+        <div class="container">
+            <div class="stats-row" data-reveal>
+                @foreach (var s in Model)
+                {
+                    <div><div class="stat-big">@s.Value</div><div class="stat-caption">@s.Label</div></div>
+                }
+            </div>
+        </div>
+    </section>
+}

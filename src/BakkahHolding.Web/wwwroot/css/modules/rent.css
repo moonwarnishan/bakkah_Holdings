@@ -1,0 +1,14 @@
+/* M9 Rent - module styles (tokens only) */
+.rent-statement { max-inline-size: 820px; margin-inline: auto; }
+.rent-statement .statement-head { display: flex; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; margin-block-end: 1.5rem; }
+.rent-statement .statement-total { font-size: 1.25rem; font-weight: 800; }
+.rent-statement .statement-note { color: var(--ink-soft); font-size: .875rem; }
+.rent-summary .stat-value { white-space: nowrap; }
+.rent-inline-form { display: inline; }
+.rent-pay-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.rent-pay-form .form-group { margin: 0; }
+@media print {
+  .rent-statement { max-inline-size: none; }
+  .rent-statement .card { box-shadow: none; border-color: var(--border-strong); }
+  .no-print { display: none !important; }
+}

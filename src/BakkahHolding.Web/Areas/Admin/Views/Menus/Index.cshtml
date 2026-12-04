@@ -1,0 +1,104 @@
+@model MenuIndexViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("settings.menus.title");
+    var isFooter = Model.Location == MenuLocation.Footer;
+    var tops = Model.Items.Where(i => i.ParentId == null).OrderBy(i => i.SortOrder).ThenBy(i => i.Id).ToList();
+
+    async Task ItemRow(BakkahHolding.Domain.Entities.MenuItem item, bool child, int index, int count)
+    {
+        <tr data-sc-menu-row data-id="@item.Id" data-parent="@(item.ParentId?.ToString() ?? "")" data-location="@((int)item.Location)" draggable="true" class="@(item.IsActive ? "" : "sc-muted-row")">
+            <td class="@(child ? "sc-indent" : "")">
+                <i class="bi bi-grip-vertical sc-grip" aria-hidden="true"></i>
+                <strong>@item.LabelEn</strong>
+                @if (!string.IsNullOrWhiteSpace(item.LabelBn)) { <span class="text-muted" lang="bn"> / @item.LabelBn</span> }
+            </td>
+            <td>@if (string.IsNullOrWhiteSpace(item.Url)) { <span class="text-muted">@(isFooter && !child ? L("settings.menus.column") : L("settings.menus.heading"))</span> } else { <code>@item.Url</code> }</td>
+            <td>
+                @if (item.RequiresAuth) { <span class="badge badge-info">@L("settings.menus.signedIn")</span> }
+                @if (!string.IsNullOrWhiteSpace(item.PermissionKey)) { <span class="badge badge-neutral" title="@item.PermissionKey">@L("settings.menus.permissionBadge")</span> }
+                @if (item.OpenInNewTab) { <span class="badge badge-neutral">@L("settings.menus.newTab")</span> }
+            </td>
+            <td>
+                <form method="post" asp-area="Admin" asp-controller="Menus" asp-action="Toggle" asp-route-id="@item.Id">
+                    <button type="submit" class="badge @(item.IsActive ? "badge-success" : "badge-neutral") sc-badge-btn" title="@L("settings.menus.toggle")">@(item.IsActive ? L("shared.active") : L("shared.inactive"))</button>
+                </form>
+            </td>
+            <td class="actions">
+                <div class="cluster gap-1">
+                    <form method="post" asp-area="Admin" asp-controller="Menus" asp-action="Move" asp-route-id="@item.Id">
+                        <input type="hidden" name="direction" value="up" />
+                        <button type="submit" class="btn btn-ghost btn-icon btn-sm" aria-label="@L("settings.moveUp")" disabled="@(index == 0)"><i class="bi bi-arrow-up"></i></button>
+                    </form>
+                    <form method="post" asp-area="Admin" asp-controller="Menus" asp-action="Move" asp-route-id="@item.Id">
+                        <input type="hidden" name="direction" value="down" />
+                        <button type="submit" class="btn btn-ghost btn-icon btn-sm" aria-label="@L("settings.moveDown")" disabled="@(index == count - 1)"><i class="bi bi-arrow-down"></i></button>
+                    </form>
+                    @if (!child)
+                    {
+                        <a class="btn btn-ghost btn-icon btn-sm" asp-area="Admin" asp-controller="Menus" asp-action="Create" asp-route-location="@item.Location" asp-route-parentId="@item.Id" title="@L("settings.menus.addChild")"><i class="bi bi-node-plus"></i></a>
+                    }
+                    <a class="btn btn-ghost btn-icon btn-sm" asp-area="Admin" asp-controller="Menus" asp-action="Edit" asp-route-id="@item.Id" aria-label="@L("shared.edit")"><i class="bi bi-pencil"></i></a>
+                    <form method="post" asp-area="Admin" asp-controller="Menus" asp-action="Delete" asp-route-id="@item.Id" data-sc-confirm="@L("settings.menus.deleteConfirm")">
+                        <button type="submit" class="btn btn-ghost btn-icon btn-sm" aria-label="@L("shared.delete")"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+    }
+}
+<partial name="~/Areas/Admin/Views/SiteSettings/_Assets.cshtml" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("settings.eyebrow")</p>
+        <h1 class="h2">@L("settings.menus.title")</h1>
+        <p class="text-muted">@L("settings.menus.desc")</p>
+    </div>
+    <a class="btn btn-primary" asp-area="Admin" asp-controller="Menus" asp-action="Create" asp-route-location="@Model.Location">
+        <i class="bi bi-plus-lg"></i> @(isFooter ? L("settings.menus.addColumn") : L("settings.menus.addItem"))
+    </a>
+</div>
+
+<partial name="~/Areas/Admin/Views/SiteSettings/_SettingsNav.cshtml" />
+
+<div class="tabs sc-location-tabs" role="tablist">
+    <a class="tab @(!isFooter ? "active" : "")" asp-area="Admin" asp-controller="Menus" asp-action="Index" asp-route-location="@MenuLocation.Header">@L("settings.menus.header")</a>
+    <a class="tab @(isFooter ? "active" : "")" asp-area="Admin" asp-controller="Menus" asp-action="Index" asp-route-location="@MenuLocation.Footer">@L("settings.menus.footer")</a>
+</div>
+
+<p class="form-hint">@(isFooter ? L("settings.menus.footerHint") : L("settings.menus.headerHint")) @L("settings.menus.dragHint")</p>
+
+<div class="table-wrap" data-sc-menu-table data-reorder-url="@Url.Action("Reorder", "Menus", new { area = "Admin" })">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("settings.menus.label")</th>
+                <th>@L("settings.menus.link")</th>
+                <th>@L("settings.menus.visibility")</th>
+                <th>@L("shared.status")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (tops.Count == 0)
+            {
+                <tr><td colspan="5" class="table-empty">@L("settings.menus.empty")</td></tr>
+            }
+            @for (var i = 0; i < tops.Count; i++)
+            {
+                var top = tops[i];
+                await ItemRow(top, false, i, tops.Count);
+                var kids = Model.Items.Where(k => k.ParentId == top.Id).OrderBy(k => k.SortOrder).ThenBy(k => k.Id).ToList();
+                for (var j = 0; j < kids.Count; j++)
+                {
+                    await ItemRow(kids[j], true, j, kids.Count);
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script src="~/js/modules/settings-cms.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,81 @@
+@model BakkahHolding.Web.Models.Bookings.AdminBookingListViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("booking.admin.bookings");
+    var list = Model.Bookings;
+}
+<link rel="stylesheet" href="~/css/modules/booking.css" asp-append-version="true" />
+
+<div class="page-header">
+    <h1 class="h2">@L("booking.admin.bookings")</h1>
+    <form method="get" class="booking-filter">
+        <input class="input" type="search" name="q" value="@Model.Query" placeholder="@L("shared.searchPlaceholder")" />
+        <select class="select" name="status">
+            <option value="">@L("shared.all")</option>
+            @foreach (var s in Enum.GetValues<BookingStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@L("booking.status." + s)</option>
+            }
+        </select>
+        <button class="btn btn-primary" type="submit">@L("shared.filter")</button>
+    </form>
+</div>
+
+<div class="card">
+    @if (list.Items.Count == 0)
+    {
+        <div class="empty-state"><p>@L("shared.noResults")</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L("booking.col.reference")</th>
+                        <th>@L("booking.col.property")</th>
+                        <th>@L("booking.col.customer")</th>
+                        <th>@L("booking.col.mode")</th>
+                        <th class="text-end">@L("booking.col.total")</th>
+                        <th class="text-end">@L("booking.col.paid")</th>
+                        <th>@L("shared.status")</th>
+                        <th>@L("shared.createdAt")</th>
+                        <th class="actions">@L("shared.actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in list.Items)
+                    {
+                        <tr>
+                            <td class="nowrap">@b.ReferenceNo</td>
+                            <td>@(b.Property == null ? "-" : Pick(b.Property.Title, b.Property.TitleBn))</td>
+                            <td>@b.ContactName<br /><small class="text-muted">@b.ContactPhone</small></td>
+                            <td>@L("booking.mode." + b.PaymentMode)</td>
+                            <td class="text-end nowrap">@Money(b.TotalPrice, b.Currency)</td>
+                            <td class="text-end nowrap">@Money(b.PaidAmount, b.Currency)</td>
+                            <td><partial name="~/Views/Booking/_BookingStatusBadge.cshtml" model="b.Status" /></td>
+                            <td class="nowrap">@LocalDateTime(b.CreatedAt)</td>
+                            <td class="actions">
+                                <a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@b.Id">@L("shared.view")</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (list.TotalPages > 1)
+        {
+            <div class="card-footer">
+                <ul class="pagination">
+                    <li class="page-item @(list.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(list.Page - 1)" asp-route-status="@Model.Status" asp-route-q="@Model.Query">@L("shared.previous")</a>
+                    </li>
+                    <li class="page-item active"><span class="page-link">@L("shared.pageOf", list.Page, list.TotalPages)</span></li>
+                    <li class="page-item @(list.Page >= list.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(list.Page + 1)" asp-route-status="@Model.Status" asp-route-q="@Model.Query">@L("shared.next")</a>
+                    </li>
+                </ul>
+            </div>
+        }
+    }
+</div>

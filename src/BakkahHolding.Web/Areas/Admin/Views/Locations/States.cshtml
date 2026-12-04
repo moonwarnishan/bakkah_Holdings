@@ -1,0 +1,171 @@
+@model IEnumerable<State>
+@{
+    ViewData["Title"] = L("legacy.states");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="btn-group">
+        <a asp-action="Countries" class="btn btn-outline-secondary">
+            <i class="bi bi-flag me-1"></i>@L("legacy.countries")
+        </a>
+        <a asp-action="CreateState" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-state")
+        </a>
+        <a asp-action="Cities" class="btn btn-outline-secondary">
+            <i class="bi bi-geo-alt me-1"></i>@L("legacy.cities")
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-map me-2"></i>@L("legacy.states-0", (object?)(ViewBag.TotalItems))</h5>
+        <form method="get" class="d-flex gap-2">
+            <select name="countryId" class="form-select form-select-sm" style="width: 150px;" data-submit-on-change>
+                <option value="">@L("legacy.all-countries")</option>
+                @foreach (var country in ViewBag.Countries as IEnumerable<Country>)
+                {
+                    <option value="@country.Id" selected="@(ViewBag.CountryId == country.Id)">@country.Name</option>
+                }
+            </select>
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="@L("legacy.search-2a37")" value="@ViewBag.Search" style="width: 180px;">
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>@L("legacy.name")</th>
+                            <th>@L("legacy.country")</th>
+                            <th>@L("legacy.cities")</th>
+                            <th>@L("legacy.status")</th>
+                            <th>@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var state in Model)
+                        {
+                            <tr>
+                                <td>@state.Id</td>
+                                <td><strong>@state.Name</strong></td>
+                                <td>
+                                    @if (state.Country != null)
+                                    {
+                                        <span class="badge bg-secondary">@state.Country.Name</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-action="Cities" asp-route-stateId="@state.Id" class="badge bg-info text-decoration-none">
+                                        @L("legacy.0-cities", (object?)(state.Cities.Count))
+                                    </a>
+                                </td>
+                                <td>
+                                    <form asp-action="ToggleStateStatus" asp-route-id="@state.Id" method="post" class="d-inline">
+                                        @if (state.IsActive)
+                                        {
+                                            <button type="submit" class="badge bg-success border-0" style="cursor: pointer;">@L("legacy.active")</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="badge bg-secondary border-0" style="cursor: pointer;">@L("legacy.inactive")</button>
+                                        }
+                                    </form>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="EditState" asp-route-id="@state.Id" class="btn btn-outline-primary" title="@L("legacy.edit")">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-@state.Id" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="modal fade" id="deleteModal-@state.Id" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">@L("legacy.delete-state")</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p>@L("legacy.are-you-sure-you-want-to-delete")<strong>@state.Name</strong>"?</p>
+                                                    @if (state.Cities.Any())
+                                                    {
+                                                        <div class="alert alert-danger mb-0">
+                                                            <i class="bi bi-exclamation-triangle me-1"></i>
+                                                            @L("legacy.this-state-has-0-city-ies-delete-them-first", (object?)(state.Cities.Count))
+                                                        </div>
+                                                    }
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                                                    <form asp-action="DeleteState" asp-route-id="@state.Id" method="post">
+                                                        <button type="submit" class="btn btn-danger" @(state.Cities.Any() ? "disabled" : "")>@L("legacy.delete")</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (ViewBag.TotalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav>
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            @{
+                                int curPage = (int)ViewBag.CurrentPage;
+                                int totalPages = (int)ViewBag.TotalPages;
+                                int startPage = Math.Max(1, curPage - 2);
+                                int endPage = Math.Min(totalPages, curPage + 2);
+                            }
+                            <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="States" asp-route-page="@(curPage - 1)" asp-route-search="@ViewBag.Search" asp-route-countryId="@ViewBag.CountryId"><i class="bi bi-chevron-left"></i></a>
+                            </li>
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item"><a class="page-link" asp-action="States" asp-route-page="1" asp-route-search="@ViewBag.Search" asp-route-countryId="@ViewBag.CountryId">1</a></li>
+                                if (startPage > 2) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                            }
+                            @for (int i = startPage; i <= endPage; i++)
+                            {
+                                <li class="page-item @(i == curPage ? "active" : "")">
+                                    <a class="page-link" asp-action="States" asp-route-page="@i" asp-route-search="@ViewBag.Search" asp-route-countryId="@ViewBag.CountryId">@i</a>
+                                </li>
+                            }
+                            @if (endPage < totalPages)
+                            {
+                                if (endPage < totalPages - 1) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                                <li class="page-item"><a class="page-link" asp-action="States" asp-route-page="@totalPages" asp-route-search="@ViewBag.Search" asp-route-countryId="@ViewBag.CountryId">@totalPages</a></li>
+                            }
+                            <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="States" asp-route-page="@(curPage + 1)" asp-route-search="@ViewBag.Search" asp-route-countryId="@ViewBag.CountryId"><i class="bi bi-chevron-right"></i></a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-map text-muted" style="font-size: 4rem;"></i>
+                <h5 class="mt-3">@L("legacy.no-states-found")</h5>
+                <a asp-action="CreateState" class="btn btn-primary mt-2">
+                    <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-state")
+                </a>
+            </div>
+        }
+    </div>
+</div>

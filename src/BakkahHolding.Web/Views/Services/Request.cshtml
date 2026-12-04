@@ -1,0 +1,98 @@
+@using BakkahHolding.Web.ViewModels.Marketplace
+@model ServiceRequestPageModel
+@{
+    var item = Model.Item;
+    var f = Model.Form;
+    var name = Pick(item.NameEn, item.NameBn);
+    ViewData["Title"] = L("services.request.title", name);
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+
+<section class="page-hero">
+    <div class="container">
+        <ul class="breadcrumb">
+            <li><a href="/">@L("services.home")</a></li>
+            <li><a asp-controller="Services" asp-action="Index">@L("services.title")</a></li>
+            @if (item.Category != null)
+            {
+                <li><a asp-controller="Services" asp-action="Details" asp-route-categorySlug="@item.Category.Slug" asp-route-itemSlug="@item.Slug">@name</a></li>
+            }
+            <li>@L("services.request.crumb")</li>
+        </ul>
+        <span class="eyebrow">@L("services.eyebrow")</span>
+        <h1>@L("services.request.title", name)</h1>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="svc-detail">
+            <div class="card">
+                <div class="card-body">
+                    @if (TempData["Error"] is string err)
+                    {
+                        <div class="alert alert-danger" role="alert">@err</div>
+                    }
+                    @Html.ValidationSummary(true, "", new { @class = "validation-summary-errors" })
+                    <form method="post" asp-controller="Services" asp-action="Request" asp-route-serviceItemId="@item.Id">
+                        <input type="hidden" name="PropertyId" value="@f.PropertyId" />
+                        <div class="svc-form-grid">
+                            <div class="form-group">
+                                <label class="label" for="ContactName">@L("services.form.name")</label>
+                                <input class="input" id="ContactName" name="ContactName" value="@f.ContactName" maxlength="200" required autocomplete="name" />
+                                @Html.ValidationMessage("ContactName", new { @class = "form-error" })
+                            </div>
+                            <div class="form-group">
+                                <label class="label" for="ContactPhone">@L("services.form.phone")</label>
+                                <input class="input" id="ContactPhone" name="ContactPhone" value="@f.ContactPhone" maxlength="30" required inputmode="tel" autocomplete="tel" />
+                                @Html.ValidationMessage("ContactPhone", new { @class = "form-error" })
+                            </div>
+                            <div class="form-group full">
+                                <label class="label" for="ContactEmail">@L("services.form.email") <span class="text-muted">(@L("shared.optional"))</span></label>
+                                <input class="input" id="ContactEmail" name="ContactEmail" type="email" value="@f.ContactEmail" maxlength="200" autocomplete="email" />
+                                @Html.ValidationMessage("ContactEmail", new { @class = "form-error" })
+                            </div>
+                            <div class="form-group full">
+                                <label class="label" for="Address">@L("services.form.address")</label>
+                                <textarea class="textarea" id="Address" name="Address" rows="2" maxlength="500" required>@f.Address</textarea>
+                                @Html.ValidationMessage("Address", new { @class = "form-error" })
+                            </div>
+                            <div class="form-group">
+                                <label class="label" for="PreferredDate">@L("services.form.preferredDate") <span class="text-muted">(@L("shared.optional"))</span></label>
+                                <input class="input" id="PreferredDate" name="PreferredDate" type="datetime-local"
+                                       min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)"
+                                       value="@(f.PreferredDate?.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture))" />
+                                @Html.ValidationMessage("PreferredDate", new { @class = "form-error" })
+                            </div>
+                            <div class="form-group full">
+                                <label class="label" for="Notes">@L("services.form.notes") <span class="text-muted">(@L("shared.optional"))</span></label>
+                                <textarea class="textarea" id="Notes" name="Notes" rows="4" maxlength="2000" placeholder="@L("services.form.notesPlaceholder")">@f.Notes</textarea>
+                                @Html.ValidationMessage("Notes", new { @class = "form-error" })
+                            </div>
+                        </div>
+                        <div class="stack-row">
+                            <button type="submit" class="btn btn-primary">
+                                @(item.RequirePaymentOnRequest ? L("services.form.submitAndPay") : L("services.form.submit"))
+                            </button>
+                            <a class="btn btn-ghost" asp-controller="Services" asp-action="Index">@L("shared.cancel")</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <aside class="card svc-sticky">
+                <div class="card-body stack">
+                    <h2 class="h4">@name</h2>
+                    <partial name="~/Views/Services/_Price.cshtml" model="item" />
+                    @if (item.RequirePaymentOnRequest)
+                    {
+                        <p class="form-hint">@L("services.payOnlineHint")</p>
+                    }
+                    else
+                    {
+                        <p class="form-hint">@L("services.afterRequestHint")</p>
+                    }
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>

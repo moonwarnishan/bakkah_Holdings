@@ -1,0 +1,64 @@
+@model IReadOnlyList<ServiceCategory>
+@{
+    ViewData["Title"] = L("services.title");
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+
+<section class="page-hero">
+    <div class="container">
+        <ul class="breadcrumb">
+            <li><a href="/">@L("services.home")</a></li>
+            <li>@L("services.title")</li>
+        </ul>
+        <span class="eyebrow">@L("services.eyebrow")</span>
+        <h1>@L("services.title")</h1>
+        <p class="lead">@L("services.lead", Site.Branding.SiteName.Get(Lang))</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-danger" role="alert">@err</div>
+        }
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">
+                <i class="bi bi-tools" aria-hidden="true"></i>
+                <p>@L("services.empty")</p>
+            </div>
+        }
+        @foreach (var category in Model)
+        {
+            var catName = Pick(category.NameEn, category.NameBn);
+            var catDesc = Pick(category.DescriptionEn, category.DescriptionBn);
+            <div class="mb-4">
+                <div class="svc-category-head">
+                    <span class="svc-icon" aria-hidden="true"><i class="bi bi-@(string.IsNullOrWhiteSpace(category.Icon) ? "tools" : category.Icon)"></i></span>
+                    <div>
+                        <h2 class="h3"><a asp-controller="Services" asp-action="Category" asp-route-categorySlug="@category.Slug">@catName</a></h2>
+                        @if (!string.IsNullOrWhiteSpace(catDesc))
+                        {
+                            <p class="text-muted">@catDesc</p>
+                        }
+                    </div>
+                </div>
+                @if (category.Items.Count == 0)
+                {
+                    <p class="text-muted">@L("services.category.empty")</p>
+                }
+                else
+                {
+                    <div class="grid grid-3">
+                        @foreach (var item in category.Items)
+                        {
+                            item.Category = category;
+                            <partial name="~/Views/Services/_ServiceCard.cshtml" model="item" />
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

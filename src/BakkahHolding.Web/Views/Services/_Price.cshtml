@@ -1,0 +1,21 @@
+@model ServiceItem
+@* Price label: fixed (pay online), starting from, or on request. Amounts come from the catalog only. *@
+@if (Model.BasePrice is > 0)
+{
+    var unit = Pick(Model.PriceUnitEn, Model.PriceUnitBn);
+    <span class="svc-price">
+        @if (!Model.RequirePaymentOnRequest)
+        {
+            <small>@L("services.price.from")</small>
+        }
+        @Money(Model.BasePrice.Value, Model.Currency)
+        @if (!string.IsNullOrWhiteSpace(unit))
+        {
+            <small>/ @unit</small>
+        }
+    </span>
+}
+else
+{
+    <span class="svc-price-quote">@L("services.price.quote")</span>
+}

@@ -1,0 +1,8 @@
+@using BakkahHolding.Web.ViewModels.Marketplace
+@model ServiceItemForm
+@{
+    ViewData["Title"] = L("services.admin.items.add");
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+<div class="page-header"><h1>@L("services.admin.items.add")</h1></div>
+<partial name="_Form" model="Model" />

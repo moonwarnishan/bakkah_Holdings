@@ -1,0 +1,449 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadDetailsViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.Helpers
+@functions {
+    // Lost reason recorded in the DataJson of a stage change (lostReasonId), resolved to the viewer's language.
+    string? LostReasonOf(LeadActivity a)
+    {
+        if (a.Type != LeadActivityType.StageChanged || string.IsNullOrEmpty(a.DataJson)) return null;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(a.DataJson);
+            if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("lostReasonId", out var el) && el.TryGetInt32(out var id)
+                && Model.LostReasonById.TryGetValue(id, out var reason))
+                return Pick(reason.NameEn, reason.NameBn);
+        }
+        catch (System.Text.Json.JsonException) { }
+        return null;
+    }
+
+    string StageName(int? id) =>
+        id.HasValue && Model.StageById.TryGetValue(id.Value, out var s) ? Pick(s.NameEn, s.NameBn) : "-";
+
+    string Size(long bytes) => bytes >= 1048576 ? L("leads.docs.sizeMb", Num((decimal)Math.Round(bytes / 1048576.0, 1), 1))
+        : L("leads.docs.sizeKb", Num(Math.Max(1, bytes / 1024)));
+
+    // Titles of system-generated events are stored in English; they are localized by type at render time.
+    static bool SystemTitled(LeadActivity a) => a.Type is LeadActivityType.Created or LeadActivityType.DuplicateMerged or LeadActivityType.StageChanged
+        or LeadActivityType.Assigned or LeadActivityType.ScoreChanged or LeadActivityType.TagChanged or LeadActivityType.Converted
+        or LeadActivityType.Merged or LeadActivityType.Unmerged or LeadActivityType.Reopened or LeadActivityType.SlaBreached
+        or LeadActivityType.StaleAlert or LeadActivityType.ConsentRecorded or LeadActivityType.Anonymized or LeadActivityType.UserLinked
+        or LeadActivityType.FieldsUpdated or LeadActivityType.Escalated;
+}
+@{
+    var lead = Model.Lead;
+    var stage = lead.Stage;
+    var canEdit = Can(Permissions.Leads.Edit) && lead.MergedIntoLeadId == null;
+    var detailsUrl = "/Admin/Leads/Details/" + lead.Id;
+    ViewData["Title"] = lead.ReferenceNo + " - " + lead.Name;
+    string DetailsLink(string? af, long? before = null, string tab = "timeline") =>
+        detailsUrl + "?" + (string.IsNullOrEmpty(af) || af == "all" ? "" : "af=" + af + "&") + (before.HasValue ? "before=" + before.Value + "&" : "") + "#" + tab;
+    var tagsToShow = Model.AllTags.Concat(lead.TagMaps.Where(m => m.Tag != null && !Model.AllTags.Any(t => t.Id == m.TagId)).Select(m => m.Tag!)).OrderBy(t => t.NameEn).ToList();
+    var interest = lead.Property != null ? Pick(lead.Property.Title, lead.Property.TitleBn)
+        : lead.Project != null ? Pick(lead.Project.Title, lead.Project.TitleBn)
+        : lead.ServiceItem != null ? Pick(lead.ServiceItem.NameEn, lead.ServiceItem.NameBn) : null;
+    var slaOpen = !lead.IsClosed && lead.SlaDueAt.HasValue && lead.FirstResponseAt == null;
+    var slaBreached = slaOpen && lead.SlaDueAt!.Value < DateTime.UtcNow;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/leads-pipeline.css" asp-append-version="true" />
+}
+
+<nav class="breadcrumb" aria-label="@L("leads.pipeline.breadcrumb")">
+    <a asp-action="Index">@L("leads.title")</a> <span aria-hidden="true">/</span> <span>@lead.ReferenceNo</span>
+</nav>
+
+<div class="lead-stack">
+    @if (lead.MergedIntoLeadId.HasValue)
+    {
+        <div class="lead-banner" role="status">
+            @L("leads.pipeline.mergedBanner")
+            @if (Model.MergedInto != null)
+            {
+                <a asp-action="Details" asp-route-id="@Model.MergedInto.Id">@Model.MergedInto.ReferenceNo</a>
+            }
+        </div>
+    }
+    @if (lead.AnonymizedAt.HasValue)
+    {
+        <div class="lead-banner lead-banner--info" role="status">@L("leads.pipeline.anonymizedBanner", LocalDateTime(lead.AnonymizedAt))</div>
+    }
+    @if (lead.PreviousLeadId.HasValue)
+    {
+        <div class="lead-banner lead-banner--info" role="status">
+            @L("leads.pipeline.returningBanner")
+            <a asp-action="Details" asp-route-id="@lead.PreviousLeadId">@L("leads.pipeline.viewPrevious")</a>
+        </div>
+    }
+
+    <section class="card lead-head-card">
+        <div class="card-body lead-head">
+            <div class="lead-head-top">
+                <div>
+                    <h1 class="lead-title">@lead.Name</h1>
+                    <div class="lead-chips">
+                        <span class="lead-mono">@lead.ReferenceNo</span>
+                        @if (stage != null)
+                        {
+                            <span class="bk-badge bk-badge--@LeadPipelineUi.Token(stage.ColorToken)">@Pick(stage.NameEn, stage.NameBn)</span>
+                        }
+                        <span class="bk-badge bk-badge--@LeadPipelineUi.TempToken(lead.Temperature)">@L(LeadPipelineUi.Temp(lead.Temperature))</span>
+                        <span class="bk-badge bk-badge--neutral">@L("leads.pipeline.score"): @Num(lead.Score)@(lead.ScoreIsManual ? " (" + L("leads.pipeline.manual") + ")" : "")</span>
+                        @if (lead.DuplicateCount > 0)
+                        {
+                            <span class="bk-badge bk-badge--info">@L("leads.pipeline.duplicates", lead.DuplicateCount)</span>
+                        }
+                        @if (slaBreached)
+                        {
+                            <span class="bk-badge bk-badge--danger">@L("leads.pipeline.slaBreached")</span>
+                        }
+                        @foreach (var m in lead.TagMaps.Where(m => m.Tag != null && m.Tag.IsActive))
+                        {
+                            <span class="bk-badge bk-badge--@LeadPipelineUi.Token(m.Tag!.ColorToken)">@Pick(m.Tag.NameEn, m.Tag.NameBn)</span>
+                        }
+                    </div>
+                </div>
+                <div class="lead-actions">
+                    <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@lead.Id" asp-permission="@Permissions.Leads.Edit"><i class="bi bi-pencil" aria-hidden="true"></i> @L("shared.edit")</a>
+                    <form asp-action="Delete" asp-route-id="@lead.Id" method="post" class="lead-inline-form" asp-permission="@Permissions.Leads.Delete" data-confirm="@L("leads.pipeline.deleteConfirm")">
+                        <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-trash" aria-hidden="true"></i> @L("shared.delete")</button>
+                    </form>
+                    @if (lead.AnonymizedAt == null)
+                    {
+                        <form asp-action="Anonymize" asp-route-id="@lead.Id" method="post" class="lead-inline-form" asp-permission="@Permissions.Leads.Privacy" data-confirm="@L("leads.pipeline.anonymizeConfirm")">
+                            <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-eraser" aria-hidden="true"></i> @L("leads.pipeline.anonymize")</button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            @if (canEdit)
+            {
+                <form asp-action="ChangeStage" method="post" class="lead-stage-form">
+                    <input type="hidden" name="leadId" value="@lead.Id" />
+                    <input type="hidden" name="returnUrl" value="@(detailsUrl + "#timeline")" />
+                    <div class="form-group">
+                        <label class="label" for="stageId">@L("leads.pipeline.moveToStage")</label>
+                        <select class="select" id="stageId" name="stageId" data-stage-select>
+                            @foreach (var s in Model.Stages)
+                            {
+                                <option value="@s.Id" data-type="@((int)s.Type)" selected="@(s.Id == lead.StageId)">@Pick(s.NameEn, s.NameBn) (@L(LeadPipelineUi.StageType(s.Type)))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group" data-lost-group>
+                        <label class="label" for="lostReasonId">@L("leads.pipeline.lostReason")</label>
+                        <select class="select" id="lostReasonId" name="lostReasonId">
+                            <option value="">@L("shared.select")</option>
+                            @foreach (var r in Model.LostReasons)
+                            {
+                                <option value="@r.Id">@Pick(r.NameEn, r.NameBn)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group lead-grow">
+                        <label class="label" for="stageNote">@L("leads.pipeline.stageNote")</label>
+                        <input class="input" id="stageNote" name="note" maxlength="1000" placeholder="@L("shared.optional")" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">@L("leads.pipeline.changeStage")</button>
+                </form>
+                @if (lead.IsClosed)
+                {
+                    <form asp-action="Reopen" method="post" class="lead-actions">
+                        <input type="hidden" name="leadId" value="@lead.Id" />
+                        <input type="hidden" name="returnUrl" value="@(detailsUrl + "#timeline")" />
+                        <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> @L("leads.pipeline.reopen")</button>
+                        <span class="lead-muted">@L("leads.pipeline.reopenHint")</span>
+                    </form>
+                }
+            }
+            @if (lead.IsClosed && lead.LostReason != null)
+            {
+                <p class="lead-muted">@L("leads.pipeline.lostBecause", Pick(lead.LostReason.NameEn, lead.LostReason.NameBn))@(string.IsNullOrWhiteSpace(lead.LostNote) ? "" : " - " + lead.LostNote)</p>
+            }
+        </div>
+    </section>
+
+    <div class="lead-detail">
+        <div class="lead-main">
+            <div class="tabs" role="tablist">
+                <button type="button" class="tab active" role="tab" data-tab="timeline" aria-selected="true">@L("leads.pipeline.tab.timeline")</button>
+                <button type="button" class="tab" role="tab" data-tab="notes" aria-selected="false">@L("leads.pipeline.tab.notes") (@Num(Model.Notes.Count))</button>
+                <button type="button" class="tab" role="tab" data-tab="tags" aria-selected="false">@L("leads.pipeline.tab.tags")</button>
+                <button type="button" class="tab" role="tab" data-tab="documents" aria-selected="false">@L("leads.pipeline.tab.documents") (@Num(Model.Documents.Count))</button>
+                <button type="button" class="tab" role="tab" data-tab="tasks" aria-selected="false">@L("leads.pipeline.tab.tasks")</button>
+                <button type="button" class="tab" role="tab" data-tab="communication" aria-selected="false">@L("leads.pipeline.tab.communication")</button>
+                <button type="button" class="tab" role="tab" data-tab="source-history" aria-selected="false">@L("leads.pipeline.tab.sources")</button>
+            </div>
+
+            <div class="tab-panel" id="timeline" role="tabpanel">
+                <div class="lead-filter-links">
+                    <a class="lead-tab @(Model.ActivityFilter == "all" ? "active" : "")" href="@DetailsLink("all")">@L("shared.all")</a>
+                    <a class="lead-tab @(Model.ActivityFilter == "human" ? "active" : "")" href="@DetailsLink("human")">@L("leads.pipeline.timeline.human")</a>
+                    <a class="lead-tab @(Model.ActivityFilter == "comms" ? "active" : "")" href="@DetailsLink("comms")">@L("leads.pipeline.timeline.comms")</a>
+                    <a class="lead-tab @(Model.ActivityFilter == "notes" ? "active" : "")" href="@DetailsLink("notes")">@L("leads.pipeline.tab.notes")</a>
+                </div>
+                @if (Model.Activities.Count == 0)
+                {
+                    <p class="empty-state">@L("leads.pipeline.timeline.empty")</p>
+                }
+                else
+                {
+                    <ol class="lead-timeline">
+                        @foreach (var a in Model.Activities)
+                        {
+                            var title = !string.IsNullOrWhiteSpace(a.Title) && !SystemTitled(a) ? a.Title : L(LeadPipelineUi.Activity(a.Type));
+                            var lostReason = LostReasonOf(a);
+                            <li class="lead-event @(a.IsSystem ? "lead-event--system" : "") lead-event--@(a.Type.ToString().ToLowerInvariant())">
+                                <span class="lead-event-icon"><i class="bi @LeadPipelineUi.ActivityIcon(a.Type)" aria-hidden="true"></i></span>
+                                <div>
+                                    <p class="lead-event-title">@title
+                                        @if (a.Direction == LeadActivityDirection.Inbound) { <span class="bk-badge bk-badge--info">@L("leads.pipeline.inbound")</span> }
+                                        @if (a.Direction == LeadActivityDirection.Outbound) { <span class="bk-badge bk-badge--neutral">@L("leads.pipeline.outbound")</span> }
+                                    </p>
+                                    @if (a.Type == LeadActivityType.StageChanged && (a.FromStageId.HasValue || a.ToStageId.HasValue))
+                                    {
+                                        <p class="lead-muted">@StageName(a.FromStageId) &rarr; @StageName(a.ToStageId)@(lostReason == null ? "" : " (" + lostReason + ")")</p>
+                                    }
+                                    @if (a.DurationMinutes.HasValue)
+                                    {
+                                        <p class="lead-muted">@L("leads.pipeline.duration", Num(a.DurationMinutes.Value))</p>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(a.Body))
+                                    {
+                                        <p class="lead-event-body lead-pre">@a.Body</p>
+                                    }
+                                    <div class="lead-event-meta">
+                                        @LocalDateTime(a.OccurredAt)
+                                        · @(!string.IsNullOrWhiteSpace(a.ActorName) ? a.ActorName : (a.IsSystem ? L("leads.pipeline.system") : "-"))
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                    @if (Model.OlderBeforeId.HasValue)
+                    {
+                        <p><a class="btn btn-outline btn-sm" href="@DetailsLink(Model.ActivityFilter, Model.OlderBeforeId)">@L("leads.pipeline.timeline.older")</a></p>
+                    }
+                }
+            </div>
+
+            <div class="tab-panel" id="notes" role="tabpanel" hidden>
+                @if (canEdit)
+                {
+                    <form asp-action="Note" method="post" class="lead-note-form">
+                        <input type="hidden" name="leadId" value="@lead.Id" />
+                        <input type="hidden" name="returnUrl" value="@(detailsUrl + "#notes")" />
+                        <div class="form-group">
+                            <label class="label" for="noteBody">@L("leads.pipeline.addNote")</label>
+                            <textarea class="textarea" id="noteBody" name="body" rows="3" maxlength="4000" required></textarea>
+                        </div>
+                        <div><button type="submit" class="btn btn-primary btn-sm">@L("leads.pipeline.saveNote")</button></div>
+                    </form>
+                }
+                @if (Model.Notes.Count == 0)
+                {
+                    <p class="empty-state">@L("leads.pipeline.notes.empty")</p>
+                }
+                else
+                {
+                    <ol class="lead-timeline">
+                        @foreach (var n in Model.Notes)
+                        {
+                            <li class="lead-event lead-event--note">
+                                <span class="lead-event-icon"><i class="bi bi-sticky" aria-hidden="true"></i></span>
+                                <div>
+                                    <p class="lead-event-body lead-pre">@n.Body</p>
+                                    <div class="lead-event-meta">@LocalDateTime(n.OccurredAt) · @(!string.IsNullOrWhiteSpace(n.ActorName) ? n.ActorName : "-")</div>
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+
+            <div class="tab-panel" id="tags" role="tabpanel" hidden>
+                @if (tagsToShow.Count == 0)
+                {
+                    <p class="empty-state">@L("leads.pipeline.tags.none")</p>
+                    <p class="text-center"><a class="btn btn-outline btn-sm" asp-controller="LeadTags" asp-action="Index" asp-permission="@Permissions.Leads.Settings">@L("leads.pipeline.tags.manage")</a></p>
+                }
+                else if (canEdit)
+                {
+                    <form asp-action="SetTags" method="post">
+                        <input type="hidden" name="leadId" value="@lead.Id" />
+                        <input type="hidden" name="returnUrl" value="@(detailsUrl + "#tags")" />
+                        <div class="lead-tag-pick">
+                            @foreach (var t in tagsToShow)
+                            {
+                                <label class="lead-tag-option">
+                                    <input type="checkbox" name="tagIds" value="@t.Id" checked="@Model.TagIds.Contains(t.Id)" />
+                                    <span class="bk-badge bk-badge--@LeadPipelineUi.Token(t.ColorToken)">@Pick(t.NameEn, t.NameBn)</span>
+                                </label>
+                            }
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">@L("leads.pipeline.tags.save")</button>
+                    </form>
+                }
+                else
+                {
+                    <div class="lead-tags">
+                        @foreach (var t in tagsToShow.Where(t => Model.TagIds.Contains(t.Id)))
+                        {
+                            <span class="bk-badge bk-badge--@LeadPipelineUi.Token(t.ColorToken)">@Pick(t.NameEn, t.NameBn)</span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="tab-panel" id="documents" role="tabpanel" hidden>
+                @if (canEdit)
+                {
+                    <form asp-action="UploadDocument" method="post" enctype="multipart/form-data" class="lead-doc-form">
+                        <input type="hidden" name="leadId" value="@lead.Id" />
+                        <input type="hidden" name="returnUrl" value="@(detailsUrl + "#documents")" />
+                        <div class="form-group">
+                            <label class="label" for="docTitle">@L("leads.pipeline.doc.title")</label>
+                            <input class="input" id="docTitle" name="title" maxlength="200" placeholder="@L("shared.optional")" />
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="docFile">@L("leads.pipeline.doc.file")</label>
+                            <input class="input" id="docFile" type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx" />
+                            <p class="form-hint">@L("leads.pipeline.doc.hint")</p>
+                        </div>
+                        <div><button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-upload" aria-hidden="true"></i> @L("leads.pipeline.doc.upload")</button></div>
+                    </form>
+                }
+                @if (Model.Documents.Count == 0)
+                {
+                    <p class="empty-state">@L("leads.pipeline.doc.empty")</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr><th>@L("leads.pipeline.doc.title")</th><th>@L("leads.pipeline.doc.name")</th><th>@L("leads.pipeline.doc.size")</th><th>@L("shared.createdAt")</th><th class="actions">@L("shared.actions")</th></tr></thead>
+                            <tbody>
+                                @foreach (var d in Model.Documents)
+                                {
+                                    <tr>
+                                        <td class="lead-wrap">@d.Title</td>
+                                        <td class="lead-wrap lead-muted">@d.FileName</td>
+                                        <td class="nowrap">@Size(d.SizeBytes)</td>
+                                        <td class="nowrap">@LocalDateTime(d.CreatedAt)</td>
+                                        <td class="actions">
+                                            <a class="btn btn-outline btn-sm" asp-action="Document" asp-route-id="@d.Id"><i class="bi bi-download" aria-hidden="true"></i> @L("leads.pipeline.doc.download")</a>
+                                            @if (canEdit)
+                                            {
+                                                <form asp-action="DeleteDocument" asp-route-id="@d.Id" method="post" class="lead-inline-form" data-confirm="@L("leads.pipeline.doc.deleteConfirm")">
+                                                    <input type="hidden" name="returnUrl" value="@(detailsUrl + "#documents")" />
+                                                    <button type="submit" class="btn btn-outline btn-sm" aria-label="@L("shared.delete")"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <div class="tab-panel" id="tasks" role="tabpanel" hidden>
+                @await Component.InvokeAsync("LeadTasksPanel", new { leadId = lead.Id })
+            </div>
+
+            <div class="tab-panel" id="communication" role="tabpanel" hidden>
+                @await Component.InvokeAsync("LeadCommunicationPanel", new { leadId = lead.Id })
+            </div>
+
+            <div class="tab-panel" id="source-history" role="tabpanel" hidden>
+                @await Component.InvokeAsync("LeadSourceHistoryPanel", new { leadId = lead.Id })
+                @await Component.InvokeAsync("LeadDuplicatesPanel", new { leadId = lead.Id })
+            </div>
+        </div>
+
+        <aside class="lead-side">
+            <section class="card">
+                <div class="card-body">
+                    <h2 class="lead-section-title">@L("leads.pipeline.details")</h2>
+                    <dl class="kv">
+                        @if (!string.IsNullOrEmpty(lead.Phone)) { <dt>@L("shared.phone")</dt><dd class="lead-wrap">@lead.Phone</dd> }
+                        @if (!string.IsNullOrEmpty(lead.AlternatePhone)) { <dt>@L("leads.pipeline.altPhone")</dt><dd class="lead-wrap">@lead.AlternatePhone</dd> }
+                        @if (!string.IsNullOrEmpty(lead.Email)) { <dt>@L("shared.email")</dt><dd class="lead-wrap">@lead.Email</dd> }
+                        <dt>@L("leads.pipeline.language")</dt><dd>@(lead.PreferredLanguage == "bn" ? L("leads.pipeline.lang.bn") : L("leads.pipeline.lang.en"))</dd>
+                        <dt>@L("leads.pipeline.source")</dt>
+                        <dd>@(lead.Source != null ? Pick(lead.Source.NameEn, lead.Source.NameBn) : "-")@(string.IsNullOrWhiteSpace(lead.SourceDetail) ? "" : " - " + lead.SourceDetail)</dd>
+                        <dt>@L("leads.pipeline.owner")</dt><dd>@(Model.OwnerName ?? L("leads.pipeline.unassigned"))</dd>
+                        @if (lead.Team != null) { <dt>@L("leads.pipeline.team")</dt><dd>@Pick(lead.Team.NameEn, lead.Team.NameBn)</dd> }
+                        <dt>@L("leads.pipeline.interest")</dt>
+                        <dd>@L(LeadPipelineUi.Interest(lead.InterestType))@(interest == null ? "" : " - " + interest)</dd>
+                        @if (lead.BudgetMin.HasValue || lead.BudgetMax.HasValue)
+                        {
+                            <dt>@L("leads.pipeline.budget")</dt>
+                            <dd>@(lead.BudgetMin.HasValue ? Money(lead.BudgetMin.Value) : "-") &ndash; @(lead.BudgetMax.HasValue ? Money(lead.BudgetMax.Value) : "-")</dd>
+                        }
+                        @if (!string.IsNullOrEmpty(lead.PreferredArea)) { <dt>@L("leads.pipeline.area")</dt><dd>@lead.PreferredArea</dd> }
+                        @if (lead.Timeline != LeadTimeline.Unknown) { <dt>@L("leads.pipeline.timeline")</dt><dd>@L(LeadPipelineUi.Timeline(lead.Timeline))</dd> }
+                        @if (lead.ExpectedValue.HasValue) { <dt>@L("leads.pipeline.expectedValue")</dt><dd>@Money(lead.ExpectedValue.Value)</dd> }
+                        <dt>@L("shared.createdAt")</dt><dd>@LocalDateTime(lead.CreatedAt)</dd>
+                        <dt>@L("leads.pipeline.lastActivity")</dt><dd>@LocalDateTime(lead.LastActivityAt)</dd>
+                        @if (lead.NextFollowUpAt.HasValue) { <dt>@L("leads.pipeline.nextFollowUp")</dt><dd>@LocalDateTime(lead.NextFollowUpAt)</dd> }
+                        @if (lead.FirstResponseAt.HasValue) { <dt>@L("leads.pipeline.firstResponse")</dt><dd>@LocalDateTime(lead.FirstResponseAt)</dd> }
+                        else if (lead.SlaDueAt.HasValue) { <dt>@L("leads.pipeline.slaDue")</dt><dd class="@(slaBreached ? "lead-overdue" : "")">@LocalDateTime(lead.SlaDueAt)</dd> }
+                        <dt>@L("leads.pipeline.consent")</dt><dd>@(lead.ConsentGiven ? L("shared.yes") + (lead.ConsentAt.HasValue ? " (" + LocalDateTime(lead.ConsentAt) + ")" : "") : L("shared.no"))</dd>
+                        @if (Model.LinkedUserName != null) { <dt>@L("leads.pipeline.account")</dt><dd>@Model.LinkedUserName</dd> }
+                        @if (!string.IsNullOrEmpty(lead.UtmCampaign) || !string.IsNullOrEmpty(lead.UtmSource))
+                        {
+                            <dt>@L("leads.pipeline.campaign")</dt>
+                            <dd class="lead-wrap">@string.Join(" / ", new[] { lead.UtmSource, lead.UtmMedium, lead.UtmCampaign }.Where(x => !string.IsNullOrEmpty(x)))</dd>
+                        }
+                        @if (lead.ConvertedAt.HasValue)
+                        {
+                            <dt>@L("leads.pipeline.converted")</dt>
+                            <dd>
+                                @if (lead.ConvertedBookingId.HasValue) { <span>@L("leads.pipeline.convertedBooking", lead.ConvertedBookingId.Value)</span> }
+                                @if (lead.ConvertedLeaseId.HasValue) { <span>@L("leads.pipeline.convertedLease", lead.ConvertedLeaseId.Value)</span> }
+                                @if (lead.ConvertedServiceRequestId.HasValue) { <span>@L("leads.pipeline.convertedService", lead.ConvertedServiceRequestId.Value)</span> }
+                                <span class="lead-muted">@LocalDateTime(lead.ConvertedAt)</span>
+                            </dd>
+                        }
+                    </dl>
+                    @if (!string.IsNullOrWhiteSpace(lead.Message))
+                    {
+                        <h3 class="lead-section-title">@L("leads.pipeline.message")</h3>
+                        <p class="lead-pre">@lead.Message</p>
+                    }
+                    @if (canEdit)
+                    {
+                        <form asp-action="SetTemperature" method="post" class="lead-stage-form">
+                            <input type="hidden" name="leadId" value="@lead.Id" />
+                            <input type="hidden" name="returnUrl" value="@(detailsUrl + "#timeline")" />
+                            <div class="form-group">
+                                <label class="label" for="temperature">@L("leads.pipeline.temperature")</label>
+                                <select class="select" id="temperature" name="temperature">
+                                    @foreach (var t in Enum.GetValues<LeadTemperature>())
+                                    {
+                                        <option value="@((int)t)" selected="@(lead.Temperature == t)">@L(LeadPipelineUi.Temp(t))</option>
+                                    }
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-outline btn-sm">@L("shared.save")</button>
+                        </form>
+                    }
+                </div>
+            </section>
+
+            @await Component.InvokeAsync("LeadAssignPanel", new { leadId = lead.Id })
+            @await Component.InvokeAsync("LeadScorePanel", new { leadId = lead.Id })
+            @await Component.InvokeAsync("LeadConvertPanel", new { leadId = lead.Id })
+            @await Component.InvokeAsync("LeadAiPanel", new { leadId = lead.Id })
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/modules/lead-detail.js" asp-append-version="true"></script>
+}

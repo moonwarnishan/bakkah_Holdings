@@ -1,0 +1,45 @@
+@model BakkahHolding.Web.ViewModels.LeadTasks.LeadMyDayViewModel
+@using BakkahHolding.Web.ViewModels.LeadTasks
+@{
+    ViewData["Title"] = L("leads.tasks.myDay");
+    var d = Model.Data;
+    var canEdit = Can(Permissions.Leads.Edit);
+    const string back = "/Admin/LeadTasks";
+}
+
+<link rel="stylesheet" href="~/css/modules/leads-tasks.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <h1>@L("leads.tasks.myDay")</h1>
+        <p class="text-muted">@L("leads.tasks.myDaySubtitle")</p>
+    </div>
+    <div class="cluster">
+        <a class="btn btn-outline btn-sm" asp-action="All">@L("leads.tasks.allTasks")</a>
+        @if (Can(Permissions.Leads.Settings))
+        {
+            <a class="btn btn-ghost btn-sm" asp-controller="LeadSlaSettings" asp-action="Index"><i class="bi bi-sliders2" aria-hidden="true"></i> @L("leads.tasks.sla.title")</a>
+        }
+    </div>
+</div>
+
+<div class="stat-grid">
+    @await Html.PartialAsync("_DashStatCard", new DashStat(L("leads.tasks.overdue"), Num(d.Overdue.Count), "exclamation-circle", d.Overdue.Count > 0 ? "danger" : ""))
+    @await Html.PartialAsync("_DashStatCard", new DashStat(L("leads.tasks.dueToday"), Num(d.Today.Count), "calendar-check", ""))
+    @await Html.PartialAsync("_DashStatCard", new DashStat(L("leads.tasks.uncontacted"), Num(d.NewUnassignedOrUncontacted), "person-exclamation", d.NewUnassignedOrUncontacted > 0 ? "warning" : ""))
+    @if (Model.StaleDays > 0)
+    {
+        @await Html.PartialAsync("_DashStatCard", new DashStat(L("leads.tasks.stale"), Num(d.StaleLeads), "hourglass-split", d.StaleLeads > 0 ? "warning" : "", null, L("leads.tasks.staleHint", Num(Model.StaleDays))))
+    }
+</div>
+
+<section class="stack">
+    <h2 class="lt-section-title">@L("leads.tasks.overdue") <span class="badge badge-danger">@Num(d.Overdue.Count)</span></h2>
+    @await Html.PartialAsync("~/Views/Shared/LeadTasks/_TaskTable.cshtml", new LeadTaskTableModel(d.Overdue, back, true, canEdit, "leads.tasks.emptyOverdue"))
+
+    <h2 class="lt-section-title">@L("leads.tasks.dueToday") <span class="badge badge-primary">@Num(d.Today.Count)</span></h2>
+    @await Html.PartialAsync("~/Views/Shared/LeadTasks/_TaskTable.cshtml", new LeadTaskTableModel(d.Today, back, true, canEdit, "leads.tasks.emptyToday"))
+
+    <h2 class="lt-section-title">@L("leads.tasks.upcoming") <span class="badge badge-neutral">@Num(d.Upcoming.Count)</span></h2>
+    @await Html.PartialAsync("~/Views/Shared/LeadTasks/_TaskTable.cshtml", new LeadTaskTableModel(d.Upcoming, back, true, canEdit, "leads.tasks.emptyUpcoming"))
+</section>

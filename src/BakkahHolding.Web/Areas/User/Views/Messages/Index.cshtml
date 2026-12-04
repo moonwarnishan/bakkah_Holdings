@@ -1,0 +1,139 @@
+@model IEnumerable<Message>
+@{
+    ViewData["Title"] = L("legacy.messages");
+    var tab = ViewBag.Tab as string ?? "inbox";
+    var currentPage = (int)ViewBag.CurrentPage;
+    var totalPages = (int)ViewBag.TotalPages;
+    var unreadCount = (int)ViewBag.UnreadCount;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.messages")</h4>
+        <p class="text-muted mb-0">@L("legacy.communicate-with-property-seekers")</p>
+    </div>
+    <a asp-action="Compose" class="btn btn-primary">
+        <i class="bi bi-pencil-square me-2"></i>@L("legacy.compose")
+    </a>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "inbox" ? "active" : "")" asp-action="Index" asp-route-tab="inbox">
+            <i class="bi bi-inbox me-1"></i>Inbox
+            @if (unreadCount > 0)
+            {
+                <span class="badge bg-danger ms-1">@unreadCount</span>
+            }
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "sent" ? "active" : "")" asp-action="Index" asp-route-tab="sent">
+            <i class="bi bi-send me-1"></i>@L("legacy.sent-7f8c")
+        </a>
+    </li>
+</ul>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-envelope-open text-muted" style="font-size: 3rem;"></i>
+            <h5 class="mt-3">@L("legacy.no-messages")</h5>
+            <p class="text-muted">
+                @if (tab == "sent")
+                {
+                    <span>@L("legacy.you-haven-t-sent-any-messages-yet")</span>
+                }
+                else
+                {
+                    <span>@L("legacy.your-inbox-is-empty")</span>
+                }
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="list-group list-group-flush">
+            @foreach (var message in Model)
+            {
+                var isUnread = tab == "inbox" && !message.IsRead;
+                var displayName = tab == "sent" ? message.ReceiverName : message.SenderName;
+                var displayEmail = tab == "sent" ? message.ReceiverEmail : message.SenderEmail;
+                var replyCount = message.Replies?.Count ?? 0;
+
+                <a asp-action="Conversation" asp-route-id="@message.Id" class="list-group-item list-group-item-action @(isUnread ? "bg-light" : "")">
+                    <div class="d-flex w-100 justify-content-between align-items-start">
+                        <div class="d-flex align-items-start">
+                            <div class="message-avatar me-3">
+                                <div class="avatar-circle @(isUnread ? "bg-primary" : "bg-secondary")">
+                                    @displayName.Substring(0, 1).ToUpper()
+                                </div>
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center mb-1">
+                                    <h6 class="mb-0 @(isUnread ? "fw-bold" : "")">@displayName</h6>
+                                    @if (isUnread)
+                                    {
+                                        <span class="badge bg-primary ms-2">@L("legacy.new")</span>
+                                    }
+                                    @if (replyCount > 0)
+                                    {
+                                        <span class="badge bg-info ms-2">@L("legacy.0-replies", (object?)(replyCount))</span>
+                                    }
+                                </div>
+                                <p class="mb-1 @(isUnread ? "fw-semibold" : "text-muted")">@message.Subject</p>
+                                <small class="text-muted">
+                                    @message.Content.Substring(0, Math.Min(100, message.Content.Length))@(message.Content.Length > 100 ? "..." : "")
+                                </small>
+                                @if (message.Property != null)
+                                {
+                                    <div class="mt-1">
+                                        <small class="text-primary">
+                                            <i class="bi bi-house me-1"></i>@message.Property.Title
+                                        </small>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <small class="text-muted">@Date(message.CreatedAt, "MMM dd, yyyy")</small>
+                            <br>
+                            <small class="text-muted">@Date(message.CreatedAt, "hh:mm tt")</small>
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (totalPages > 1)
+    {
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-tab="@tab" asp-route-page="@(currentPage - 1)">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-tab="@tab" asp-route-page="@i">@i</a>
+                    </li>
+                }
+                <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-tab="@tab" asp-route-page="@(currentPage + 1)">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    }
+}
+
+<link rel="stylesheet" href="~/css/modules/messages-index.css" asp-append-version="true" />

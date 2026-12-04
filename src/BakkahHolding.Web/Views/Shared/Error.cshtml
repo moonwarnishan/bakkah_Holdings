@@ -1,0 +1,19 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = L("public.status.errorTitle");
+}
+<section class="status-page">
+    <div class="container container-narrow">
+        <div class="status-code">500</div>
+        <h1 class="h2">@L("public.status.errorHeading")</h1>
+        <p class="text-muted">@L("public.status.errorText")</p>
+        <div class="stack-row">
+            <a class="btn btn-primary" href="/">@L("shared.backToHome")</a>
+            <a class="btn btn-outline" asp-controller="Property" asp-action="Index">@L("public.nav.properties")</a>
+        </div>
+        @if (Model?.ShowRequestId == true)
+        {
+            <p class="form-hint mt-3">@L("public.status.reference"): <code>@Model.RequestId</code></p>
+        }
+    </div>
+</section>

@@ -1,0 +1,78 @@
+@* Printable statement / receipt body. Model: InvoiceDetailsViewModel. *@
+@model BakkahHolding.Web.Models.Rent.InvoiceDetailsViewModel
+@{
+    var inv = Model.Invoice;
+    var lease = inv.Lease;
+    var property = lease?.Property;
+    var propertyTitle = property == null ? "" : Pick(property.Title, property.TitleBn);
+    var total = inv.Amount + inv.LateFee;
+}
+<article class="rent-statement card">
+    <div class="card-body stack">
+        <header class="statement-head">
+            <div>
+                <span class="eyebrow">@L("rent.statement.title")</span>
+                <h1 class="h2">@Pick(Site.Branding.SiteName)</h1>
+                <p class="statement-note">@Site.Contact.Email &middot; @Site.Contact.Phone</p>
+            </div>
+            <div class="text-end">
+                <div class="fw-bold">@inv.InvoiceNo</div>
+                <div><partial name="~/Views/Shared/Rent/_InvoiceBadge.cshtml" model="inv" /></div>
+                <div class="statement-note">@L("rent.statement.issued"): @Date(inv.CreatedAt, "dd MMM yyyy")</div>
+            </div>
+        </header>
+
+        <dl class="kv">
+            <dt>@L("rent.field.tenant")</dt><dd>@(Model.Tenant?.Name ?? "-")@if (!string.IsNullOrEmpty(Model.Tenant?.Email)) { <span class="text-muted"> (@Model.Tenant!.Email)</span> }</dd>
+            <dt>@L("rent.field.property")</dt><dd>@propertyTitle</dd>
+            <dt>@L("rent.field.period")</dt><dd>@Date(inv.PeriodStart, "dd MMM yyyy") - @Date(inv.PeriodEnd, "dd MMM yyyy")</dd>
+            <dt>@L("rent.field.dueDate")</dt><dd>@Date(inv.DueDate, "dd MMM yyyy")</dd>
+        </dl>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@L("rent.statement.description")</th><th class="text-end">@L("shared.amount")</th></tr></thead>
+                <tbody>
+                    <tr><td>@L("rent.statement.rentFor", Date(inv.PeriodStart, "MMMM yyyy"))</td><td class="text-end">@Money(inv.Amount, inv.Currency)</td></tr>
+                    @if (inv.LateFee > 0)
+                    {
+                        <tr><td>@L("rent.statement.lateFee")</td><td class="text-end">@Money(inv.LateFee, inv.Currency)</td></tr>
+                    }
+                    <tr><td class="fw-bold">@L("rent.statement.totalDue")</td><td class="text-end fw-bold">@Money(total, inv.Currency)</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="h4">@L("rent.statement.payments")</h2>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@L("shared.date")</th><th>@L("rent.field.reference")</th><th>@L("rent.field.method")</th><th class="text-end">@L("shared.amount")</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.Payments)
+                    {
+                        <tr>
+                            <td>@(Date((p.PaidAt ?? p.CreatedAt), "dd MMM yyyy"))</td>
+                            <td>@p.TranId</td>
+                            <td>@L("rent.method." + p.Method)</td>
+                            <td class="text-end">@Money(p.Amount, p.Currency)</td>
+                        </tr>
+                    }
+                    @if (!Model.Payments.Any())
+                    {
+                        <tr><td colspan="4" class="table-empty">@L("rent.statement.noPayments")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <dl class="kv">
+            <dt>@L("rent.field.paid")</dt><dd>@Money(inv.PaidAmount, inv.Currency)</dd>
+            <dt>@L("rent.field.outstanding")</dt><dd class="statement-total">@Money(inv.OutstandingAmount, inv.Currency)</dd>
+            @if (inv.Status == BakkahHolding.Domain.Enums.RentInvoiceStatus.Paid && inv.PaidAt.HasValue)
+            {
+                <dt>@L("rent.statement.paidOn")</dt><dd>@Date(inv.PaidAt, "dd MMM yyyy")</dd>
+            }
+        </dl>
+        <p class="statement-note">@L("rent.statement.footer")</p>
+    </div>
+</article>

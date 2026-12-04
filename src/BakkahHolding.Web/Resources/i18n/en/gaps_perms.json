@@ -1,0 +1,8 @@
+{
+  "roles.newPerms.badge": "{0} new permissions available",
+  "roles.newPerms.review": "New permissions were added to the system. Review this role.",
+  "roles.newPerms.markReviewed": "Mark as reviewed",
+  "roles.newPerms.title": "New permissions are available",
+  "roles.newPerms.body": "These permissions were added after this role was last reviewed. Tick the ones this role needs, save, then mark as reviewed.",
+  "roles.newPerms.reviewedMsg": "Role \"{0}\" marked as reviewed."
+}

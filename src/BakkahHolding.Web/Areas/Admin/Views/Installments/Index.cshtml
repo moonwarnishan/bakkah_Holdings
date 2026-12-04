@@ -1,0 +1,95 @@
+@model BakkahHolding.Web.Models.Bookings.AdminPlanListViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("booking.admin.installments");
+    var list = Model.Plans;
+}
+<link rel="stylesheet" href="~/css/modules/booking.css" asp-append-version="true" />
+
+<div class="page-header">
+    <h1 class="h2">@L("booking.admin.installments")</h1>
+    <div class="booking-filter">
+        <form method="get" class="booking-filter">
+            <select class="select" name="status">
+                <option value="">@L("shared.all")</option>
+                @foreach (var s in Enum.GetValues<InstallmentPlanStatus>())
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@L("booking.plan.status." + s)</option>
+                }
+            </select>
+            <button class="btn btn-primary" type="submit">@L("shared.filter")</button>
+        </form>
+        @if (Can(Permissions.Installments.Manage))
+        {
+            <form method="post" asp-action="RunOverdueCheck">
+                <button class="btn btn-outline" type="submit"><i class="bi bi-hourglass-split"></i> @L("booking.admin.runOverdue")</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="card">
+    @if (list.Items.Count == 0)
+    {
+        <div class="empty-state"><p>@L("shared.noResults")</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L("booking.col.reference")</th>
+                        <th>@L("booking.col.property")</th>
+                        <th>@L("booking.col.customer")</th>
+                        <th class="text-end">@L("booking.col.total")</th>
+                        <th>@L("booking.col.progress")</th>
+                        <th>@L("booking.col.overdue")</th>
+                        <th>@L("shared.status")</th>
+                        <th class="actions">@L("shared.actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var plan in list.Items)
+                    {
+                        var lines = plan.Installments.Where(i => i.Status != InstallmentStatus.Cancelled).ToList();
+                        var paidCount = lines.Count(i => i.Status == InstallmentStatus.Paid);
+                        var overdue = lines.Count(i => i.Status == InstallmentStatus.Overdue);
+                        var pct = lines.Count == 0 ? 0 : (int)Math.Round(paidCount * 100.0 / lines.Count);
+                        <tr>
+                            <td class="nowrap">@plan.Booking?.ReferenceNo</td>
+                            <td>@(plan.Booking?.Property == null ? "-" : Pick(plan.Booking.Property.Title, plan.Booking.Property.TitleBn))</td>
+                            <td>@plan.Booking?.ContactName<br /><small class="text-muted">@plan.Booking?.ContactPhone</small></td>
+                            <td class="text-end nowrap">@Money(plan.Booking?.TotalPrice ?? plan.TotalAmount, plan.Currency)</td>
+                            <td>
+                                <div class="booking-progress">
+                                    <progress class="booking-bar" max="100" value="@pct">@pct%</progress>
+                                    <small class="text-muted">@L("booking.installments.progress", paidCount, lines.Count)</small>
+                                </div>
+                            </td>
+                            <td>@if (overdue > 0) { <span class="badge badge-danger">@overdue</span> } else { <span>-</span> }</td>
+                            <td><partial name="~/Views/Booking/_PlanStatusBadge.cshtml" model="plan.Status" /></td>
+                            <td class="actions">
+                                <a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@plan.Id">@L("shared.view")</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (list.TotalPages > 1)
+        {
+            <div class="card-footer">
+                <ul class="pagination">
+                    <li class="page-item @(list.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(list.Page - 1)" asp-route-status="@Model.Status">@L("shared.previous")</a>
+                    </li>
+                    <li class="page-item active"><span class="page-link">@L("shared.pageOf", list.Page, list.TotalPages)</span></li>
+                    <li class="page-item @(list.Page >= list.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(list.Page + 1)" asp-route-status="@Model.Status">@L("shared.next")</a>
+                    </li>
+                </ul>
+            </div>
+        }
+    }
+</div>

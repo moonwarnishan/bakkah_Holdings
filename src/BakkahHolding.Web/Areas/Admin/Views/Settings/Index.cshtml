@@ -1,0 +1,239 @@
+@model List<Setting>
+@{
+    ViewData["Title"] = L("legacy.settings");
+}
+
+<div class="mb-4">
+    <h4 class="mb-1">@L("legacy.settings")</h4>
+    <p class="text-muted mb-0">@L("legacy.manage-site-settings-and-configurations")</p>
+</div>
+
+<!-- Management Cards Grid -->
+<div class="row mb-4">
+    <!-- Property Types -->
+    <div class="col-lg-3 col-md-4 col-sm-6 mb-3">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-building text-primary" style="font-size: 2rem;"></i>
+                </div>
+                <h6 class="card-title mb-2">@L("legacy.property-types")</h6>
+                <p class="text-muted small mb-3">@L("legacy.apartment-house-villa-etc")</p>
+                <a asp-action="PropertyTypes" class="btn btn-sm btn-outline-primary">@L("legacy.manage")</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Property Categories -->
+    <div class="col-lg-3 col-md-4 col-sm-6 mb-3">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-tags text-primary" style="font-size: 2rem;"></i>
+                </div>
+                <h6 class="card-title mb-2">@L("legacy.property-categories")</h6>
+                <p class="text-muted small mb-3">@L("legacy.for-sale-for-rent-etc")</p>
+                <a asp-action="PropertyCategories" class="btn btn-sm btn-outline-primary">@L("legacy.manage")</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Blog Categories -->
+    <div class="col-lg-3 col-md-4 col-sm-6 mb-3">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-journal text-primary" style="font-size: 2rem;"></i>
+                </div>
+                <h6 class="card-title mb-2">@L("legacy.blog-categories")</h6>
+                <p class="text-muted small mb-3">@L("legacy.manage-blog-categories")</p>
+                <a asp-action="BlogCategories" class="btn btn-sm btn-outline-primary">@L("legacy.manage")</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email (SMTP) -->
+    <div class="col-lg-3 col-md-4 col-sm-6 mb-3" asp-permission="@Permissions.Settings.Email">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-envelope-gear text-primary" style="font-size: 2rem;"></i>
+                </div>
+                <h6 class="card-title mb-2">@L("legacy.email-smtp")</h6>
+                <p class="text-muted small mb-3">@L("legacy.email-notifications-setup")</p>
+                <a asp-action="Smtp" class="btn btn-sm btn-outline-primary">@L("legacy.configure")</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Settings -->
+    <div class="col-lg-3 col-md-4 col-sm-6 mb-3" asp-permission="@Permissions.Settings.Branding">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-image text-primary" style="font-size: 2rem;"></i>
+                </div>
+                <h6 class="card-title mb-2">@L("legacy.hero-settings")</h6>
+                <p class="text-muted small mb-3">@L("legacy.hero-background-image")</p>
+                <a asp-action="HeroSettings" class="btn btn-sm btn-outline-primary">@L("legacy.configure")</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Featured Areas -->
+    <div class="col-lg-3 col-md-4 col-sm-6 mb-3" asp-permission="@Permissions.Marketing.FeaturedAreas">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-pin-map text-primary" style="font-size: 2rem;"></i>
+                </div>
+                <h6 class="card-title mb-2">@L("legacy.featured-areas")</h6>
+                <p class="text-muted small mb-3">@L("legacy.cities-marquee-on-homepage")</p>
+                <a asp-controller="FeaturedAreas" asp-action="Index" class="btn btn-sm btn-outline-primary">@L("legacy.manage")</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Countries -->
+    <div class="col-lg-3 col-md-4 col-sm-6 mb-3">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-flag text-primary" style="font-size: 2rem;"></i>
+                </div>
+                <h6 class="card-title mb-2">@L("legacy.countries")</h6>
+                <p class="text-muted small mb-3">@L("legacy.manage-countries")</p>
+                <a asp-controller="Locations" asp-action="Countries" class="btn btn-sm btn-outline-primary">@L("legacy.manage")</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- States / Divisions -->
+    <div class="col-lg-3 col-md-4 col-sm-6 mb-3">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-map text-primary" style="font-size: 2rem;"></i>
+                </div>
+                <h6 class="card-title mb-2">@L("legacy.states-divisions")</h6>
+                <p class="text-muted small mb-3">@L("legacy.manage-states")</p>
+                <a asp-controller="Locations" asp-action="States" class="btn btn-sm btn-outline-primary">@L("legacy.manage")</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cities -->
+    <div class="col-lg-3 col-md-4 col-sm-6 mb-3">
+        <div class="card h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-geo-alt text-primary" style="font-size: 2rem;"></i>
+                </div>
+                <h6 class="card-title mb-2">@L("legacy.cities")</h6>
+                <p class="text-muted small mb-3">@L("legacy.manage-cities")</p>
+                <a asp-controller="Locations" asp-action="Cities" class="btn btn-sm btn-outline-primary">@L("legacy.manage")</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- General Settings -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-gear me-2"></i>@L("legacy.general-settings")</h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="Update" method="post">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.site-name")</label>
+                            <input type="text" name="settings[site_name]" class="form-control"
+                                   value="@(Model.FirstOrDefault(s => s.Key == "site_name")?.Value ?? "Bakkah Holding Ltd")" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.contact-email")</label>
+                            <input type="email" name="settings[contact_email]" class="form-control"
+                                   value="@(Model.FirstOrDefault(s => s.Key == "contact_email")?.Value)" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.contact-phone")</label>
+                            <input type="text" name="settings[contact_phone]" class="form-control"
+                                   value="@(Model.FirstOrDefault(s => s.Key == "contact_phone")?.Value)" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.address")</label>
+                            <textarea name="settings[address]" class="form-control" rows="1">@(Model.FirstOrDefault(s => s.Key == "address")?.Value)</textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-2"></i>@L("legacy.save-settings")
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- User & Agent Property Settings -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-house-gear me-2"></i>@L("legacy.property-listing-settings")</h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="Update" method="post">
+                    <h6 class="text-muted mb-3"><i class="bi bi-person me-1"></i>@L("legacy.regular-users")</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.user-property-limit")</label>
+                            <input type="number" name="settings[user_property_limit]" class="form-control"
+                                   value="@(Model.FirstOrDefault(s => s.Key == "user_property_limit")?.Value ?? "3")"
+                                   min="0" />
+                            <small class="text-muted">Maximum properties a regular user can list. 0 = unlimited.</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.auto-approve-user-properties")</label>
+                            <select name="settings[auto_approve_user_properties]" class="form-select">
+                                @{
+                                    var autoApprove = Model.FirstOrDefault(s => s.Key == "auto_approve_user_properties")?.Value ?? "false";
+                                }
+                                <option value="false" selected="@(autoApprove == "false")">@L("legacy.no-require-admin-approval")</option>
+                                <option value="true" selected="@(autoApprove == "true")">@L("legacy.yes-auto-approve")</option>
+                            </select>
+                            <small class="text-muted">@L("legacy.whether-user-submitted-properties-are-auto-publish")</small>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <h6 class="text-muted mb-3"><i class="bi bi-person-badge me-1"></i>@L("legacy.agents")</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.agent-property-limit")</label>
+                            <input type="number" name="settings[agent_property_limit]" class="form-control"
+                                   value="@(Model.FirstOrDefault(s => s.Key == "agent_property_limit")?.Value ?? "10")"
+                                   min="0" />
+                            <small class="text-muted">Maximum properties an agent can list. 0 = unlimited.</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.auto-approve-agent-properties")</label>
+                            <select name="settings[auto_approve_agent_properties]" class="form-select">
+                                @{
+                                    var autoApproveAgent = Model.FirstOrDefault(s => s.Key == "auto_approve_agent_properties")?.Value ?? "true";
+                                }
+                                <option value="true" selected="@(autoApproveAgent == "true")">@L("legacy.yes-auto-approve")</option>
+                                <option value="false" selected="@(autoApproveAgent == "false")">@L("legacy.no-require-admin-approval")</option>
+                            </select>
+                            <small class="text-muted">@L("legacy.whether-agent-submitted-properties-are-auto-publis")</small>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-2"></i>@L("legacy.save-property-settings")
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

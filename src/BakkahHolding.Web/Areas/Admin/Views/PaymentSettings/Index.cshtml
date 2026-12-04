@@ -1,0 +1,184 @@
+@model BakkahHolding.Web.ViewModels.Payments.PaymentSettingsForm
+@{
+    ViewData["Title"] = L("payments.settings.title");
+    bool hasPassword = ViewBag.HasStorePassword == true;
+    bool configured = ViewBag.GatewayConfigured == true;
+    string callbackBase = (string?)ViewBag.CallbackBase ?? string.Empty;
+}
+
+<link rel="stylesheet" href="~/css/modules/payments.css" asp-append-version="true" />
+
+@await Html.PartialAsync("_PaymentsFlash")
+
+<div class="page-header">
+    <div>
+        <h1>@L("payments.settings.title")</h1>
+        <p class="text-muted">@L("payments.settings.subtitle")</p>
+    </div>
+    <div class="cluster">
+        @if (configured)
+        {
+            <span class="badge badge-success"><i class="bi bi-check-circle"></i> @L("payments.settings.configured")</span>
+        }
+        else
+        {
+            <span class="badge badge-warning"><i class="bi bi-exclamation-circle"></i> @L("payments.settings.notConfigured")</span>
+        }
+        <form asp-action="TestConnection" method="post" class="pay-inline-form">
+            <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-plug"></i> @L("payments.settings.test")</button>
+        </form>
+    </div>
+</div>
+
+<form asp-action="Index" method="post" autocomplete="off" class="stack">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="pay-section-title">@L("payments.settings.gateway")</h2>
+            <p class="pay-note">@L("payments.settings.gatewayHelp")</p>
+
+            <label class="check"><input asp-for="GatewayEnabled" type="checkbox" /> <span>@L("payments.settings.gatewayEnabled")</span></label>
+
+            <div class="pay-two">
+                <div class="form-group">
+                    <label class="label" asp-for="StoreId">@L("payments.settings.storeId")</label>
+                    <input class="input" asp-for="StoreId" maxlength="100" autocomplete="off" />
+                    <span asp-validation-for="StoreId" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="Mode">@L("payments.settings.mode")</label>
+                    <select class="select" asp-for="Mode">
+                        <option value="sandbox" selected="@(Model.Mode != "live")">@L("payments.settings.modeSandbox")</option>
+                        <option value="live" selected="@(Model.Mode == "live")">@L("payments.settings.modeLive")</option>
+                    </select>
+                    <span class="form-hint">@L("payments.settings.modeHelp")</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="label" for="NewStorePassword">@L("payments.settings.storePassword")</label>
+                <input class="input" id="NewStorePassword" name="NewStorePassword" type="password" maxlength="200" autocomplete="new-password" value="" placeholder="@(hasPassword ? L("payments.settings.passwordKeep") : "")" />
+                <span class="form-hint">
+                    @if (hasPassword)
+                    {
+                        <span class="pay-secret-state text-success"><i class="bi bi-shield-lock"></i> @L("payments.settings.passwordSaved")</span>
+                    }
+                    else
+                    {
+                        <span class="pay-secret-state text-danger"><i class="bi bi-shield-exclamation"></i> @L("payments.settings.passwordMissing")</span>
+                    }
+                    - @L("payments.settings.passwordHelp")
+                </span>
+                @if (hasPassword)
+                {
+                    <label class="check mt-1"><input asp-for="ClearStorePassword" type="checkbox" /> <span>@L("payments.settings.passwordClear")</span></label>
+                }
+            </div>
+
+            <div class="pay-three">
+                <div class="form-group">
+                    <label class="label" asp-for="MinGatewayAmount">@L("payments.settings.minAmount")</label>
+                    <input class="input" asp-for="MinGatewayAmount" inputmode="decimal" />
+                    <span asp-validation-for="MinGatewayAmount" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="MaxGatewayAmount">@L("payments.settings.maxAmount")</label>
+                    <input class="input" asp-for="MaxGatewayAmount" inputmode="decimal" />
+                    <span asp-validation-for="MaxGatewayAmount" class="form-error"></span>
+                    <span class="form-hint">@L("payments.settings.maxAmountHelp")</span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="PaymentExpiryMinutes">@L("payments.settings.expiry")</label>
+                    <input class="input" asp-for="PaymentExpiryMinutes" inputmode="numeric" />
+                    <span asp-validation-for="PaymentExpiryMinutes" class="form-error"></span>
+                </div>
+            </div>
+
+            <label class="check"><input asp-for="GatewayEmiEnabled" type="checkbox" /> <span>@L("payments.settings.gatewayEmi")</span></label>
+
+            <div class="pay-readonly">
+                <div class="fw-semibold">@L("payments.settings.callbacks")</div>
+                <p class="pay-note">@L("payments.settings.callbacksHelp")</p>
+                <dl class="kv">
+                    <dt>@L("legacy.success")</dt><dd class="pay-mono">@callbackBase/payments/sslcommerz/success</dd>
+                    <dt>@L("legacy.fail")</dt><dd class="pay-mono">@callbackBase/payments/sslcommerz/fail</dd>
+                    <dt>@L("legacy.cancel")</dt><dd class="pay-mono">@callbackBase/payments/sslcommerz/cancel</dd>
+                    <dt>IPN</dt><dd class="pay-mono">@callbackBase/payments/sslcommerz/ipn</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="pay-section-title">@L("payments.settings.bank")</h2>
+            <p class="pay-note">@L("payments.settings.bankHelp")</p>
+            <label class="check"><input asp-for="BankEnabled" type="checkbox" /> <span>@L("payments.settings.bankEnabled")</span></label>
+            <div class="pay-two">
+                <div class="form-group"><label class="label" asp-for="BankName">@L("payments.bank.bankName")</label><input class="input" asp-for="BankName" maxlength="200" /></div>
+                <div class="form-group"><label class="label" asp-for="BankAccountName">@L("payments.bank.accountName")</label><input class="input" asp-for="BankAccountName" maxlength="200" /></div>
+                <div class="form-group"><label class="label" asp-for="BankAccountNumber">@L("payments.bank.accountNumber")</label><input class="input" asp-for="BankAccountNumber" maxlength="100" /></div>
+                <div class="form-group"><label class="label" asp-for="BankBranch">@L("payments.bank.branch")</label><input class="input" asp-for="BankBranch" maxlength="200" /></div>
+                <div class="form-group"><label class="label" asp-for="BankRouting">@L("payments.bank.routing")</label><input class="input" asp-for="BankRouting" maxlength="50" /></div>
+                <div class="form-group"><label class="label" asp-for="BankSwift">@L("payments.bank.swift")</label><input class="input" asp-for="BankSwift" maxlength="50" /></div>
+            </div>
+            <div class="pay-two">
+                <div class="form-group"><label class="label" asp-for="BankInstructionsEn">@L("payments.settings.instructionsEn")</label><textarea class="textarea" asp-for="BankInstructionsEn" maxlength="2000"></textarea></div>
+                <div class="form-group"><label class="label" asp-for="BankInstructionsBn">@L("payments.settings.instructionsBn")</label><textarea class="textarea" asp-for="BankInstructionsBn" maxlength="2000"></textarea></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="pay-section-title">@L("payments.settings.rules")</h2>
+            <p class="pay-note">@L("payments.settings.rulesHelp")</p>
+            <div class="pay-three">
+                <div class="form-group">
+                    <label class="label" asp-for="DepositPercent">@L("payments.settings.depositPercent")</label>
+                    <input class="input" asp-for="DepositPercent" inputmode="decimal" />
+                    <span asp-validation-for="DepositPercent" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="ReservationHoldHours">@L("payments.settings.holdHours")</label>
+                    <input class="input" asp-for="ReservationHoldHours" inputmode="numeric" />
+                    <span asp-validation-for="ReservationHoldHours" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="GraceDays">@L("payments.settings.graceDays")</label>
+                    <input class="input" asp-for="GraceDays" inputmode="numeric" />
+                    <span asp-validation-for="GraceDays" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="LateFeeFixed">@L("payments.settings.lateFeeFixed")</label>
+                    <input class="input" asp-for="LateFeeFixed" inputmode="decimal" />
+                    <span asp-validation-for="LateFeeFixed" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="LateFeePercent">@L("payments.settings.lateFeePercent")</label>
+                    <input class="input" asp-for="LateFeePercent" inputmode="decimal" />
+                    <span asp-validation-for="LateFeePercent" class="form-error"></span>
+                </div>
+            </div>
+            <div class="pay-two">
+                <div class="form-group">
+                    <label class="label" asp-for="ReminderDays">@L("payments.settings.reminderDays")</label>
+                    <input class="input" asp-for="ReminderDays" placeholder="7,3,1" />
+                    <span asp-validation-for="ReminderDays" class="form-error"></span>
+                    <span class="form-hint">@L("payments.settings.reminderHelp")</span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="EmiTenures">@L("payments.settings.emiTenures")</label>
+                    <input class="input" asp-for="EmiTenures" placeholder="6,12,24" />
+                    <span asp-validation-for="EmiTenures" class="form-error"></span>
+                    <span class="form-hint">@L("payments.settings.emiHelp")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cluster">
+        <button type="submit" class="btn btn-primary">@L("shared.saveChanges")</button>
+    </div>
+</form>

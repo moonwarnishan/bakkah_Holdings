@@ -1,0 +1,28 @@
+@* Tab-style navigation between the configuration screens. Links are hidden when the user lacks the permission
+   (UI convenience only: every action carries its own [HasPermission]). *@
+@{
+    var current = (ViewContext.RouteData.Values["action"]?.ToString() ?? "").ToLowerInvariant();
+    var controller = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
+    var items = new (string Controller, string Action, string Permission, string LabelKey, string Icon)[]
+    {
+        ("SiteSettings", "Branding", Permissions.Settings.Branding, "settings.nav.branding", "palette"),
+        ("SiteSettings", "Theme", Permissions.Settings.Theme, "settings.nav.theme", "brush"),
+        ("SiteSettings", "Contact", Permissions.Settings.Contact, "settings.nav.contact", "telephone"),
+        ("SiteSettings", "Social", Permissions.Settings.Social, "settings.nav.social", "share"),
+        ("SiteSettings", "Footer", Permissions.Settings.Footer, "settings.nav.footer", "layout-text-window-reverse"),
+        ("SiteSettings", "Seo", Permissions.Settings.Seo, "settings.nav.seo", "search"),
+        ("SiteSettings", "Localization", Permissions.Settings.Localization, "settings.nav.localization", "translate"),
+        ("SiteSettings", "EmailBranding", Permissions.Settings.Email, "settings.nav.email", "envelope-at"),
+        ("Menus", "Index", Permissions.Settings.Menus, "settings.nav.menus", "list-nested")
+    };
+}
+<nav class="sc-nav" aria-label="@L("settings.nav.label")">
+    @foreach (var item in items)
+    {
+        if (!Can(item.Permission)) { continue; }
+        var active = item.Controller.ToLowerInvariant() == controller && item.Action.ToLowerInvariant() == current;
+        <a class="sc-nav-link @(active ? "active" : "")" asp-area="Admin" asp-controller="@item.Controller" asp-action="@item.Action" aria-current="@(active ? "page" : null)">
+            <i class="bi bi-@item.Icon"></i><span>@L(item.LabelKey)</span>
+        </a>
+    }
+</nav>

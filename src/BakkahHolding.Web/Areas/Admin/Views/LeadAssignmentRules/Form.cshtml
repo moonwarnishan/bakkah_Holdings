@@ -1,0 +1,167 @@
+@using BakkahHolding.Domain.Enums
+@model LeadRuleFormVm
+@{
+    var f = Model.Form;
+    var isEdit = f.Id > 0;
+    ViewData["Title"] = isEdit ? L("leads.comm.rules.edit") : L("leads.comm.rules.new");
+    string Camel(string s) => char.ToLowerInvariant(s[0]) + s[1..];
+}
+
+<link rel="stylesheet" href="~/css/modules/leads-comm.css" asp-append-version="true" />
+
+<div class="page-header">
+    <a asp-action="Index" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> @L("leads.comm.rules.title")</a>
+    <h1 class="h3">@ViewData["Title"]</h1>
+</div>
+
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? f.Id : (int?)null)" method="post" class="stack gap-3">
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+    <div class="card">
+        <div class="card-header">@L("leads.comm.rule.basics")</div>
+        <div class="card-body">
+            <div class="grid grid-2 gap-3">
+                <div class="form-group">
+                    <label class="label" for="Form_Name">@L("leads.comm.rule.name")</label>
+                    <input class="input" id="Form_Name" name="Name" value="@f.Name" maxlength="150" required />
+                </div>
+                <div class="form-group">
+                    <label class="label" for="Form_Priority">@L("leads.comm.rule.priority")</label>
+                    <input class="input" id="Form_Priority" name="Priority" type="number" min="0" max="100000" value="@f.Priority" />
+                    <span class="form-hint">@L("leads.comm.rule.priorityHint")</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="check">
+                    <input type="checkbox" name="IsActive" value="true" checked="@f.IsActive" />
+                    <span>@L("leads.comm.active")</span>
+                </label>
+                <input type="hidden" name="IsActive" value="false" />
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">@L("leads.comm.rule.matches")</div>
+        <div class="card-body">
+            <p class="text-muted">@L("leads.comm.rule.matchHint")</p>
+            <div class="grid grid-2 gap-3">
+                <div class="form-group">
+                    <label class="label" for="Form_Source">@L("leads.comm.rule.source")</label>
+                    <select class="select" id="Form_Source" name="MatchSourceId">
+                        <option value="">@L("leads.comm.rule.any")</option>
+                        @foreach (var s in Model.Sources)
+                        {
+                            <option value="@s.Id" selected="@(f.MatchSourceId == s.Id)">@Pick(s.NameEn, s.NameBn)</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="Form_Interest">@L("leads.comm.rule.interest")</label>
+                    <select class="select" id="Form_Interest" name="MatchInterestType">
+                        <option value="">@L("leads.comm.rule.any")</option>
+                        @foreach (var it in Enum.GetValues<LeadInterestType>().Where(i => i != LeadInterestType.Unknown))
+                        {
+                            <option value="@((int)it)" selected="@(f.MatchInterestType == it)">@L("leads.interest." + Camel(it.ToString()))</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="Form_Project">@L("leads.comm.rule.project")</label>
+                    <select class="select" id="Form_Project" name="MatchProjectId">
+                        <option value="">@L("leads.comm.rule.any")</option>
+                        @foreach (var p in Model.Projects)
+                        {
+                            <option value="@p.Id" selected="@(f.MatchProjectId == p.Id)">@Pick(p.NameEn, p.NameBn)</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="Form_Service">@L("leads.comm.rule.service")</label>
+                    <select class="select" id="Form_Service" name="MatchServiceItemId">
+                        <option value="">@L("leads.comm.rule.any")</option>
+                        @foreach (var p in Model.Services)
+                        {
+                            <option value="@p.Id" selected="@(f.MatchServiceItemId == p.Id)">@Pick(p.NameEn, p.NameBn)</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="Form_Property">@L("leads.comm.rule.propertyId")</label>
+                    <input class="input" id="Form_Property" name="MatchPropertyId" type="number" min="1" value="@f.MatchPropertyId" />
+                    @if (!string.IsNullOrEmpty(Model.PropertyTitle))
+                    {
+                        <span class="form-hint">@Model.PropertyTitle</span>
+                    }
+                    else
+                    {
+                        <span class="form-hint">@L("leads.comm.rule.propertyHint")</span>
+                    }
+                </div>
+                <div class="form-group">
+                    <label class="label" for="Form_Area">@L("leads.comm.rule.area")</label>
+                    <input class="input" id="Form_Area" name="MatchAreaContains" value="@f.MatchAreaContains" maxlength="200" />
+                    <span class="form-hint">@L("leads.comm.rule.areaHint")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">@L("leads.comm.rule.assignTo")</div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="label" for="Form_Strategy">@L("leads.comm.rule.strategy")</label>
+                <select class="select" id="Form_Strategy" name="Strategy">
+                    @foreach (var st in Enum.GetValues<LeadAssignmentStrategy>())
+                    {
+                        <option value="@((int)st)" selected="@(f.Strategy == st)">@L("leads.comm.strategy." + Camel(st.ToString()))</option>
+                    }
+                </select>
+                <span class="form-hint">@L("leads.comm.strategy.hint")</span>
+            </div>
+
+            <div class="form-group">
+                <label class="label" for="Form_User">@L("leads.comm.strategy.specificUser")</label>
+                <select class="select" id="Form_User" name="AssignToUserId">
+                    <option value="">-</option>
+                    @foreach (var u in Model.Users)
+                    {
+                        <option value="@u.UserId" selected="@(f.AssignToUserId == u.UserId)">@u.DisplayName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="label" for="Form_Team">@L("leads.comm.strategy.roundRobinTeam")</label>
+                <select class="select" id="Form_Team" name="TeamId">
+                    <option value="">-</option>
+                    @foreach (var t in Model.Teams)
+                    {
+                        <option value="@t.Id" selected="@(f.TeamId == t.Id)">@Pick(t.NameEn, t.NameBn)</option>
+                    }
+                </select>
+            </div>
+
+            <fieldset class="form-group lcomm-people">
+                <legend class="label">@L("leads.comm.strategy.roundRobinPool")</legend>
+                @if (Model.Users.Count == 0)
+                {
+                    <p class="text-muted">@L("leads.comm.noEligibleUsers")</p>
+                }
+                @foreach (var u in Model.Users)
+                {
+                    <label class="check">
+                        <input type="checkbox" name="PoolUserIds" value="@u.UserId" checked="@f.PoolUserIds.Contains(u.UserId)" />
+                        <span>@u.DisplayName</span>
+                    </label>
+                }
+            </fieldset>
+        </div>
+    </div>
+
+    <div class="cluster gap-2">
+        <button type="submit" class="btn btn-primary">@L("leads.comm.save")</button>
+        <a asp-action="Index" class="btn btn-outline">@L("leads.comm.cancel")</a>
+    </div>
+</form>

@@ -1,0 +1,24 @@
+@model BakkahHolding.Web.ViewModels.LeadTasks.LeadTaskTableModel
+@using BakkahHolding.Web.ViewModels.LeadTasks
+<div class="table-wrap">
+    <table class="table lt-table">
+        <thead>
+            <tr>
+                <th>@L("leads.tasks.col.task")</th>
+                <th>@L("leads.tasks.col.due")</th>
+                <th>@L("leads.tasks.col.assignee")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="4" class="table-empty">@L(Model.EmptyKey)</td></tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                @await Html.PartialAsync("~/Views/Shared/LeadTasks/_TaskRow.cshtml", new LeadTaskRowModel(item, Model.ReturnUrl, Model.ShowLead, Model.CanEdit))
+            }
+        </tbody>
+    </table>
+</div>

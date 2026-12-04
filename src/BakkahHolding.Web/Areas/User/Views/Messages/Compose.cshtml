@@ -1,0 +1,287 @@
+@model UserComposeMessageViewModel
+@{
+    ViewData["Title"] = L("legacy.compose-message");
+    var hasPreselectedReceiver = !string.IsNullOrEmpty(Model.ReceiverId);
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-messages")
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>@L("legacy.new-message")</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Compose" method="post" id="composeForm">
+                    <input type="hidden" asp-for="PropertyId" />
+                    <input type="hidden" asp-for="AgentId" />
+
+                    @if (!string.IsNullOrEmpty(Model.PropertyTitle))
+                    {
+                        <div class="alert alert-info">
+                            <i class="bi bi-house me-2"></i>
+                            @L("legacy.regarding-property") <strong>@Model.PropertyTitle</strong>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label">To <span class="text-danger">*</span></label>
+                        @if (hasPreselectedReceiver)
+                        {
+                            <input type="hidden" name="ReceiverId" value="@Model.ReceiverId" />
+                            <input type="text" class="form-control" value="@Model.ReceiverName" readonly />
+                        }
+                        else
+                        {
+                            <div class="recipient-selector">
+                                <!-- Selected Recipients -->
+                                <div class="selected-recipients mb-2" id="selectedRecipients"></div>
+
+                                <!-- Search Input -->
+                                <div class="position-relative">
+                                    <input type="text" class="form-control" id="userSearchInput"
+                                           placeholder="@L("legacy.search-users-by-name-or-email")" autocomplete="off" />
+                                    <div class="search-spinner d-none" id="searchSpinner">
+                                        <div class="spinner-border spinner-border-sm text-secondary"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Search Results Dropdown -->
+                                <div class="search-results-dropdown d-none" id="searchResults"></div>
+
+                                <!-- Hidden inputs for selected user IDs -->
+                                <div id="hiddenReceiverInputs"></div>
+                            </div>
+                            <small class="text-muted">@L("legacy.type-at-least-2-characters-to-search-you-can-selec")</small>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Subject" class="form-label">@L("legacy.subject") <span class="text-danger">*</span></label>
+                        <input asp-for="Subject" class="form-control" placeholder="@L("legacy.enter-message-subject")" required />
+                        <span asp-validation-for="Subject" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Content" class="form-label">@L("legacy.message") <span class="text-danger">*</span></label>
+                        <textarea asp-for="Content" class="form-control" rows="8" placeholder="@L("legacy.type-your-message-here")" required></textarea>
+                        <span asp-validation-for="Content" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg me-1"></i>@L("legacy.cancel")
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="sendBtn">
+                            <i class="bi bi-send me-2"></i>@L("legacy.send-message")
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>@L("legacy.tips")</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        @L("legacy.search-for-users-by-name-or-email")
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        @L("legacy.select-multiple-recipients-if-needed")
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        @L("legacy.use-a-clear-descriptive-subject-line")
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        @L("legacy.be-specific-about-your-requirements")
+                    </li>
+                    <li>
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        @L("legacy.include-your-preferred-contact-times")
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script asp-add-nonce="true">
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('userSearchInput');
+    const searchResults = document.getElementById('searchResults');
+    const selectedRecipients = document.getElementById('selectedRecipients');
+    const hiddenInputsContainer = document.getElementById('hiddenReceiverInputs');
+    const searchSpinner = document.getElementById('searchSpinner');
+    const sendBtn = document.getElementById('sendBtn');
+
+    // Skip if using preselected receiver
+    if (!searchInput) return;
+
+    let selectedUsers = [];
+    let searchTimeout;
+
+    // Search input handler with debounce
+    searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const query = this.value.trim();
+
+        if (query.length < 2) {
+            searchResults.classList.add('d-none');
+            return;
+        }
+
+        searchTimeout = setTimeout(() => {
+            performSearch(query);
+        }, 300);
+    });
+
+    // Hide dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.recipient-selector')) {
+            searchResults.classList.add('d-none');
+        }
+    });
+
+    // Focus shows results if there's a query
+    searchInput.addEventListener('focus', function() {
+        if (this.value.trim().length >= 2) {
+            performSearch(this.value.trim());
+        }
+    });
+
+    async function performSearch(query) {
+        searchSpinner.classList.remove('d-none');
+
+        try {
+            const response = await fetch(`/User/Messages/SearchUsers?query=${encodeURIComponent(query)}`);
+            const users = await response.json();
+
+            // Filter out already selected users
+            const filteredUsers = users.filter(u => !selectedUsers.some(s => s.id === u.id));
+
+            if (filteredUsers.length === 0) {
+                searchResults.innerHTML = '<div class="search-result-item text-muted">No users found</div>';
+            } else {
+                searchResults.innerHTML = filteredUsers.map(user => `
+                    <div class="search-result-item" data-id="${user.id}" data-name="${escapeHtml(user.name)}" data-email="${escapeHtml(user.email)}" data-photo="${user.photo || ''}">
+                        <div class="d-flex align-items-center">
+                            ${user.photo
+                                ? `<img src="${user.photo}" class="user-avatar me-2" alt="${escapeHtml(user.name)}">`
+                                : `<div class="user-avatar-placeholder me-2">${user.name.charAt(0).toUpperCase()}</div>`
+                            }
+                            <div>
+                                <div class="fw-medium">${escapeHtml(user.name)}</div>
+                                <small class="text-muted">${escapeHtml(user.email)}</small>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Add click handlers
+                searchResults.querySelectorAll('.search-result-item[data-id]').forEach(item => {
+                    item.addEventListener('click', function() {
+                        selectUser({
+                            id: this.dataset.id,
+                            name: this.dataset.name,
+                            email: this.dataset.email,
+                            photo: this.dataset.photo
+                        });
+                    });
+                });
+            }
+
+            searchResults.classList.remove('d-none');
+        } catch (error) {
+            console.error('Search error:', error);
+            searchResults.innerHTML = '<div class="search-result-item text-danger">Error searching users</div>';
+            searchResults.classList.remove('d-none');
+        } finally {
+            searchSpinner.classList.add('d-none');
+        }
+    }
+
+    function selectUser(user) {
+        if (selectedUsers.some(u => u.id === user.id)) return;
+
+        selectedUsers.push(user);
+        updateSelectedDisplay();
+        searchInput.value = '';
+        searchResults.classList.add('d-none');
+        searchInput.focus();
+    }
+
+    function removeUser(userId) {
+        selectedUsers = selectedUsers.filter(u => u.id !== userId);
+        updateSelectedDisplay();
+    }
+
+    function updateSelectedDisplay() {
+        // Update visual display
+        selectedRecipients.innerHTML = selectedUsers.map(user => `
+            <span class="selected-user-tag">
+                ${user.photo
+                    ? `<img src="${user.photo}" class="selected-user-photo" alt="">`
+                    : `<span class="selected-user-initial">${user.name.charAt(0).toUpperCase()}</span>`
+                }
+                <span class="selected-user-name">${escapeHtml(user.name)}</span>
+                <button type="button" class="selected-user-remove" data-id="${user.id}">
+                    <i class="bi bi-x"></i>
+                </button>
+            </span>
+        `).join('');
+
+        // Add remove handlers
+        selectedRecipients.querySelectorAll('.selected-user-remove').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                removeUser(this.dataset.id);
+            });
+        });
+
+        // Update hidden inputs
+        hiddenInputsContainer.innerHTML = selectedUsers.map(user =>
+            `<input type="hidden" name="ReceiverIds" value="${user.id}">`
+        ).join('');
+
+        // Update send button state
+        updateSendButton();
+    }
+
+    function updateSendButton() {
+        const hasRecipients = selectedUsers.length > 0;
+        sendBtn.disabled = !hasRecipients;
+        if (!hasRecipients) {
+            sendBtn.classList.add('disabled');
+        } else {
+            sendBtn.classList.remove('disabled');
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Initial state
+    updateSendButton();
+});
+</script>
+
+<link rel="stylesheet" href="~/css/modules/messages-compose.css" asp-append-version="true" />
+}

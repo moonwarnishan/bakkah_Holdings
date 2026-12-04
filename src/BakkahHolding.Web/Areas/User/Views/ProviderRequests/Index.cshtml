@@ -1,0 +1,83 @@
+@using BakkahHolding.Web.ViewModels.Marketplace
+@using BakkahHolding.Domain.Enums
+@model ProviderRequestsIndexModel
+@{
+    ViewData["Title"] = L("services.provider.title");
+    var statuses = new[] { ServiceRequestStatus.Assigned, ServiceRequestStatus.InProgress, ServiceRequestStatus.Completed, ServiceRequestStatus.Cancelled };
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+
+<div class="page-header">
+    <div>
+        <h1>@L("services.provider.title")</h1>
+        <p class="text-muted">@L("services.provider.subtitle")</p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger" role="alert">@err</div> }
+
+<form method="get" class="svc-filter">
+    <div class="form-group">
+        <label class="label" for="status">@L("shared.status")</label>
+        <select class="select" id="status" name="status">
+            <option value="">@L("shared.all")</option>
+            @foreach (var s in statuses)
+            {
+                <option value="@((int)s)" selected="@(Model.Status == s)">@L("services.status." + s)</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn btn-outline">@L("shared.filter")</button>
+    <a class="btn btn-ghost" asp-action="Index">@L("shared.reset")</a>
+</form>
+
+@if (Model.Page.Items.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-wrench-adjustable" aria-hidden="true"></i>
+        <p>@L("services.provider.empty")</p>
+    </div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>@L("services.col.reference")</th>
+                    <th>@L("services.col.service")</th>
+                    <th>@L("services.form.address")</th>
+                    <th>@L("services.form.preferredDate")</th>
+                    <th>@L("shared.status")</th>
+                    <th class="actions">@L("shared.actions")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Page.Items)
+                {
+                    <tr>
+                        <td><strong>@r.ReferenceNo</strong></td>
+                        <td>@(r.ServiceItem == null ? "" : Pick(r.ServiceItem.NameEn, r.ServiceItem.NameBn))</td>
+                        <td>@r.Address</td>
+                        <td>@DateOrDash(r.PreferredDate, "d MMM yyyy, HH:mm")</td>
+                        <td><partial name="~/Views/Services/_StatusBadge.cshtml" model="r.Status" /></td>
+                        <td class="actions"><a class="btn btn-sm btn-outline" asp-action="Details" asp-route-id="@r.Id">@L("shared.view")</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.Page.TotalPages > 1)
+    {
+        <ul class="pagination mt-3">
+            @for (var p = 1; p <= Model.Page.TotalPages; p++)
+            {
+                <li class="page-item @(p == Model.Page.Page ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@p" asp-route-status="@(Model.Status.HasValue ? (int?)Model.Status.Value : null)">@p</a>
+                </li>
+            }
+        </ul>
+    }
+}

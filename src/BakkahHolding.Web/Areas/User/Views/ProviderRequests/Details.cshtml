@@ -1,0 +1,83 @@
+@using BakkahHolding.Domain.Enums
+@model ServiceRequest
+@{
+    var r = Model;
+    ViewData["Title"] = r.ReferenceNo;
+    var itemName = r.ServiceItem == null ? "" : Pick(r.ServiceItem.NameEn, r.ServiceItem.NameBn);
+    var canStart = r.Status == ServiceRequestStatus.Assigned;
+    var canComplete = r.Status is ServiceRequestStatus.Assigned or ServiceRequestStatus.InProgress;
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+
+<div class="page-header">
+    <div>
+        <h1>@r.ReferenceNo</h1>
+        <p class="text-muted">@itemName</p>
+    </div>
+    <div class="cluster">
+        <partial name="~/Views/Services/_StatusBadge.cshtml" model="r.Status" />
+        <a class="btn btn-outline" asp-action="Index">@L("shared.back")</a>
+    </div>
+</div>
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger" role="alert">@err</div> }
+
+<div class="svc-two-col">
+    <div class="stack">
+        <div class="card">
+            <div class="card-header"><h2 class="h4">@L("services.provider.job")</h2></div>
+            <div class="card-body">
+                <dl class="kv">
+                    <dt>@L("services.col.service")</dt><dd>@itemName</dd>
+                    <dt>@L("services.col.customer")</dt><dd>@r.ContactName</dd>
+                    <dt>@L("shared.phone")</dt><dd><a href="tel:@r.ContactPhone">@r.ContactPhone</a></dd>
+                    <dt>@L("services.form.address")</dt><dd>@r.Address</dd>
+                    <dt>@L("services.form.preferredDate")</dt><dd>@DateOrDash(r.PreferredDate, "d MMM yyyy, HH:mm")</dd>
+                    <dt>@L("services.form.notes")</dt><dd class="svc-note">@(string.IsNullOrWhiteSpace(r.Notes) ? "-" : r.Notes)</dd>
+                    @if (r.AssignedAt.HasValue)
+                    {
+                        <dt>@L("services.provider.assignedAt")</dt><dd>@LocalDateTime(r.AssignedAt.Value)</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h2 class="h4">@L("services.details.providerNotes")</h2></div>
+            <div class="card-body">
+                <p class="svc-note">@(string.IsNullOrWhiteSpace(r.ProviderNotes) ? "-" : r.ProviderNotes)</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="stack">
+        @if (canStart || canComplete)
+        {
+            <div class="card">
+                <div class="card-header"><h2 class="h4">@L("services.provider.updateStatus")</h2></div>
+                <div class="card-body">
+                    <form method="post" asp-action="Update" asp-route-id="@r.Id">
+                        <div class="form-group">
+                            <label class="label" for="notes">@L("services.provider.notes")</label>
+                            <textarea class="textarea" id="notes" name="notes" rows="3" maxlength="1000"></textarea>
+                        </div>
+                        <div class="svc-actions">
+                            @if (canStart)
+                            {
+                                <button type="submit" name="status" value="@((int)ServiceRequestStatus.InProgress)" class="btn btn-outline">@L("services.provider.start")</button>
+                            }
+                            @if (canComplete)
+                            {
+                                <button type="submit" name="status" value="@((int)ServiceRequestStatus.Completed)" class="btn btn-primary">@L("services.provider.complete")</button>
+                            }
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info" role="note">@L("services.provider.noActions")</div>
+        }
+    </div>
+</div>

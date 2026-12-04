@@ -1,0 +1,50 @@
+@model BakkahHolding.Web.Models.Rent.InvoiceListViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("rent.myRent.title");
+}
+<link rel="stylesheet" href="~/css/modules/rent.css" asp-append-version="true" />
+<div class="page-header"><h1>@L("rent.myRent.title")</h1></div>
+
+<div class="stat-grid rent-summary mb-2">
+    <div class="stat-card"><div class="stat-label">@L("rent.summary.billed")</div><div class="stat-value">@Money(Model.Totals.Billed)</div></div>
+    <div class="stat-card"><div class="stat-label">@L("rent.summary.paid")</div><div class="stat-value">@Money(Model.Totals.Paid)</div></div>
+    <div class="stat-card"><div class="stat-label">@L("rent.summary.outstanding")</div><div class="stat-value">@Money(Model.Totals.Outstanding)</div></div>
+</div>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("rent.field.invoiceNo")</th><th>@L("rent.field.property")</th><th>@L("rent.field.dueDate")</th>
+                <th>@L("shared.total")</th><th>@L("rent.field.outstanding")</th><th>@L("shared.status")</th><th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var i in Model.Invoices.Items)
+            {
+                <tr>
+                    <td>@i.InvoiceNo</td>
+                    <td>@(i.Lease?.Property == null ? "-" : Pick(i.Lease.Property.Title, i.Lease.Property.TitleBn))</td>
+                    <td>@Date(i.DueDate, "dd MMM yyyy")</td>
+                    <td>@Money(i.Amount + i.LateFee, i.Currency)</td>
+                    <td>@Money(i.OutstandingAmount, i.Currency)</td>
+                    <td><partial name="~/Views/Shared/Rent/_InvoiceBadge.cshtml" model="i" /></td>
+                    <td class="actions">
+                        <a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@i.Id">@L("shared.details")</a>
+                        @if (i.Status != RentInvoiceStatus.Paid && i.Status != RentInvoiceStatus.Void && i.OutstandingAmount > 0)
+                        {
+                            <form method="post" asp-action="Pay" asp-route-id="@i.Id" class="rent-inline-form">
+                                <button type="submit" class="btn btn-primary btn-sm">@L("shared.payNow")</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (!Model.Invoices.Items.Any())
+            {
+                <tr><td colspan="7" class="table-empty">@L("rent.invoices.empty")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

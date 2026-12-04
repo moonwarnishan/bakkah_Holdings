@@ -1,0 +1,56 @@
+@model Project
+@inject Ganss.Xss.HtmlSanitizer HtmlSanitizer
+@{
+    var title = Pick(Model.Title, Model.TitleBn);
+    var description = Pick(Model.Description, Model.DescriptionBn);
+    ViewData["Title"] = title;
+    var culture = System.Globalization.CultureInfo.GetCultureInfo(IsBangla ? "bn-BD" : "en-US");
+    var statusText = Model.Status?.ToLowerInvariant() switch
+    {
+        "completed" => L("public.projects.statusCompleted"),
+        "ongoing" => L("public.projects.statusOngoing"),
+        "upcoming" => L("public.projects.statusUpcoming"),
+        _ => Model.Status ?? ""
+    };
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(title,
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(L("public.nav.projects"), "/Project"), new Crumb(title) }))
+
+<section class="section">
+    <div class="container">
+        <div class="article-layout">
+            <div>
+                <img class="article-hero" src="@(string.IsNullOrEmpty(Model.FeaturedImage) ? "/images/project-placeholder.jpg" : Model.FeaturedImage)" alt="@title" />
+                @if (!string.IsNullOrWhiteSpace(description))
+                {
+                    <span class="eyebrow">@L("public.projects.overview")</span>
+                    @if (description.Contains('<'))
+                    {
+                        <div class="prose">@Html.Raw(HtmlSanitizer.Sanitize(description))</div>
+                    }
+                    else
+                    {
+                        <div class="pd-desc">@description</div>
+                    }
+                }
+            </div>
+            <aside class="stack">
+                <div class="card card-body">
+                    <h2 class="h4">@L("public.projects.facts")</h2>
+                    <dl class="kv">
+                        @if (!string.IsNullOrWhiteSpace(Model.Status)) { <dt>@L("shared.status")</dt><dd>@statusText</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.Location)) { <dt>@L("public.search.location")</dt><dd>@Model.Location</dd> }
+                        @if (Model.TotalUnits is > 0) { <dt>@L("public.projects.totalUnits")</dt><dd>@Model.TotalUnits.Value.ToString("N0", culture)</dd> }
+                        @if (Model.CompletionDate.HasValue) { <dt>@L("public.projects.completion")</dt><dd>@Date(Model.CompletionDate.Value, "MMMM yyyy")</dd> }
+                    </dl>
+                </div>
+                <div class="card card-body">
+                    <h2 class="h4">@L("public.projects.interested")</h2>
+                    <p class="text-muted">@L("public.projects.interestedText")</p>
+                    <a class="btn btn-primary btn-block" asp-controller="Contact" asp-action="Index" asp-route-subject="@title">@L("shared.contactUs")</a>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>

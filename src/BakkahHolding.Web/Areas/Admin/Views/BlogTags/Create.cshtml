@@ -1,0 +1,42 @@
+@model BlogTag
+@{
+    ViewData["Title"] = L("legacy.add-tag");
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-tags")
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <form asp-action="Create" method="post">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.tag-details")</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.name") <span class="text-danger">*</span></label>
+                        <input asp-for="Name" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.name-bangla")</label>
+                        <input asp-for="NameBn" class="form-control" lang="bn" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.slug")</label>
+                        <input asp-for="Slug" class="form-control" placeholder="@L("legacy.auto-generated-if-empty")" />
+                        <small class="text-muted">@L("legacy.url-friendly-identifier")</small>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                        <label class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-check-lg me-2"></i>@L("legacy.create-tag")
+            </button>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,319 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Antiforgery
+@using Microsoft.Extensions.DependencyInjection
+@using BakkahHolding.Domain.Enums
+@inject IAntiforgery Antiforgery
+@{
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var siteName = Pick(Site.Branding.SiteName);
+    var path = Context.Request.Path.Value ?? "/";
+
+    // ----- menus (admin managed through IMenuService; built-in fallback keeps the site usable before any menu exists) -----
+    IReadOnlyList<MenuNode> headerMenu = Array.Empty<MenuNode>();
+    IReadOnlyList<MenuNode> footerMenu = Array.Empty<MenuNode>();
+    var menuService = Context.RequestServices.GetService<IMenuService>();
+    if (menuService != null)
+    {
+        try
+        {
+            headerMenu = await menuService.GetMenuAsync(MenuLocation.Header, Lang, isAuth, Can);
+            footerMenu = await menuService.GetMenuAsync(MenuLocation.Footer, Lang, isAuth, Can);
+        }
+        catch (Exception)
+        {
+            // never take the whole site down because of a menu problem
+            headerMenu = Array.Empty<MenuNode>();
+            footerMenu = Array.Empty<MenuNode>();
+        }
+    }
+    if (headerMenu.Count == 0)
+    {
+        headerMenu = new List<MenuNode>
+        {
+            new() { Label = L("public.nav.home"), Url = "/" },
+            new() { Label = L("public.nav.properties"), Url = "/Property" },
+            new() { Label = L("public.nav.projects"), Url = "/Project" },
+            new() { Label = L("public.nav.services"), Url = "/services" },
+            new() { Label = L("public.nav.team"), Url = "/team" },
+            new() { Label = L("public.nav.blog"), Url = "/Blog" },
+            new() { Label = L("public.nav.contact"), Url = "/Contact" }
+        };
+    }
+    if (footerMenu.Count == 0)
+    {
+        footerMenu = new List<MenuNode>
+        {
+            new() { Label = L("public.footer.company"), Children = new List<MenuNode>
+            {
+                new() { Label = L("public.nav.about"), Url = "/Page/About" },
+                new() { Label = L("public.nav.team"), Url = "/team" },
+                new() { Label = L("public.nav.careers"), Url = "/Career" },
+                new() { Label = L("public.nav.faq"), Url = "/FAQ" },
+                new() { Label = L("public.nav.contact"), Url = "/Contact" }
+            } },
+            new() { Label = L("public.footer.explore"), Children = new List<MenuNode>
+            {
+                new() { Label = L("public.nav.properties"), Url = "/Property" },
+                new() { Label = L("public.nav.projects"), Url = "/Project" },
+                new() { Label = L("public.nav.services"), Url = "/services" },
+                new() { Label = L("public.nav.agents"), Url = "/Agents" },
+                new() { Label = L("public.nav.blog"), Url = "/Blog" }
+            } }
+        };
+    }
+
+    bool IsActive(MenuNode n)
+    {
+        if (string.IsNullOrEmpty(n.Url) || n.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return false;
+        var u = n.Url.Split('?', '#')[0];
+        if (u == "/") return path == "/";
+        return path.Equals(u, StringComparison.OrdinalIgnoreCase) || path.StartsWith(u.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
+    }
+    string Rel(MenuNode n) => n.OpenInNewTab ? "noopener noreferrer" : "";
+    string Target(MenuNode n) => n.OpenInNewTab ? "_blank" : "";
+
+    // ----- page meta -----
+    var logoLight = string.IsNullOrWhiteSpace(Site.Branding.LogoLight) ? Site.Branding.LogoDark : Site.Branding.LogoLight;
+    var logoDark = string.IsNullOrWhiteSpace(Site.Branding.LogoDark) ? logoLight : Site.Branding.LogoDark;
+    var csrfToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var bodyClass = "has-fixed-header" + (ViewData["BodyClass"] is string bc && !string.IsNullOrWhiteSpace(bc) ? " " + bc : "");
+
+    // texts used by public.js (bilingual, rendered as a JSON data block so no inline script is needed)
+    var jsText = new Dictionary<string, object?>
+    {
+        ["locale"] = IsBangla ? "bn-BD" : "en-US",
+        ["currencySymbol"] = Site.Currency.Symbol,
+        ["symbolBefore"] = Site.Currency.SymbolBefore,
+        ["favAdd"] = L("public.js.favAdd"), ["favRemove"] = L("public.js.favRemove"),
+        ["favAdded"] = L("public.js.favAdded"), ["favRemoved"] = L("public.js.favRemoved"),
+        ["genericError"] = L("shared.error.generic"), ["linkCopied"] = L("public.js.linkCopied"),
+        ["compareMax"] = L("public.js.compareMax"), ["compareMin"] = L("public.js.compareMin"),
+        ["compareGone"] = L("public.js.compareGone"), ["remove"] = L("shared.remove"), ["loading"] = L("shared.loading"),
+        ["emailInvalid"] = L("public.js.emailInvalid"), ["subscribed"] = L("public.js.subscribed"),
+        ["subscribeFailed"] = L("public.js.subscribeFailed"), ["tooMany"] = L("public.js.tooMany"),
+        ["cmpPrice"] = L("public.compare.price"), ["cmpPurpose"] = L("public.compare.purpose"), ["cmpStatus"] = L("public.compare.status"),
+        ["cmpType"] = L("public.compare.type"), ["cmpSize"] = L("public.compare.size"), ["cmpBeds"] = L("public.property.beds"),
+        ["cmpBaths"] = L("public.property.baths"), ["cmpParking"] = L("public.property.parking"), ["cmpYear"] = L("public.property.yearBuilt"),
+        ["cmpArea"] = L("public.compare.location"), ["cmpAmenities"] = L("public.property.amenities"), ["cmpAgent"] = L("public.compare.agent"),
+        ["socialFailed"] = L("public.auth.socialFailed"), ["socialLoading"] = L("public.auth.socialLoading"),
+        ["socialUnavailable"] = L("public.auth.socialUnavailable")
+    };
+    var jsTextJson = JsonSerializer.Serialize(jsText);
+    var year = DateTime.UtcNow.Year.ToString();
+    var copyright = Site.Footer.Copyright.Get(Lang).Replace("{year}", year);
+}
+<!DOCTYPE html>
+<html lang="@Lang" dir="ltr" data-theme="@ThemeAttribute">
+<head>
+    <meta charset="utf-8" />
+    <partial name="_GoogleTagManager" model='"head"' />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="@csrfToken" />
+    <partial name="_SeoHead" />
+    @if (!string.IsNullOrWhiteSpace(Site.Branding.Favicon))
+    {
+        <link rel="icon" href="@Site.Branding.Favicon" />
+    }
+    <link rel="apple-touch-icon" href="~/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="~/site.webmanifest" />
+    <link rel="stylesheet" href="~/css/bakkah-fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/bakkah.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/modules/public.css" asp-append-version="true" />
+    @await Component.InvokeAsync("ThemeStyle")
+    @await RenderSectionAsync("Styles", required: false)
+    <partial name="_MetaPixel" />
+</head>
+<body class="@bodyClass" data-auth="@(isAuth ? "true" : null)">
+    <partial name="_GoogleTagManager" model='"body"' />
+    <a class="skip-link" href="#main">@L("shared.skipToContent")</a>
+
+    <header class="site-header">
+        <div class="container">
+            <a class="brand" href="/" aria-label="@siteName">
+                @if (!string.IsNullOrWhiteSpace(logoLight))
+                {
+                    <img class="logo-light" src="@logoLight" alt="@siteName" />
+                    <img class="logo-dark" src="@logoDark" alt="" aria-hidden="true" />
+                }
+                else
+                {
+                    <span>@siteName</span>
+                }
+            </a>
+
+            <nav class="site-nav" aria-label="@L("public.nav.main")">
+                <ul>
+                    @foreach (var item in headerMenu)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @(IsActive(item) ? "active" : "")" href="@(item.Url ?? "#")" target="@Target(item)" rel="@Rel(item)">
+                                @item.Label@if (item.Children.Count > 0) { <i class="bi bi-chevron-down" aria-hidden="true"></i> }
+                            </a>
+                            @if (item.Children.Count > 0)
+                            {
+                                <div class="nav-dropdown">
+                                    @foreach (var child in item.Children)
+                                    {
+                                        <a href="@(child.Url ?? "#")" target="@Target(child)" rel="@Rel(child)">@child.Label</a>
+                                    }
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+            </nav>
+
+            <div class="header-actions">
+                <div class="lang-switch hide-mobile" role="group" aria-label="@L("shared.language")">
+                    <a href="/Localization/Set?culture=en&amp;returnUrl=@LangReturnUrl" data-lang-switch="en" class="@(Lang == "en" ? "active" : "")" lang="en" title="@L("shared.english")">EN</a>
+                    <a href="/Localization/Set?culture=bn&amp;returnUrl=@LangReturnUrl" data-lang-switch="bn" class="@(Lang == "bn" ? "active" : "")" lang="bn" title="@L("shared.bangla")">বাং</a>
+                </div>
+                @if (Site.Localization.DarkModeEnabled)
+                {
+                    <button type="button" class="theme-toggle" data-theme-toggle aria-label="@L("shared.theme.toggle")" title="@L("shared.theme.toggle")">
+                        <i class="bi bi-sun icon-sun" aria-hidden="true"></i><i class="bi bi-moon-stars icon-moon" aria-hidden="true"></i>
+                    </button>
+                }
+                <div class="hide-mobile header-auth"><partial name="_LoginPartial" model='"desktop"' /></div>
+                <button type="button" class="hamburger" data-drawer-open aria-label="@L("shared.menu")"><i class="bi bi-list" aria-hidden="true"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <div class="drawer-backdrop" data-drawer-close></div>
+    <aside class="mobile-drawer" aria-label="@L("shared.menu")">
+        <div class="drawer-head">
+            <span class="fw-bold">@siteName</span>
+            <button type="button" class="btn btn-ghost btn-icon" data-drawer-close aria-label="@L("shared.close")"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        @foreach (var item in headerMenu)
+        {
+            <a href="@(item.Url ?? "#")" target="@Target(item)" rel="@Rel(item)">@item.Label</a>
+            @if (item.Children.Count > 0)
+            {
+                <div class="drawer-sub">
+                    @foreach (var child in item.Children)
+                    {
+                        <a href="@(child.Url ?? "#")" target="@Target(child)" rel="@Rel(child)">@child.Label</a>
+                    }
+                </div>
+            }
+        }
+        <div class="drawer-foot">
+            <div class="lang-switch" role="group" aria-label="@L("shared.language")">
+                <a href="/Localization/Set?culture=en&amp;returnUrl=@LangReturnUrl" data-lang-switch="en" class="@(Lang == "en" ? "active" : "")" lang="en">EN</a>
+                <a href="/Localization/Set?culture=bn&amp;returnUrl=@LangReturnUrl" data-lang-switch="bn" class="@(Lang == "bn" ? "active" : "")" lang="bn">বাং</a>
+            </div>
+            <partial name="_LoginPartial" model='"drawer"' />
+        </div>
+    </aside>
+
+    <main id="main" class="page-main">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            @if (Site.Footer.ShowNewsletter)
+            {
+                <div class="footer-newsletter">
+                    <div>
+                        <h4>@L("public.footer.newsletterTitle")</h4>
+                        <p>@L("public.footer.newsletterText")</p>
+                    </div>
+                    <form class="newsletter-form" data-newsletter data-source="footer" novalidate>
+                        <label class="sr-only" for="footerNewsEmail">@L("shared.email")</label>
+                        <input type="email" id="footerNewsEmail" class="input" placeholder="@L("public.footer.emailPlaceholder")" required autocomplete="email" />
+                        <button type="submit" class="btn btn-primary">@L("public.footer.subscribe")</button>
+                        <p class="newsletter-status" data-newsletter-status role="status" aria-live="polite"></p>
+                    </form>
+                </div>
+            }
+
+            <div class="footer-grid">
+                <div class="footer-col footer-brand">
+                    <a href="/" aria-label="@siteName">
+                        @if (!string.IsNullOrWhiteSpace(logoDark)) { <img src="@logoDark" alt="@siteName" /> } else { <h4>@siteName</h4> }
+                    </a>
+                    @if (!string.IsNullOrWhiteSpace(Pick(Site.Footer.About)))
+                    {
+                        <p>@Pick(Site.Footer.About)</p>
+                    }
+                    <ul class="footer-contact">
+                        @if (!string.IsNullOrWhiteSpace(Pick(Site.Contact.Address))) { <li><i class="bi bi-geo-alt" aria-hidden="true"></i><span>@Pick(Site.Contact.Address)</span></li> }
+                        @if (!string.IsNullOrWhiteSpace(Site.Contact.Phone)) { <li><i class="bi bi-telephone" aria-hidden="true"></i><a href="tel:@Site.Contact.PhoneDigits">@Site.Contact.Phone</a></li> }
+                        @if (!string.IsNullOrWhiteSpace(Site.Contact.Email)) { <li><i class="bi bi-envelope" aria-hidden="true"></i><a href="mailto:@Site.Contact.Email">@Site.Contact.Email</a></li> }
+                        @if (!string.IsNullOrWhiteSpace(Pick(Site.Contact.OfficeHours))) { <li><i class="bi bi-clock" aria-hidden="true"></i><span>@Pick(Site.Contact.OfficeHours)</span></li> }
+                    </ul>
+                    @if (Site.Social.Count > 0 || !string.IsNullOrWhiteSpace(Site.Contact.WhatsAppDigits))
+                    {
+                        <div class="social-links">
+                            @foreach (var s in Site.Social)
+                            {
+                                var icon = s.Key.ToLowerInvariant() switch { "x" or "twitter" => "twitter-x", "website" => "globe", var k => k };
+                                <a href="@s.Url" target="_blank" rel="noopener noreferrer" aria-label="@(string.IsNullOrWhiteSpace(s.Label(Lang)) ? s.Key : s.Label(Lang))"><i class="bi bi-@icon" aria-hidden="true"></i></a>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(Site.Contact.WhatsAppDigits))
+                            {
+                                <a href="https://wa.me/@Site.Contact.WhatsAppDigits" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>
+                            }
+                        </div>
+                    }
+                </div>
+                @foreach (var col in footerMenu.Take(3))
+                {
+                    <div class="footer-col">
+                        <h4 class="footer-title">@col.Label</h4>
+                        <ul>
+                            @if (col.Children.Count == 0 && !string.IsNullOrEmpty(col.Url))
+                            {
+                                <li><a href="@col.Url" target="@Target(col)" rel="@Rel(col)">@col.Label</a></li>
+                            }
+                            @foreach (var link in col.Children)
+                            {
+                                <li><a href="@(link.Url ?? "#")" target="@Target(link)" rel="@Rel(link)">@link.Label</a></li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+
+            <div class="footer-bottom">
+                <span>@copyright</span>
+                <div class="stack-row">
+                    <a href="#" data-modal-open="mortgageModal"><i class="bi bi-calculator" aria-hidden="true"></i> @L("public.mortgage.title")</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <partial name="_MortgageDialog" />
+
+    <div class="modal modal-xl" id="compareModal" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+        <div class="modal-backdrop"></div>
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 class="modal-title" id="compareTitle">@L("public.compare.title")</h2>
+                <label class="check"><input type="checkbox" id="cmpOnlyDiff" /> <span>@L("public.compare.onlyDiff")</span></label>
+                <button type="button" class="modal-close" data-modal-close aria-label="@L("shared.close")">&times;</button>
+            </div>
+            <div class="modal-body"></div>
+        </div>
+    </div>
+    <div class="compare-bar" id="compareBar" aria-live="polite">
+        <div class="container">
+            <div class="compare-items"></div>
+            <div class="stack-row">
+                <button type="button" class="btn btn-primary btn-sm" data-cmp-open>@L("public.compare.open")</button>
+                <button type="button" class="btn btn-outline-light btn-sm" data-cmp-clear>@L("shared.clear")</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="application/json" id="bk-i18n">@Html.Raw(jsTextJson)</script>
+    <script src="~/js/bakkah.js" asp-append-version="true"></script>
+    <script src="~/js/public.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

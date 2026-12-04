@@ -1,0 +1,56 @@
+@model BakkahHolding.Web.ViewComponents.Leads.LeadSourceHistoryPanelModel
+<link rel="stylesheet" href="~/css/modules/leads-capture.css" asp-append-version="true" />
+
+<section class="lc-panel stack" id="source-history" aria-labelledby="lc-sh-title-@Model.LeadId">
+    <h2 class="lc-section-title" id="lc-sh-title-@Model.LeadId">@L("leads.capture.history.title")</h2>
+
+    @if (Model.History.Count == 0)
+    {
+        <p class="text-muted">@L("leads.capture.history.none")</p>
+    }
+    else
+    {
+        <ol class="lc-timeline">
+            @foreach (var h in Model.History)
+            {
+                <li class="lc-timeline-item">
+                    <div class="cluster">
+                        <strong>@(h.Source == null ? "-" : h.Source.Name(Lang))</strong>
+                        @if (h.IsInitial) { <span class="badge badge-info">@L("leads.capture.history.initial")</span> }
+                        <span class="text-muted">@LocalDateTime(h.SubmittedAt)</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(h.FormKey) && HasKey("leads.capture.formkey." + h.FormKey)) { <div class="text-muted">@L("leads.capture.history.form"): @L("leads.capture.formkey." + h.FormKey)</div> }
+                    @if (!string.IsNullOrWhiteSpace(h.UtmSource) || !string.IsNullOrWhiteSpace(h.UtmMedium) || !string.IsNullOrWhiteSpace(h.UtmCampaign))
+                    {
+                        <div class="text-muted">@L("leads.capture.history.utm"): @h.UtmSource / @h.UtmMedium / @h.UtmCampaign</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(h.LandingPage)) { <div class="text-muted lc-break">@L("leads.capture.history.landing"): @h.LandingPage</div> }
+                    @if (!string.IsNullOrWhiteSpace(h.Message)) { <p class="lc-quote">@h.Message</p> }
+                </li>
+            }
+        </ol>
+    }
+
+    <h3 class="lc-sub-title">@L("leads.capture.consent.title")</h3>
+    @if (Model.Consents.Count == 0)
+    {
+        <p class="text-muted">@L("leads.capture.consent.none")</p>
+    }
+    else
+    {
+        <ul class="lc-list">
+            @foreach (var c in Model.Consents)
+            {
+                <li class="stack">
+                    <div class="cluster">
+                        <span class="badge @(c.WithdrawnAt.HasValue ? "badge-neutral" : "badge-success")">@(c.Purpose == BakkahHolding.Domain.Enums.LeadConsentPurpose.Marketing ? L("leads.consent.marketing") : L("leads.capture.consent.contact"))</span>
+                        <span class="text-muted">@LocalDateTime(c.GivenAt)</span>
+                        @if (!string.IsNullOrWhiteSpace(c.TextVersion)) { <span class="text-muted">v@(c.TextVersion)</span> }
+                        @if (c.WithdrawnAt.HasValue) { <span class="text-muted">@L("leads.capture.consent.withdrawn") @c.WithdrawnAt.Value.ToString("yyyy-MM-dd")</span> }
+                    </div>
+                    <p class="lc-quote">@c.ConsentText</p>
+                </li>
+            }
+        </ul>
+    }
+</section>

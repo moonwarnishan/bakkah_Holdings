@@ -1,0 +1,264 @@
+@using System.Globalization
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = L("dashboards.admin.title");
+    var inv = CultureInfo.InvariantCulture;
+    var commerce = Model.Commerce;
+    var canProperties = Can(Permissions.Properties.View);
+    var canPayments = Can(Permissions.Payments.View);
+
+    // Revenue chart geometry (SVG attributes only: inline styles are blocked by the CSP)
+    const double chartW = 560, chartH = 150, padTop = 8, padBottom = 4;
+    var revenue = commerce?.Revenue ?? new List<DashboardRevenueDay>();
+    var maxRevenue = revenue.Count == 0 ? 0m : revenue.Max(r => r.Amount);
+    var barSlot = revenue.Count == 0 ? chartW : chartW / revenue.Count;
+    var barW = Math.Max(4, barSlot * 0.62);
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@Pick(Site.Branding.SiteName)</p>
+        <h1>@L("dashboards.admin.heading")</h1>
+        <p class="text-muted mb-0">@L("dashboards.admin.subtitle")</p>
+    </div>
+</div>
+
+<partial name="_SmtpWarning" />
+
+@* ---------- Content and people numbers ---------- *@
+<div class="stat-grid">
+    @if (canProperties)
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.properties"), Num(Model.TotalProperties), "building", "", "/Admin/Properties", L("dashboards.stat.activeCount", Model.ActiveProperties)))" />
+    }
+    @if (Can(Permissions.Agents.View))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.agents"), Num(Model.TotalAgents), "person-badge", "info", "/Admin/Agents"))" />
+    }
+    @if (Model.ShowContacts)
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.messages"), Num(Model.TotalContacts), "envelope", "warning", "/Admin/Contacts", Model.UnreadContacts > 0 ? L("dashboards.stat.unreadCount", Model.UnreadContacts) : null, Model.UnreadContacts > 0))" />
+    }
+    @if (Can(Permissions.Users.View))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.users"), Num(Model.TotalUsers), "people", "success", "/Admin/Users"))" />
+    }
+    @if (Can(Permissions.Blogs.View))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.blogs"), Num(Model.TotalBlogs), "journal-richtext", "", "/Admin/Blogs", L("dashboards.stat.liveCount", Model.PublishedBlogs)))" />
+    }
+    @if (Can(Permissions.Projects.View))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.projects"), Num(Model.TotalProjects), "diagram-3", "info", "/Admin/Projects"))" />
+    }
+    @if (Can(Permissions.Newsletter.View))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.subscribers"), Num(Model.TotalNewsletterSubscribers), "send", "success", "/Admin/Subscribers"))" />
+    }
+    @if (Can(Permissions.Testimonials.View))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.reviews"), Num(Model.TotalTestimonials), "chat-quote", "warning", "/Admin/Testimonials"))" />
+    }
+</div>
+
+@* ---------- Commerce numbers (only for users with a commerce permission) ---------- *@
+@if (commerce != null)
+{
+    <h2 class="dash-section-title">@L("dashboards.admin.commerce")</h2>
+    <div class="stat-grid">
+        @if (canPayments)
+        {
+            <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.revenue30"), Money(commerce.PaidLast30Days), "cash-coin", "success", "/Admin/Payments", L("dashboards.stat.pendingAmount", Money(commerce.PendingPaymentsTotal))))" />
+            <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.paymentsReview"), Num(commerce.PaymentsInReview), "shield-exclamation", commerce.PaymentsInReview > 0 ? "danger" : "", "/Admin/Payments"))" />
+        }
+        @if (Can(Permissions.Payments.BankTransfers))
+        {
+            <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.bankTransfers"), Num(commerce.PendingBankTransfers), "bank", commerce.PendingBankTransfers > 0 ? "warning" : "", "/Admin/BankTransfers", commerce.PendingBankTransfers > 0 ? L("dashboards.stat.needsReview") : null, commerce.PendingBankTransfers > 0))" />
+        }
+        @if (Can(Permissions.Bookings.View))
+        {
+            <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.bookings"), Num(commerce.ActiveBookings), "calendar-check", "", "/Admin/Bookings", commerce.PendingBookings > 0 ? L("dashboards.stat.pendingCount", commerce.PendingBookings) : null))" />
+        }
+        @if (Can(Permissions.Installments.View))
+        {
+            <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.overdueInstallments"), Num(commerce.OverdueInstallments), "calendar2-range", commerce.OverdueInstallments > 0 ? "danger" : "success", "/Admin/Installments"))" />
+        }
+        @if (Can(Permissions.Leases.View))
+        {
+            <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.activeLeases"), Num(commerce.ActiveLeases), "house-door", "info", "/Admin/Leases"))" />
+        }
+        @if (Can(Permissions.Rent.Invoices))
+        {
+            <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.overdueRent"), Num(commerce.OverdueRentInvoices), "receipt", commerce.OverdueRentInvoices > 0 ? "danger" : "success", "/Admin/RentInvoices"))" />
+        }
+        @if (Can(Permissions.Services.Requests))
+        {
+            <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.serviceRequests"), Num(commerce.OpenServiceRequests), "tools", "warning", "/Admin/ServiceRequests", commerce.NewServiceRequests > 0 ? L("dashboards.stat.newCount", commerce.NewServiceRequests) : null, commerce.NewServiceRequests > 0))" />
+        }
+    </div>
+}
+
+<div class="dash-panels">
+    <div class="stack">
+        @if (commerce != null && canPayments)
+        {
+            <section class="panel" aria-labelledby="revTitle">
+                <div class="panel-head">
+                    <h2 id="revTitle"><i class="bi bi-graph-up text-primary" aria-hidden="true"></i> @L("dashboards.chart.revenue")</h2>
+                    <a class="btn btn-sm btn-outline" href="/Admin/PaymentLedger">@L("dashboards.chart.ledger")</a>
+                </div>
+                <div class="panel-body">
+                    <svg class="dash-chart" viewBox="0 0 @chartW.ToString("0", inv) @chartH.ToString("0", inv)" role="img" aria-label="@L("dashboards.chart.revenue")" preserveAspectRatio="none">
+                        @for (var i = 0; i < revenue.Count; i++)
+                        {
+                            var amount = revenue[i].Amount;
+                            var h = maxRevenue <= 0 ? 3d : Math.Max(3d, (double)(amount / maxRevenue) * (chartH - padTop - padBottom));
+                            var x = i * barSlot + (barSlot - barW) / 2;
+                            var y = chartH - padBottom - h;
+                            <rect class="dash-bar @(amount <= 0 ? "is-zero" : "")" x="@x.ToString("0.##", inv)" y="@y.ToString("0.##", inv)" width="@barW.ToString("0.##", inv)" height="@h.ToString("0.##", inv)" rx="3">
+                                <title>@Date(revenue[i].Day, "d MMM") - @Money(amount)</title>
+                            </rect>
+                        }
+                    </svg>
+                    @if (revenue.Count > 0)
+                    {
+                        <div class="dash-chart-legend">
+                            <span>@Date(revenue.First().Day, "d MMM")</span>
+                            <span>@L("dashboards.chart.peak", Money(maxRevenue))</span>
+                            <span>@Date(revenue.Last().Day, "d MMM")</span>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+
+        @if (canProperties)
+        {
+            <section class="panel" aria-labelledby="recentPropsTitle">
+                <div class="panel-head">
+                    <h2 id="recentPropsTitle"><i class="bi bi-building text-primary" aria-hidden="true"></i> @L("dashboards.recent.properties")</h2>
+                    <a class="btn btn-sm btn-outline" href="/Admin/Properties">@L("shared.viewAll")</a>
+                </div>
+                <div class="panel-body flush">
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>@L("dashboards.col.property")</th>
+                                    <th class="d-none d-md-table-cell">@L("dashboards.col.type")</th>
+                                    <th>@L("dashboards.col.price")</th>
+                                    <th class="d-none d-sm-table-cell">@L("shared.status")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var property in Model.RecentProperties)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="flex center-y gap-1">
+                                                <img src="@(property.FeaturedImage ?? "/images/property-placeholder.jpg")" alt="" class="dash-thumb" loading="lazy" />
+                                                <div class="dash-list-main">
+                                                    <strong>@Pick(property.Title, property.TitleBn)</strong>
+                                                    <small>@property.City</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="d-none d-md-table-cell">@property.PropertyType?.Name</td>
+                                        <td><strong class="nowrap">@Money(property.Price, property.CurrencyCode)</strong></td>
+                                        <td class="d-none d-sm-table-cell">
+                                            <span class="badge @(property.IsActive ? "badge-success" : "badge-neutral")">@(property.IsActive ? L("shared.active") : L("shared.inactive"))</span>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!Model.RecentProperties.Any())
+                                {
+                                    <tr><td colspan="4" class="table-empty">@L("shared.noData")</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        }
+    </div>
+
+    <div class="stack">
+        @{
+            var attention = new List<(string Url, string Icon, string Label, int Count)>();
+            if (commerce != null)
+            {
+                if (Can(Permissions.Payments.BankTransfers) && commerce.PendingBankTransfers > 0) attention.Add(("/Admin/BankTransfers", "bank", L("dashboards.attention.bankTransfers"), commerce.PendingBankTransfers));
+                if (canPayments && commerce.PaymentsInReview > 0) attention.Add(("/Admin/Payments", "shield-exclamation", L("dashboards.attention.paymentsReview"), commerce.PaymentsInReview));
+                if (Can(Permissions.Services.Requests) && commerce.NewServiceRequests > 0) attention.Add(("/Admin/ServiceRequests", "tools", L("dashboards.attention.newServiceRequests"), commerce.NewServiceRequests));
+                if (Can(Permissions.Bookings.View) && commerce.PendingBookings > 0) attention.Add(("/Admin/Bookings", "calendar-check", L("dashboards.attention.pendingBookings"), commerce.PendingBookings));
+                if (Can(Permissions.Installments.View) && commerce.OverdueInstallments > 0) attention.Add(("/Admin/Installments", "calendar2-range", L("dashboards.attention.overdueInstallments"), commerce.OverdueInstallments));
+                if (Can(Permissions.Rent.Invoices) && commerce.OverdueRentInvoices > 0) attention.Add(("/Admin/RentInvoices", "receipt", L("dashboards.attention.overdueRent"), commerce.OverdueRentInvoices));
+            }
+            if (Model.ShowContacts && Model.UnreadContacts > 0) attention.Add(("/Admin/Contacts", "envelope", L("dashboards.attention.unreadMessages"), Model.UnreadContacts));
+        }
+        @if (commerce != null || Model.ShowContacts)
+        {
+            <section class="panel" aria-labelledby="attnTitle">
+                <div class="panel-head"><h2 id="attnTitle"><i class="bi bi-bell text-primary" aria-hidden="true"></i> @L("dashboards.attention.title")</h2></div>
+                @if (attention.Count == 0)
+                {
+                    <div class="empty-state"><i class="bi bi-check2-circle" aria-hidden="true"></i>@L("dashboards.attention.none")</div>
+                }
+                else
+                {
+                    <div class="dash-attention">
+                        @foreach (var a in attention)
+                        {
+                            <a href="@a.Url"><i class="bi bi-@a.Icon text-primary" aria-hidden="true"></i><span>@a.Label</span><span class="badge badge-primary">@Num(a.Count)</span></a>
+                        }
+                    </div>
+                }
+            </section>
+        }
+
+        @if (Model.ShowContacts)
+        {
+            <section class="panel" aria-labelledby="recentMsgTitle">
+                <div class="panel-head">
+                    <h2 id="recentMsgTitle"><i class="bi bi-envelope text-primary" aria-hidden="true"></i> @L("dashboards.recent.messages")</h2>
+                    <a class="btn btn-sm btn-outline" href="/Admin/Contacts">@L("shared.viewAll")</a>
+                </div>
+                @if (Model.RecentContacts.Any())
+                {
+                    <ul class="dash-list">
+                        @foreach (var contact in Model.RecentContacts)
+                        {
+                            <li>
+                                <span class="dash-list-avatar"><i class="bi bi-person" aria-hidden="true"></i></span>
+                                <span class="dash-list-main">
+                                    <strong>@contact.Name</strong>
+                                    <small>@(string.IsNullOrWhiteSpace(contact.Subject) ? contact.Email : contact.Subject)</small>
+                                </span>
+                                @if (!contact.IsRead)
+                                {
+                                    <span class="badge badge-primary">@L("dashboards.badge.new")</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="empty-state">@L("shared.noData")</div>
+                }
+            </section>
+        }
+
+        <section class="panel" aria-labelledby="qaTitle">
+            <div class="panel-head"><h2 id="qaTitle"><i class="bi bi-lightning-charge text-primary" aria-hidden="true"></i> @L("dashboards.quick.title")</h2></div>
+            <div class="quick-actions">
+                <a class="quick-action-btn" asp-permission="@Permissions.Properties.Create" href="/Admin/Properties/Create"><i class="bi bi-plus-circle" aria-hidden="true"></i><span>@L("dashboards.quick.addProperty")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Blogs.Create" href="/Admin/Blogs/Create"><i class="bi bi-journal-plus" aria-hidden="true"></i><span>@L("dashboards.quick.newPost")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Payments.View" href="/Admin/Payments"><i class="bi bi-credit-card" aria-hidden="true"></i><span>@L("dashboards.quick.payments")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Services.Requests" href="/Admin/ServiceRequests"><i class="bi bi-tools" aria-hidden="true"></i><span>@L("dashboards.quick.serviceRequests")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Users.View" href="/Admin/Users"><i class="bi bi-people" aria-hidden="true"></i><span>@L("dashboards.quick.users")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Settings.Branding" href="/Admin/SiteSettings/Branding"><i class="bi bi-palette" aria-hidden="true"></i><span>@L("dashboards.quick.branding")</span></a>
+            </div>
+        </section>
+    </div>
+</div>

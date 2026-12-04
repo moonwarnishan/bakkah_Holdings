@@ -1,0 +1,80 @@
+@model BakkahHolding.Web.Models.Rent.LeaseFormModel
+@using System.Globalization
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? L("rent.lease.edit") : L("rent.leases.new");
+    var inv = CultureInfo.InvariantCulture;
+}
+<div class="page-header"><h1>@ViewData["Title"]</h1></div>
+
+<form method="post" class="card" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id">
+    <div class="card-body stack">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="grid grid-2 gap-3">
+            <div class="form-group">
+                <label class="label" for="PropertyId">@L("rent.field.property")</label>
+                <select class="select" id="PropertyId" name="PropertyId" required>
+                    <option value="">@L("shared.select")</option>
+                    @foreach (var p in Model.Properties)
+                    {
+                        <option value="@p.Id" selected="@(p.Id == Model.PropertyId)">@Pick(p.Title, p.TitleBn)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="TenantEmail">@L("rent.field.tenantEmail")</label>
+                <input class="input" id="TenantEmail" name="TenantEmail" type="email" value="@Model.TenantEmail" required maxlength="256" />
+                <span class="form-hint">@L("rent.field.tenantEmailHint")</span>
+            </div>
+            <div class="form-group">
+                <label class="label" for="StartDate">@L("rent.field.start")</label>
+                <input class="input" id="StartDate" name="StartDate" type="date" value="@Model.StartDate.ToString("yyyy-MM-dd", inv)" required />
+            </div>
+            <div class="form-group">
+                <label class="label" for="EndDate">@L("rent.field.end") (@L("shared.optional"))</label>
+                <input class="input" id="EndDate" name="EndDate" type="date" value="@(Model.EndDate?.ToString("yyyy-MM-dd", inv))" />
+            </div>
+            <div class="form-group">
+                <label class="label" for="MonthlyRent">@L("rent.field.monthlyRent") (@Site.Currency.Code)</label>
+                <input class="input" id="MonthlyRent" name="MonthlyRent" type="number" step="0.01" min="0.01" value="@Model.MonthlyRent.ToString("0.00", inv)" required />
+            </div>
+            <div class="form-group">
+                <label class="label" for="SecurityDeposit">@L("rent.field.deposit") (@Site.Currency.Code)</label>
+                <input class="input" id="SecurityDeposit" name="SecurityDeposit" type="number" step="0.01" min="0" value="@Model.SecurityDeposit.ToString("0.00", inv)" required />
+            </div>
+            <div class="form-group">
+                <label class="label" for="DueDay">@L("rent.field.dueDay")</label>
+                <input class="input" id="DueDay" name="DueDay" type="number" min="1" max="28" value="@Model.DueDay" required />
+                <span class="form-hint">@L("rent.field.dueDayHint")</span>
+            </div>
+        </div>
+
+        <h2 class="h4">@L("rent.lease.overrides")</h2>
+        <p class="text-muted">@L("rent.lease.overridesHint")</p>
+        <div class="grid grid-3 gap-3">
+            <div class="form-group">
+                <label class="label" for="GraceDaysOverride">@L("rent.field.graceDays")</label>
+                <input class="input" id="GraceDaysOverride" name="GraceDaysOverride" type="number" min="0" max="365" value="@Model.GraceDaysOverride" placeholder="@Site.Payment.GraceDays" />
+            </div>
+            <div class="form-group">
+                <label class="label" for="LateFeeFixedOverride">@L("rent.field.lateFeeFixed")</label>
+                <input class="input" id="LateFeeFixedOverride" name="LateFeeFixedOverride" type="number" step="0.01" min="0" value="@(Model.LateFeeFixedOverride?.ToString("0.00", inv))" placeholder="@Site.Payment.LateFeeFixed.ToString("0.00", inv)" />
+            </div>
+            <div class="form-group">
+                <label class="label" for="LateFeePercentOverride">@L("rent.field.lateFeePercent")</label>
+                <input class="input" id="LateFeePercentOverride" name="LateFeePercentOverride" type="number" step="0.01" min="0" max="100" value="@(Model.LateFeePercentOverride?.ToString("0.00", inv))" placeholder="@Site.Payment.LateFeePercent.ToString("0.##", inv)" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="label" for="Notes">@L("shared.notes")</label>
+            <textarea class="textarea" id="Notes" name="Notes" rows="3" maxlength="1000">@Model.Notes</textarea>
+        </div>
+
+        <div class="cluster">
+            <button type="submit" class="btn btn-primary">@L("shared.save")</button>
+            <a class="btn btn-ghost" asp-action="Index">@L("shared.cancel")</a>
+        </div>
+    </div>
+</form>

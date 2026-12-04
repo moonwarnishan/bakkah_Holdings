@@ -1,0 +1,18 @@
+@model BakkahHolding.Domain.Entities.Agent
+@using BakkahHolding.Web.Helpers
+@{
+    var bio = Pick(Model.Description, Model.DescriptionBn);
+}
+<article class="card card-lift agent-card">
+    <img class="ac-photo" src="@(string.IsNullOrEmpty(Model.Photo) ? "/images/agent-placeholder.jpg" : Model.Photo)" alt="@Model.Name" width="112" height="112" loading="lazy" />
+    <div class="card-body">
+        <h3 class="card-title"><a asp-controller="Agents" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h3>
+        @if (!string.IsNullOrWhiteSpace(Model.Specialization)) { <p class="text-primary fw-semibold">@Model.Specialization</p> }
+        @if (!string.IsNullOrWhiteSpace(bio)) { <p class="text-muted text-line-3">@bio</p> }
+        <div class="cluster center-row">
+            @if (!string.IsNullOrEmpty(Model.Phone)) { <a class="btn btn-ghost btn-icon" href="tel:@PropertyDisplay.Digits(Model.Phone, true)" aria-label="@L("shared.phone")"><i class="bi bi-telephone" aria-hidden="true"></i></a> }
+            @if (!string.IsNullOrEmpty(Model.Email)) { <a class="btn btn-ghost btn-icon" href="mailto:@Model.Email" aria-label="@L("shared.email")"><i class="bi bi-envelope" aria-hidden="true"></i></a> }
+        </div>
+        <a asp-controller="Agents" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline btn-sm mt-2">@L("public.agents.viewProfile")</a>
+    </div>
+</article>

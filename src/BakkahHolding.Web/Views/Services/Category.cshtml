@@ -1,0 +1,46 @@
+@model ServiceCategory
+@{
+    var name = Pick(Model.NameEn, Model.NameBn);
+    var desc = Pick(Model.DescriptionEn, Model.DescriptionBn);
+    ViewData["Title"] = name;
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+
+<section class="page-hero">
+    <div class="container">
+        <ul class="breadcrumb">
+            <li><a href="/">@L("services.home")</a></li>
+            <li><a asp-controller="Services" asp-action="Index">@L("services.title")</a></li>
+            <li>@name</li>
+        </ul>
+        <span class="eyebrow">@L("services.eyebrow")</span>
+        <h1>@name</h1>
+        @if (!string.IsNullOrWhiteSpace(desc))
+        {
+            <p class="lead">@desc</p>
+        }
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="empty-state">
+                <i class="bi bi-tools" aria-hidden="true"></i>
+                <p>@L("services.category.empty")</p>
+                <a class="btn btn-outline" asp-controller="Services" asp-action="Index">@L("services.backToAll")</a>
+            </div>
+        }
+        else
+        {
+            <div class="grid grid-3">
+                @foreach (var item in Model.Items)
+                {
+                    item.Category = Model;
+                    <partial name="~/Views/Services/_ServiceCard.cshtml" model="item" />
+                }
+            </div>
+        }
+    </div>
+</section>

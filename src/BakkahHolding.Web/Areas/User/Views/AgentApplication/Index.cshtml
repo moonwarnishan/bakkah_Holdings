@@ -1,0 +1,244 @@
+@model AgentApplicationViewModel
+@{
+    ViewData["Title"] = L("legacy.become-an-agent");
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="mb-4">
+                <h4 class="mb-1"><i class="bi bi-person-badge me-2"></i>@L("legacy.become-an-agent")</h4>
+                <p class="text-muted">@L("legacy.apply-to-become-a-bakkah-holding-ltd-agent-and-sta")</p>
+            </div>
+
+            @if (Model.ExistingApplication != null)
+            {
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-file-text me-2"></i>@L("legacy.application-status")</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    @{
+                                        var statusClass = Model.ExistingApplication.Status switch
+                                        {
+                                            AgentApplicationStatus.Pending => "warning",
+                                            AgentApplicationStatus.UnderReview => "info",
+                                            AgentApplicationStatus.Approved => "success",
+                                            AgentApplicationStatus.Rejected => "danger",
+                                            _ => "secondary"
+                                        };
+                                        var statusIcon = Model.ExistingApplication.Status switch
+                                        {
+                                            AgentApplicationStatus.Pending => "bi-clock",
+                                            AgentApplicationStatus.UnderReview => "bi-eye",
+                                            AgentApplicationStatus.Approved => "bi-check-circle",
+                                            AgentApplicationStatus.Rejected => "bi-x-circle",
+                                            _ => "bi-question-circle"
+                                        };
+                                    }
+                                    <span class="badge bg-@statusClass fs-6 px-3 py-2">
+                                        <i class="bi @statusIcon me-1"></i>@Model.ExistingApplication.Status
+                                    </span>
+                                    <small class="text-muted">@L("legacy.submitted-on-0", (object?)(Date(Model.ExistingApplication.CreatedAt, "MMM dd, yyyy")))</small>
+                                </div>
+
+                                @if (Model.ExistingApplication.Status == AgentApplicationStatus.Rejected && !string.IsNullOrEmpty(Model.ExistingApplication.RejectionReason))
+                                {
+                                    <div class="alert alert-danger mb-3">
+                                        <h6 class="alert-heading"><i class="bi bi-exclamation-triangle me-1"></i>@L("legacy.rejection-reason")</h6>
+                                        <p class="mb-0">@Model.ExistingApplication.RejectionReason</p>
+                                    </div>
+                                }
+
+                                @if (Model.ExistingApplication.Status == AgentApplicationStatus.Pending)
+                                {
+                                    <p class="text-muted mb-0">@L("legacy.your-application-is-currently-being-processed-we-w")</p>
+                                }
+                                else if (Model.ExistingApplication.Status == AgentApplicationStatus.UnderReview)
+                                {
+                                    <p class="text-muted mb-0">@L("legacy.your-application-is-under-review-by-our-admin-team")</p>
+                                }
+                                else if (Model.ExistingApplication.Status == AgentApplicationStatus.Approved)
+                                {
+                                    <p class="text-success mb-0"><i class="bi bi-check-circle me-1"></i>@L("legacy.congratulations-your-application-has-been-approved")</p>
+                                }
+                            </div>
+                            <div class="col-md-4 text-md-end">
+                                @if (Model.ExistingApplication.SubmissionCount > 1)
+                                {
+                                    <small class="text-muted d-block">@L("legacy.submission-0", (object?)(Model.ExistingApplication.SubmissionCount))</small>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.ExistingApplication.Status == AgentApplicationStatus.Rejected)
+                {
+                    <div class="alert alert-info">
+                        <i class="bi bi-arrow-repeat me-2"></i>
+                        @L("legacy.you-can-resubmit-your-application-with-corrected-d")
+                    </div>
+                }
+                else if (Model.ExistingApplication.Status != AgentApplicationStatus.Approved)
+                {
+                    return;
+                }
+                else
+                {
+                    return;
+                }
+            }
+
+            <!-- Application Form -->
+            <form asp-action="Apply" method="post" enctype="multipart/form-data">
+                <div class="row">
+                    <div class="col-lg-8">
+                        <!-- Personal Information -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="bi bi-person me-2"></i>@L("legacy.personal-information")</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@L("legacy.full-name") <span class="text-danger">*</span></label>
+                                        <input type="text" name="FullName" class="form-control" value="@Model.User.FirstName @Model.User.LastName" required />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@L("legacy.email") <span class="text-danger">*</span></label>
+                                        <input type="email" name="Email" class="form-control" value="@Model.User.Email" required />
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@L("legacy.phone-number") <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">@(string.IsNullOrWhiteSpace(Site.Contact.CountryCode) ? "+" : Site.Contact.CountryCode)</span>
+                                            <input type="tel" name="PhoneNumber" class="form-control" value="@Model.User.PhoneNumber" placeholder="01XXXXXXXXX" required />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@L("legacy.address") <span class="text-danger">*</span></label>
+                                        <input type="text" name="Address" class="form-control" value="@Model.User.Address" required />
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">@L("legacy.city") <span class="text-danger">*</span></label>
+                                        <input type="text" name="City" class="form-control" value="@Model.User.City" required />
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">@L("legacy.state")</label>
+                                        <input type="text" name="State" class="form-control" value="@Model.User.State" />
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">@L("legacy.zip-code")</label>
+                                        <input type="text" name="ZipCode" class="form-control" value="@Model.User.ZipCode" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Professional Information -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="bi bi-briefcase me-2"></i>@L("legacy.professional-information")</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@L("legacy.license-number")</label>
+                                        <input type="text" name="LicenseNumber" class="form-control" placeholder="@L("legacy.real-estate-license-number")" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@L("legacy.years-of-experience") <span class="text-danger">*</span></label>
+                                        <input type="number" name="YearsOfExperience" class="form-control" min="0" value="0" required />
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">@L("legacy.specialization")</label>
+                                    <select name="Specialization" class="form-select">
+                                        <option value="">@L("legacy.select-specialization")</option>
+                                        <option value="Residential">@L("legacy.residential-properties")</option>
+                                        <option value="Commercial">@L("legacy.commercial-properties")</option>
+                                        <option value="Land">@L("legacy.land-plots")</option>
+                                        <option value="Rental">@L("legacy.rental-properties")</option>
+                                        <option value="Luxury">@L("legacy.luxury-properties")</option>
+                                        <option value="Mixed">@L("legacy.mixed-all-types")</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">@L("legacy.about-you")</label>
+                                    <textarea name="Bio" class="form-control" rows="4" placeholder="@L("legacy.tell-us-about-your-experience-in-real-estate")"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <!-- Required Documents -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>@L("legacy.required-documents")</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-info py-2 mb-3">
+                                    <small><i class="bi bi-info-circle me-1"></i>@L("legacy.upload-clear-readable-copies-of-your-documents")</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">@L("legacy.national-id-passport") <span class="text-danger">*</span></label>
+                                    <input type="file" name="NationalIdDocument" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required />
+                                    <small class="text-muted">@L("legacy.pdf-jpg-or-png-max-5mb")</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">@L("legacy.real-estate-license")</label>
+                                    <input type="file" name="LicenseDocument" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+                                    <small class="text-muted">@L("legacy.if-applicable")</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">@L("legacy.proof-of-address") <span class="text-danger">*</span></label>
+                                    <input type="file" name="ProofOfAddressDocument" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required />
+                                    <small class="text-muted">@L("legacy.utility-bill-bank-statement-etc")</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">@L("legacy.profile-photo") <span class="text-danger">*</span></label>
+                                    <input type="file" name="ProfilePhoto" class="form-control" accept=".jpg,.jpeg,.png" required />
+                                    <small class="text-muted">@L("legacy.professional-headshot")</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">@L("legacy.additional-document")</label>
+                                    <input type="file" name="AdditionalDocument" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+                                    <small class="text-muted">@L("legacy.any-supporting-documents")</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="agreeTerms" required />
+                                    <label class="form-check-label" for="agreeTerms">
+                                        @L("legacy.i-certify-that-all-information-provided-is-accurat") <a href="#">@L("legacy.agent-terms-conditions")</a>.
+                                    </label>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-send me-1"></i>@L("legacy.submit-application")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

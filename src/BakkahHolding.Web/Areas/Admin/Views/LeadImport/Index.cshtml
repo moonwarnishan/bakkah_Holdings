@@ -1,0 +1,43 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadImportIndexPage
+@{
+    ViewData["Title"] = L("leads.capture.import.title");
+}
+<link rel="stylesheet" href="~/css/modules/leads-capture.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("leads.title")</p>
+        <h1 class="h2">@L("leads.capture.import.title")</h1>
+        <p class="text-muted">@L("leads.capture.import.desc", Model.MaxRows.ToString())</p>
+    </div>
+    <a class="btn btn-outline" href="/Admin/Leads">@L("leads.capture.backToLeads")</a>
+</div>
+
+<div class="grid grid-2">
+    <form asp-area="Admin" asp-controller="LeadImport" asp-action="Preview" method="post" enctype="multipart/form-data" class="card">
+        <div class="card-body stack">
+            <div class="form-group">
+                <label class="label" for="liFile">@L("leads.capture.import.file")</label>
+                <input class="input" id="liFile" type="file" name="file" accept=".csv,.txt,text/csv" required />
+                <span class="text-muted">@L("leads.capture.import.fileHelp")</span>
+            </div>
+            <div class="cluster">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-upload" aria-hidden="true"></i> @L("leads.capture.import.upload")</button>
+                <a class="btn btn-outline" asp-area="Admin" asp-controller="LeadImport" asp-action="Template"><i class="bi bi-download" aria-hidden="true"></i> @L("leads.capture.import.template")</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="h4">@L("leads.capture.import.columnsTitle")</h2>
+            <ul class="lc-list">
+                @foreach (var f in Model.Fields)
+                {
+                    <li><code>@f</code> - @L("leads.capture.importField." + f)</li>
+                }
+            </ul>
+            <p class="text-muted lc-note">@L("leads.capture.import.dupNote")</p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,28 @@
+/* LM1 lead capture: quick add, import, duplicates and source history panels, consent. Tokens only. */
+.lc-note { font-size: .875rem; color: var(--ink-soft); }
+.lc-section-title { font-size: 1.125rem; margin: 0; }
+.lc-sub-title { font-size: 1rem; margin: 0; color: var(--ink); }
+.lc-inline { display: inline; margin: 0; }
+.lc-break { word-break: break-all; }
+.lc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.lc-list li { padding-block-end: .5rem; border-block-end: 1px solid var(--border); }
+.lc-list li:last-child { border-block-end: 0; }
+.lc-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; border-inline-start: 2px solid var(--border-strong); }
+.lc-timeline-item { padding-inline-start: 1rem; position: relative; display: grid; gap: .25rem; }
+.lc-timeline-item::before {
+  content: ""; position: absolute; inset-inline-start: -.45rem; inset-block-start: .4rem;
+  width: .75rem; height: .75rem; border-radius: 50%; background: var(--primary); border: 2px solid var(--surface);
+}
+.lc-quote {
+  margin: .25rem 0 0; padding: .5rem .75rem; background: var(--surface-alt);
+  border-inline-start: 3px solid var(--primary); border-radius: var(--radius); color: var(--ink-soft);
+  white-space: pre-line; word-break: break-word;
+}
+.lc-stats { margin-block-end: 1rem; }
+.lc-stat { font-size: 2rem; font-weight: 700; color: var(--primary); line-height: 1.1; }
+.is-invalid { border-color: var(--danger); }
+.form-error { display: block; margin-block-start: .25rem; font-size: .8rem; color: var(--danger); }
+
+.lead-consent { display: grid; gap: .5rem; margin-block: .75rem; }
+.lead-consent .check { align-items: flex-start; }
+.lead-consent-text { font-size: .85rem; color: var(--ink-soft); }

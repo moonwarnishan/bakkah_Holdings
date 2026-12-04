@@ -1,0 +1,166 @@
+@model List<Campaign>
+@{
+    ViewData["Title"] = L("legacy.campaigns");
+    var totalCampaigns = ViewBag.TotalCampaigns as int? ?? 0;
+    var activeCampaigns = ViewBag.ActiveCampaigns as int? ?? 0;
+    var scheduledCampaigns = ViewBag.ScheduledCampaigns as int? ?? 0;
+    var totalPages = ViewBag.TotalPages as int? ?? 1;
+    var currentPage = ViewBag.CurrentPage as int? ?? 1;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.marketing-campaigns")</h4>
+        <p class="text-muted mb-0">@L("legacy.manage-your-marketing-campaigns")</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary" asp-permission="@Permissions.Campaigns.Manage">
+        <i class="bi bi-plus-lg me-2"></i>@L("legacy.new-campaign")
+    </a>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">@L("legacy.total-campaigns")</h6>
+                        <h2 class="mb-0">@totalCampaigns</h2>
+                    </div>
+                    <i class="bi bi-megaphone-fill fs-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">@L("legacy.active")</h6>
+                        <h2 class="mb-0">@activeCampaigns</h2>
+                    </div>
+                    <i class="bi bi-play-circle-fill fs-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">@L("legacy.scheduled")</h6>
+                        <h2 class="mb-0">@scheduledCampaigns</h2>
+                    </div>
+                    <i class="bi bi-clock-fill fs-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-megaphone text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-3">@L("legacy.no-campaigns-yet")</p>
+                <a asp-action="Create" class="btn btn-primary" asp-permission="@Permissions.Campaigns.Manage">@L("legacy.create-first-campaign")</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@L("legacy.campaign")</th>
+                            <th>@L("legacy.type")</th>
+                            <th>@L("legacy.duration")</th>
+                            <th>@L("legacy.status")</th>
+                            <th>@L("legacy.performance")</th>
+                            <th width="150" class="text-end">@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var campaign in Model)
+                        {
+                            var now = DateTime.UtcNow;
+                            var isRunning = campaign.IsActive && campaign.StartDate <= now && campaign.EndDate >= now;
+                            var isScheduled = campaign.IsActive && campaign.StartDate > now;
+                            var isEnded = campaign.EndDate < now;
+
+                            <tr>
+                                <td>
+                                    <strong>@campaign.Name</strong>
+                                    @if (!string.IsNullOrEmpty(campaign.Description))
+                                    {
+                                        <br><small class="text-muted">@campaign.Description.Substring(0, Math.Min(50, campaign.Description.Length))...</small>
+                                    }
+                                </td>
+                                <td><span class="badge bg-secondary">@campaign.Type</span></td>
+                                <td>
+                                    <small>@Date(campaign.StartDate, "MMM dd") - @Date(campaign.EndDate, "MMM dd, yyyy")</small>
+                                </td>
+                                <td>
+                                    @if (!campaign.IsActive)
+                                    {
+                                        <span class="badge bg-secondary">@L("legacy.inactive")</span>
+                                    }
+                                    else if (isRunning)
+                                    {
+                                        <span class="badge bg-success">@L("legacy.running")</span>
+                                    }
+                                    else if (isScheduled)
+                                    {
+                                        <span class="badge bg-info">@L("legacy.scheduled")</span>
+                                    }
+                                    else if (isEnded)
+                                    {
+                                        <span class="badge bg-dark">@L("legacy.ended")</span>
+                                    }
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        @L("legacy.sent-0-opens-1-clicks-2", (object?)(campaign.SentCount), (object?)(campaign.OpenCount), (object?)(campaign.ClickCount))
+                                    </small>
+                                </td>
+                                <td class="text-end">
+                                    <form asp-action="ToggleStatus" asp-route-id="@campaign.Id" method="post" class="d-inline" asp-permission="@Permissions.Campaigns.Manage">
+                                        <button type="submit" class="btn btn-sm btn-outline-@(campaign.IsActive ? "warning" : "success")" title="@(campaign.IsActive ? "Pause" : "Activate")">
+                                            <i class="bi bi-@(campaign.IsActive ? "pause" : "play")"></i>
+                                        </button>
+                                    </form>
+                                    <a asp-action="Edit" asp-route-id="@campaign.Id" class="btn btn-sm btn-outline-primary" title="@L("legacy.edit")" asp-permission="@Permissions.Campaigns.Manage">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@campaign.Id" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-campaign")" asp-permission="@Permissions.Campaigns.Manage">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>

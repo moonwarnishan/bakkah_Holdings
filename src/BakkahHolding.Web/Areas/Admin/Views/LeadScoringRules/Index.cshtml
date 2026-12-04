@@ -1,0 +1,85 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadScoringRulesIndexModel
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("leads.insights.rules.title");
+    string Cond(LeadScoreCondition c) => L("leads.scoreCond." + char.ToLowerInvariant(c.ToString()[0]) + c.ToString()[1..]);
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header">
+    <h1>@L("leads.insights.rules.title")</h1>
+    <div class="cluster">
+        <form method="post" asp-action="Recompute" data-lead-confirm="@L("leads.insights.rules.recomputeConfirm")">
+            <button type="submit" class="btn btn-outline"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> @L("leads.insights.rules.recompute")</button>
+        </form>
+        <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("leads.insights.rules.new")</a>
+    </div>
+</div>
+
+<p class="text-muted">@L("leads.insights.rules.intro")</p>
+
+<form method="post" asp-action="SaveThresholds" class="card card-body mb-2">
+    <h2 class="lr-card-title">@L("leads.insights.rules.thresholds")</h2>
+    <div class="lsr-thresholds">
+        <div class="form-group">
+            <label class="label" for="warm">@L("leads.insights.rules.warm")</label>
+            <input class="input" id="warm" name="warm" type="number" min="0" max="100" value="@Model.WarmScoreThreshold" required />
+        </div>
+        <div class="form-group">
+            <label class="label" for="hot">@L("leads.insights.rules.hot")</label>
+            <input class="input" id="hot" name="hot" type="number" min="0" max="100" value="@Model.HotScoreThreshold" required />
+        </div>
+        <button type="submit" class="btn btn-dark">@L("shared.save")</button>
+    </div>
+    <span class="form-hint">@L("leads.insights.rules.thresholdsHint")</span>
+</form>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">@L("shared.name")</th>
+                <th scope="col">@L("leads.insights.rules.condition")</th>
+                <th scope="col" class="lr-num">@L("leads.insights.rules.points")</th>
+                <th scope="col" class="lr-num">@L("leads.insights.rules.maxApplications")</th>
+                <th scope="col" class="lr-num">@L("leads.insights.rules.order")</th>
+                <th scope="col">@L("shared.status")</th>
+                <th scope="col" class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rules)
+            {
+                var r = row.Rule;
+                <tr>
+                    <td>@Pick(r.NameEn, r.NameBn)</td>
+                    <td>
+                        @Cond(r.Condition)
+                        @if (!string.IsNullOrEmpty(row.ParamNameEn))
+                        {
+                            <strong>@Pick(row.ParamNameEn, row.ParamNameBn)</strong>
+                        }
+                    </td>
+                    <td class="lr-num"><span class="lsr-points @(r.Points >= 0 ? "is-plus" : "is-minus")">@(r.Points > 0 ? "+" : "")@Num(r.Points)</span></td>
+                    <td class="lr-num">@Num(r.MaxApplications)</td>
+                    <td class="lr-num">@Num(r.SortOrder)</td>
+                    <td><span class="badge @(r.IsActive ? "badge-success" : "badge-neutral")">@L(r.IsActive ? "shared.active" : "shared.inactive")</span></td>
+                    <td class="actions">
+                        <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@r.Id">@L("shared.edit")</a>
+                        <form method="post" asp-action="Delete" asp-route-id="@r.Id" class="d-inline" data-lead-confirm="@L("shared.confirmDelete")">
+                            <button type="submit" class="btn btn-ghost btn-sm">@L("shared.delete")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Rules.Any())
+            {
+                <tr><td colspan="7" class="table-empty">@L("leads.insights.rules.empty")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script src="~/js/modules/leads-insights.js" asp-append-version="true"></script>
+}

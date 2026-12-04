@@ -1,0 +1,109 @@
+@model Promotion
+@{
+    ViewData["Title"] = L("legacy.create-promotion");
+}
+
+<div class="mb-4">
+    <nav aria-label="@L("legacy.breadcrumb")">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a asp-action="Index">@L("legacy.promotions")</a></li>
+            <li class="breadcrumb-item active">@L("legacy.create")</li>
+        </ol>
+    </nav>
+    <h4 class="mb-1">@L("legacy.create-promotion")</h4>
+    <p class="text-muted mb-0">@L("legacy.set-up-a-new-promotional-offer")</p>
+</div>
+
+<form asp-action="Create" method="post">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-percent me-2"></i>@L("legacy.promotion-details")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.title") <span class="text-danger">*</span></label>
+                        <input type="text" asp-for="Title" class="form-control" placeholder="@L("legacy.e-g-summer-sale-20-off")" required>
+                        <label class="form-label mt-2">@L("legacy.title-bangla")</label>
+                        <input type="text" asp-for="TitleBn" class="form-control" lang="bn">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.description")</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="@L("legacy.describe-the-promotion")"></textarea>
+                        <label class="form-label mt-2">@L("legacy.description-bangla")</label>
+                        <textarea asp-for="DescriptionBn" class="form-control" rows="4" lang="bn"></textarea>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.discount-type")</label>
+                            <select asp-for="DiscountType" class="form-select">
+                                <option value="Percentage">@L("legacy.percentage")</option>
+                                <option value="Fixed">@L("legacy.fixed-amount")</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.discount-value") <span class="text-danger">*</span></label>
+                            <input type="number" asp-for="DiscountValue" class="form-control" step="0.01" min="0" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.promo-code")</label>
+                            <input type="text" asp-for="Code" class="form-control text-uppercase" placeholder="@L("legacy.e-g-summer20")">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.start-date") <span class="text-danger">*</span></label>
+                            <input type="date" asp-for="StartDate" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.end-date") <span class="text-danger">*</span></label>
+                            <input type="date" asp-for="EndDate" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.usage-limit")</label>
+                            <input type="number" asp-for="UsageLimit" class="form-control" placeholder="@L("legacy.unlimited")">
+                            <small class="text-muted">@L("legacy.leave-empty-for-unlimited")</small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.terms-conditions")</label>
+                        <textarea asp-for="TermsAndConditions" class="form-control" rows="3" placeholder="@L("legacy.enter-any-terms-and-conditions")"></textarea>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" asp-for="IsActive" class="form-check-input" checked>
+                        <label asp-for="IsActive" class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-lightbulb me-2"></i>@L("legacy.tips")</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="small text-muted mb-0 ps-3">
+                        <li class="mb-2">@L("legacy.use-clear-attractive-titles")</li>
+                        <li class="mb-2">@L("legacy.set-reasonable-discount-values")</li>
+                        <li class="mb-2">@L("legacy.consider-usage-limits-to-manage-costs")</li>
+                        <li>@L("legacy.promo-codes-should-be-easy-to-remember")</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-2"></i>@L("legacy.create-promotion")
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">@L("legacy.cancel")</a>
+            </div>
+        </div>
+    </div>
+</form>

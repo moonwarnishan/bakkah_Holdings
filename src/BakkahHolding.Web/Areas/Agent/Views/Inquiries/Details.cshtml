@@ -1,0 +1,159 @@
+@model Contact
+@{
+    ViewData["Title"] = L("legacy.inquiry-details");
+}
+
+<div class="mb-4">
+    @{ var returnPage = Context.Request.Query["returnPage"].ToString(); }
+    <a asp-action="Index" asp-route-page="@(string.IsNullOrEmpty(returnPage) ? 1 : int.Parse(returnPage))" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-inquiries")
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="admin-card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-envelope-open me-2"></i>@L("legacy.message")</h5>
+                @if (Model.IsRead)
+                {
+                    <span class="badge bg-success">@L("legacy.read")</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark">@L("legacy.unread")</span>
+                }
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <p class="lead">@Model.Message</p>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Subject))
+                {
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">@L("legacy.subject")</label>
+                        <p>@Model.Subject</p>
+                    </div>
+                }
+
+                <hr>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small">@L("legacy.received")</label>
+                        <p>@LocalDateTime(Model.CreatedAt, "MMMM dd, yyyy 'at' HH:mm")</p>
+                    </div>
+                    @if (Model.ReadAt.HasValue)
+                    {
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">@L("legacy.read-on")</label>
+                            <p>@LocalDateTime(Model.ReadAt.Value, "MMMM dd, yyyy 'at' HH:mm")</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Property != null)
+        {
+            <div class="admin-card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-building me-2"></i>@L("legacy.related-property")</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="@(Model.Property.FeaturedImage ?? "/images/property-placeholder.jpg")" alt="@Model.Property.Title" class="rounded" style="width: 120px; height: 90px; object-fit: cover;">
+                        <div>
+                            <h6 class="mb-1">@Model.Property.Title</h6>
+                            <p class="text-muted mb-1"><i class="bi bi-geo-alt me-1"></i>@Model.Property.City, @Model.Property.State</p>
+                            <p class="mb-0"><strong>@Money(Model.Property.Price)</strong></p>
+                        </div>
+                        <div class="ms-auto">
+                            <a asp-controller="Property" asp-action="Details" asp-route-id="@Model.Property.Id" asp-route-slug="@Model.Property.Slug" asp-area="" class="btn btn-outline-primary btn-sm" target="_blank">
+                                <i class="bi bi-eye me-1"></i>@L("legacy.view-property")
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="admin-card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-person me-2"></i>@L("legacy.contact-info")</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label text-muted small">@L("legacy.name")</label>
+                    <p class="mb-0 fw-semibold">@Model.Name</p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small">@L("legacy.email")</label>
+                    <p class="mb-0">
+                        <a href="mailto:@Model.Email" class="text-decoration-none">
+                            <i class="bi bi-envelope me-1"></i>@Model.Email
+                        </a>
+                    </p>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Phone))
+                {
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">@L("legacy.phone")</label>
+                        <p class="mb-0">
+                            <a href="tel:@Model.Phone" class="text-decoration-none">
+                                <i class="bi bi-telephone me-1"></i>@Model.Phone
+                            </a>
+                        </p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="admin-card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning me-2"></i>@L("legacy.quick-actions")</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="mailto:@Model.Email?subject=Re: Inquiry about @(Model.Property?.Title ?? "Property")&body=Dear @Model.Name,%0D%0A%0D%0AThank you for your inquiry.%0D%0A%0D%0A" class="btn btn-primary">
+                        <i class="bi bi-reply me-2"></i>@L("legacy.reply-via-email")
+                    </a>
+                    @if (!string.IsNullOrEmpty(Model.Phone))
+                    {
+                        <a href="tel:@Model.Phone" class="btn btn-outline-primary">
+                            <i class="bi bi-telephone me-2"></i>@L("legacy.call-0", (object?)(Model.Name))
+                        </a>
+                    }
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <i class="bi bi-trash me-2"></i>@L("legacy.delete-inquiry")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@L("legacy.delete-inquiry")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>@L("legacy.are-you-sure-you-want-to-delete-this-inquiry-from")<strong>@Model.Name</strong>"?</p>
+                <p class="text-muted small">@L("legacy.this-action-cannot-be-undone")</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-danger">@L("legacy.delete")</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

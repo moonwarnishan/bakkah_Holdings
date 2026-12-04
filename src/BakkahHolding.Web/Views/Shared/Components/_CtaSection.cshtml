@@ -1,0 +1,12 @@
+@model CtaModel
+<section class="section-sm section-dark">
+    <div class="container">
+        <div class="cta-band" data-reveal>
+            <div>
+                <h2>@Model.Title</h2>
+                <p>@Model.Text</p>
+            </div>
+            <a class="btn btn-primary btn-lg" href="@Model.Url"><i class="bi @Model.Icon" aria-hidden="true"></i> @Model.ButtonText</a>
+        </div>
+    </div>
+</section>

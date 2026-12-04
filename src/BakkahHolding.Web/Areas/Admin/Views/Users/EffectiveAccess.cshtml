@@ -1,0 +1,18 @@
+@model UserPermissionsViewModel
+@{
+    ViewData["Title"] = L("roles.effective.title");
+}
+
+<div class="page-header">
+    <div>
+        <a asp-action="Index" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left"></i> @L("roles.users.back")</a>
+    </div>
+    <a asp-permission="users.assignRoles" asp-action="Roles" asp-route-id="@Model.UserId" class="btn btn-outline btn-sm"><i class="bi bi-shield-check"></i> @L("roles.users.assignRoles")</a>
+</div>
+
+<div class="mb-3">
+    <div class="h3">@Model.FullName</div>
+    <div class="text-muted">@Model.Email</div>
+</div>
+
+@await Html.PartialAsync("~/Areas/Admin/Views/Roles/_EffectivePermissions.cshtml", Model.Effective)

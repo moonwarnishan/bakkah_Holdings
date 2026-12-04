@@ -1,0 +1,45 @@
+    .avatar-circle {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--primary-contrast);
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .message-thread {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+
+    .message-item {
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border-radius: 8px;
+        background: var(--surface-alt);
+    }
+
+    .message-item.sent {
+        background: var(--surface-alt);
+        margin-left: 2rem;
+    }
+
+    .message-item.received {
+        background: var(--surface-alt);
+        margin-right: 2rem;
+    }
+
+    .message-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+
+    .message-content {
+        padding-left: 2.75rem;
+        line-height: 1.6;
+    }

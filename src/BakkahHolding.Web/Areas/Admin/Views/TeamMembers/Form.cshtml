@@ -1,0 +1,114 @@
+@model TeamMemberForm
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? L("team.admin.members.edit") : L("team.admin.members.new");
+    var groupItems = (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)(ViewBag.GroupItems ?? new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>());
+}
+<link rel="stylesheet" href="~/css/modules/team.css" asp-append-version="true" />
+
+<div class="page-header">
+    <a asp-action="Index" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left"></i> @L("team.admin.members.title")</a>
+    <h1 class="h3">@ViewData["Title"]</h1>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.Id : (int?)null)" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="team-admin-grid">
+                <div class="form-group">
+                    <label class="label" asp-for="NameEn">@L("team.admin.field.nameEn")</label>
+                    <input asp-for="NameEn" class="input" maxlength="200" required />
+                    <span asp-validation-for="NameEn" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="NameBn">@L("team.admin.field.nameBn")</label>
+                    <input asp-for="NameBn" class="input" maxlength="200" />
+                    <span asp-validation-for="NameBn" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="RoleEn">@L("team.admin.field.roleEn")</label>
+                    <input asp-for="RoleEn" class="input" maxlength="200" />
+                    <span asp-validation-for="RoleEn" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="RoleBn">@L("team.admin.field.roleBn")</label>
+                    <input asp-for="RoleBn" class="input" maxlength="200" />
+                    <span asp-validation-for="RoleBn" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="TeamGroupId">@L("team.admin.field.group")</label>
+                    <select asp-for="TeamGroupId" asp-items="groupItems" class="select"></select>
+                    <span asp-validation-for="TeamGroupId" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="SortOrder">@L("team.admin.field.sortOrder")</label>
+                    <input asp-for="SortOrder" class="input" type="number" min="0" max="100000" />
+                    <span asp-validation-for="SortOrder" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="Slug">@L("team.admin.field.slug")</label>
+                    <input asp-for="Slug" class="input" maxlength="150" />
+                    <span class="form-hint">@L("team.admin.field.slugHint")</span>
+                    <span asp-validation-for="Slug" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="photoFile">@L("team.admin.field.photo")</label>
+                    <input type="file" id="photoFile" name="photoFile" class="input" accept="image/*" />
+                    <span class="form-hint">@L("team.admin.field.photoHint")</span>
+                    <span class="form-error field-validation-error">@Html.ValidationMessage("photoFile")</span>
+                    @if (!string.IsNullOrEmpty(Model.Photo))
+                    {
+                        <div class="stack-row gap-2 mt-1">
+                            <img class="team-admin-thumb" src="@Model.Photo" alt="" />
+                            <label class="check">
+                                <input type="checkbox" name="RemovePhoto" value="true" />
+                                <span>@L("team.admin.members.removePhoto")</span>
+                            </label>
+                        </div>
+                    }
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="LinkedIn">@L("team.admin.field.linkedin")</label>
+                    <input asp-for="LinkedIn" class="input" maxlength="500" type="url" />
+                    <span asp-validation-for="LinkedIn" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="Email">@L("team.admin.field.email")</label>
+                    <input asp-for="Email" class="input" maxlength="200" type="email" />
+                    <span asp-validation-for="Email" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="BioParagraphsEn">@L("team.admin.field.bioParagraphsEn")</label>
+                    <textarea asp-for="BioParagraphsEn" class="textarea" rows="7"></textarea>
+                    <span class="form-hint">@L("team.admin.field.bioParagraphsHint")</span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="BioParagraphsBn">@L("team.admin.field.bioParagraphsBn")</label>
+                    <textarea asp-for="BioParagraphsBn" class="textarea" rows="7"></textarea>
+                    <span class="form-hint">@L("team.admin.field.bioParagraphsHint")</span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="BioBulletsEn">@L("team.admin.field.bioBulletsEn")</label>
+                    <textarea asp-for="BioBulletsEn" class="textarea" rows="6"></textarea>
+                    <span class="form-hint">@L("team.admin.field.bioBulletsHint")</span>
+                </div>
+                <div class="form-group">
+                    <label class="label" asp-for="BioBulletsBn">@L("team.admin.field.bioBulletsBn")</label>
+                    <textarea asp-for="BioBulletsBn" class="textarea" rows="6"></textarea>
+                    <span class="form-hint">@L("team.admin.field.bioBulletsHint")</span>
+                </div>
+                <div class="form-group span-2">
+                    <label class="check">
+                        <input asp-for="IsActive" type="checkbox" />
+                        <span>@L("team.admin.field.active")</span>
+                    </label>
+                </div>
+            </div>
+            <div class="cluster gap-2 mt-2">
+                <button type="submit" class="btn btn-primary">@L("team.admin.action.save")</button>
+                <a asp-action="Index" class="btn btn-outline">@L("team.admin.action.cancel")</a>
+            </div>
+        </form>
+    </div>
+</div>

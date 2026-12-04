@@ -1,0 +1,108 @@
+@model MenuEditViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    var form = Model.Form;
+    var isFooter = form.Location == MenuLocation.Footer;
+    ViewData["Title"] = Model.IsNew ? L("settings.menus.create") : L("settings.menus.edit");
+    var formAction = Model.IsNew ? "Create" : "Edit";
+
+    string? Error(string field) => ViewData.ModelState.TryGetValue(field, out var entry) && entry.Errors.Count > 0 ? entry.Errors[0].ErrorMessage : null;
+    string Cls(string field) => Error(field) != null ? "is-invalid" : "";
+}
+<partial name="~/Areas/Admin/Views/SiteSettings/_Assets.cshtml" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("settings.eyebrow")</p>
+        <h1 class="h2">@ViewData["Title"]</h1>
+    </div>
+    <a class="btn btn-outline" asp-area="Admin" asp-controller="Menus" asp-action="Index" asp-route-location="@form.Location">
+        <i class="bi bi-arrow-left"></i> @L("shared.back")
+    </a>
+</div>
+
+<form method="post" asp-area="Admin" asp-controller="Menus" asp-action="@formAction" asp-route-id="@(Model.IsNew ? (int?)null : form.Id)" class="stack gap-3">
+    <input type="hidden" name="Id" value="@form.Id" />
+    <input type="hidden" name="Location" value="@((int)form.Location)" />
+
+    <section class="card">
+        <div class="card-header"><h2 class="card-title h4">@L("settings.menus.section.content")</h2></div>
+        <div class="card-body stack gap-2">
+            <div class="form-group">
+                <label class="label">@L("settings.menus.label")</label>
+                <div class="sc-pair">
+                    <div class="sc-lang">
+                        <span class="badge badge-neutral">EN</span>
+                        <input class="input @Cls("LabelEn")" type="text" name="LabelEn" value="@form.LabelEn" maxlength="200" lang="en" required />
+                    </div>
+                    <div class="sc-lang">
+                        <span class="badge badge-neutral">বাং</span>
+                        <input class="input @Cls("LabelBn")" type="text" name="LabelBn" value="@form.LabelBn" maxlength="200" lang="bn" />
+                    </div>
+                </div>
+                <p class="form-hint">@L("settings.menus.labelHint")</p>
+                @if (Error("LabelEn") != null) { <p class="form-error" role="alert">@Error("LabelEn")</p> }
+            </div>
+
+            <div class="form-group">
+                <label class="label" for="menuUrl">@L("settings.menus.link")</label>
+                <input class="input @Cls("Url")" type="text" id="menuUrl" name="Url" value="@form.Url" maxlength="500" placeholder="/Property" />
+                <p class="form-hint">@(isFooter && form.ParentId == null ? L("settings.menus.urlHintColumn") : L("settings.menus.urlHint"))</p>
+                @if (Error("Url") != null) { <p class="form-error" role="alert">@Error("Url")</p> }
+            </div>
+
+            <div class="form-group">
+                <label class="label" for="menuParent">@(isFooter ? L("settings.menus.parentColumn") : L("settings.menus.parent"))</label>
+                <select class="select @Cls("ParentId")" id="menuParent" name="ParentId">
+                    <option value="">@L("settings.menus.topLevel")</option>
+                    @foreach (var p in Model.ParentOptions)
+                    {
+                        <option value="@p.Id" selected="@(form.ParentId == p.Id)">@Pick(p.LabelEn, p.LabelBn)</option>
+                    }
+                </select>
+                @if (Error("ParentId") != null) { <p class="form-error" role="alert">@Error("ParentId")</p> }
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header"><h2 class="card-title h4">@L("settings.menus.section.visibility")</h2></div>
+        <div class="card-body stack gap-2">
+            <label class="check"><input type="checkbox" name="IsActive" value="true" @(form.IsActive ? "checked" : null) /> <span>@L("settings.menus.visible")</span></label>
+            <input type="hidden" name="IsActive" value="false" />
+
+            <label class="check"><input type="checkbox" name="RequiresAuth" value="true" @(form.RequiresAuth ? "checked" : null) /> <span>@L("settings.menus.requiresAuth")</span></label>
+            <input type="hidden" name="RequiresAuth" value="false" />
+
+            <label class="check"><input type="checkbox" name="OpenInNewTab" value="true" @(form.OpenInNewTab ? "checked" : null) /> <span>@L("settings.menus.newTabLabel")</span></label>
+            <input type="hidden" name="OpenInNewTab" value="false" />
+
+            <div class="form-group">
+                <label class="label" for="menuPermission">@L("settings.menus.permission")</label>
+                <select class="select @Cls("PermissionKey")" id="menuPermission" name="PermissionKey">
+                    <option value="">@L("settings.menus.everyone")</option>
+                    @foreach (var group in Permissions.Definitions.GroupBy(d => d.Group))
+                    {
+                        <optgroup label="@Pick(group.First().GroupEn, group.First().GroupBn)">
+                            @foreach (var def in group)
+                            {
+                                <option value="@def.Key" selected="@(string.Equals(form.PermissionKey, def.Key, StringComparison.OrdinalIgnoreCase))">@def.Name(Lang)</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+                <p class="form-hint">@L("settings.menus.permissionHint")</p>
+                @if (Error("PermissionKey") != null) { <p class="form-error" role="alert">@Error("PermissionKey")</p> }
+            </div>
+        </div>
+    </section>
+
+    <div class="cluster gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L("shared.saveChanges")</button>
+        <a class="btn btn-outline" asp-area="Admin" asp-controller="Menus" asp-action="Index" asp-route-location="@form.Location">@L("shared.cancel")</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/modules/settings-cms.js" asp-append-version="true"></script>
+}

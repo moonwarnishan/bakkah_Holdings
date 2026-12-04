@@ -1,0 +1,138 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadEditViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.Helpers
+@{
+    ViewData["Title"] = L("leads.pipeline.editTitle");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/leads-pipeline.css" asp-append-version="true" />
+}
+
+<div class="page-header">
+    <div>
+        <h1>@L("leads.pipeline.editTitle")</h1>
+        <p class="text-muted"><span class="lead-mono">@Model.ReferenceNo</span></p>
+    </div>
+    <a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@Model.Id">@L("shared.back")</a>
+</div>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card">
+    <div class="card-body lead-stack">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger" role="alert">
+                <div asp-validation-summary="ModelOnly"></div>
+                @if (Model.ConflictLeadId.HasValue)
+                {
+                    <a asp-action="Details" asp-route-id="@Model.ConflictLeadId">@L("leads.pipeline.openConflict")</a>
+                }
+            </div>
+        }
+        <input type="hidden" asp-for="RowVersion" />
+        <div class="lead-edit-grid">
+            <div class="form-group">
+                <label class="label" asp-for="Name">@L("shared.name")</label>
+                <input class="input" asp-for="Name" data-val-required="@L("leads.val.required")" data-val-length="@L("leads.val.tooLong")" maxlength="200" required />
+                <span asp-validation-for="Name" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="Phone">@L("shared.phone")</label>
+                <input class="input" asp-for="Phone" data-val-length="@L("leads.val.tooLong")" maxlength="40" inputmode="tel" />
+                <span asp-validation-for="Phone" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="Email">@L("shared.email")</label>
+                <input class="input" asp-for="Email" data-val-length="@L("leads.val.tooLong")" maxlength="256" type="email" />
+                <span asp-validation-for="Email" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="AlternatePhone">@L("leads.pipeline.altPhone")</label>
+                <input class="input" asp-for="AlternatePhone" data-val-length="@L("leads.val.tooLong")" maxlength="40" inputmode="tel" />
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="PreferredLanguage">@L("leads.pipeline.language")</label>
+                <select class="select" asp-for="PreferredLanguage" data-val-length="@L("leads.val.tooLong")">
+                    <option value="en">@L("leads.pipeline.lang.en")</option>
+                    <option value="bn">@L("leads.pipeline.lang.bn")</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="SourceId">@L("leads.pipeline.source")</label>
+                <select class="select" id="SourceId" name="SourceId">
+                    @foreach (var s in Model.Sources)
+                    {
+                        <option value="@s.Id" selected="@(Model.SourceId == s.Id)">@Pick(s.NameEn, s.NameBn)@(s.IsActive ? "" : " (" + L("shared.inactive") + ")")</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="SourceDetail">@L("leads.pipeline.sourceDetail")</label>
+                <input class="input" asp-for="SourceDetail" data-val-length="@L("leads.val.tooLong")" maxlength="200" />
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="InterestType">@L("leads.pipeline.interest")</label>
+                <select class="select" id="InterestType" name="InterestType">
+                    @foreach (var t in Enum.GetValues<LeadInterestType>())
+                    {
+                        <option value="@((int)t)" selected="@(Model.InterestType == t)">@L(LeadPipelineUi.Interest(t))</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="PropertyId">@L("leads.pipeline.propertyId")</label>
+                <input class="input" asp-for="PropertyId" data-val-number="@L("leads.val.number")" type="number" min="1" />
+                @if (!string.IsNullOrEmpty(Model.PropertyLabel)) { <p class="form-hint">@Model.PropertyLabel</p> }
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="ProjectId">@L("leads.pipeline.project")</label>
+                <select class="select" id="ProjectId" name="ProjectId">
+                    <option value="">@L("shared.none")</option>
+                    @foreach (var p in Model.Projects)
+                    {
+                        <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@Pick(p.NameEn, p.NameBn)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="ServiceItemId">@L("leads.pipeline.service")</label>
+                <select class="select" id="ServiceItemId" name="ServiceItemId">
+                    <option value="">@L("shared.none")</option>
+                    @foreach (var p in Model.Services)
+                    {
+                        <option value="@p.Id" selected="@(Model.ServiceItemId == p.Id)">@Pick(p.NameEn, p.NameBn)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="BudgetMin">@L("leads.pipeline.budgetMin")</label>
+                <input class="input" asp-for="BudgetMin" data-val-number="@L("leads.val.number")" type="number" min="0" step="0.01" />
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="BudgetMax">@L("leads.pipeline.budgetMax")</label>
+                <input class="input" asp-for="BudgetMax" data-val-number="@L("leads.val.number")" type="number" min="0" step="0.01" />
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="PreferredArea">@L("leads.pipeline.area")</label>
+                <input class="input" asp-for="PreferredArea" data-val-length="@L("leads.val.tooLong")" maxlength="200" />
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="Timeline">@L("leads.pipeline.timeline")</label>
+                <select class="select" id="Timeline" name="Timeline">
+                    @foreach (var t in Enum.GetValues<LeadTimeline>())
+                    {
+                        <option value="@((int)t)" selected="@(Model.Timeline == t)">@L(LeadPipelineUi.Timeline(t))</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="ExpectedValue">@L("leads.pipeline.expectedValue")</label>
+                <input class="input" asp-for="ExpectedValue" data-val-number="@L("leads.val.number")" type="number" min="0" step="0.01" />
+            </div>
+        </div>
+        <div class="lead-actions">
+            <button type="submit" class="btn btn-primary">@L("shared.saveChanges")</button>
+            <a class="btn btn-ghost" asp-action="Details" asp-route-id="@Model.Id">@L("shared.cancel")</a>
+        </div>
+    </div>
+</form>

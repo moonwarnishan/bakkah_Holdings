@@ -1,0 +1,76 @@
+@model BakkahHolding.Web.Models.Bookings.ScheduleViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Infrastructure.Services.BookingInstallments
+@{
+    var plan = Model.Plan;
+    var lines = plan.Installments.OrderBy(i => i.Number).ToList();
+    var downUnpaid = lines.Any(i => i.Number == 0 && i.Status != InstallmentStatus.Paid && i.Status != InstallmentStatus.Cancelled);
+    var planActive = plan.Status == InstallmentPlanStatus.Active;
+    var today = DateTime.UtcNow;
+}
+<div class="table-wrap">
+    <table class="table schedule-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>@L("booking.col.dueDate")</th>
+                <th class="num">@L("booking.col.amount")</th>
+                <th class="num">@L("booking.col.lateFee")</th>
+                <th class="num">@L("booking.col.paid")</th>
+                <th class="num">@L("booking.col.outstanding")</th>
+                <th>@L("shared.status")</th>
+                @if (Model.AllowPay || Model.AllowRemind)
+                {
+                    <th class="num">@L("shared.actions")</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var line in lines)
+            {
+                var open = line.Status != InstallmentStatus.Paid && line.Status != InstallmentStatus.Cancelled;
+                var outstanding = Math.Round(line.OutstandingAmount, 2, MidpointRounding.AwayFromZero);
+                var rowClass = line.Status == InstallmentStatus.Overdue ? "is-overdue" : line.Status == InstallmentStatus.Paid ? "is-paid" : "";
+                <tr class="@rowClass">
+                    <td>@(line.Number == 0 ? L("booking.downPayment") : line.Number.ToString())</td>
+                    <td>@(line.Number == 0 ? "-" : line.DueDate.ToString("d", System.Globalization.CultureInfo.CurrentCulture))</td>
+                    <td class="num">@Money(line.Amount, plan.Currency)</td>
+                    <td class="num">@(line.LateFee > 0 ? Money(line.LateFee, plan.Currency) : "-")</td>
+                    <td class="num">@Money(line.PaidAmount, plan.Currency)</td>
+                    <td class="num">@Money(outstanding, plan.Currency)</td>
+                    <td><partial name="~/Views/Booking/_InstallmentStatusBadge.cshtml" model="line.Status" /></td>
+                    @if (Model.AllowPay || Model.AllowRemind)
+                    {
+                        <td>
+                            <div class="schedule-actions">
+                                @if (Model.AllowPay && open && planActive && outstanding > 0 && (line.Number == 0 || !downUnpaid))
+                                {
+                                    var overCap = outstanding > Model.GatewayCap || !Model.GatewayAvailable;
+                                    if (overCap && Model.BankTransferEnabled)
+                                    {
+                                        <a class="btn btn-outline btn-sm" href="@BookingRules.BankTransferUrl(PaymentPurposeType.Installment, line.Id, outstanding)">
+                                            <i class="bi bi-bank"></i> @L("booking.payBankTransfer")
+                                        </a>
+                                    }
+                                    else if (!overCap)
+                                    {
+                                        <form method="post" asp-area="User" asp-controller="Installments" asp-action="Pay" asp-route-id="@line.Id">
+                                            <button type="submit" class="btn btn-primary btn-sm">@L("shared.payNow")</button>
+                                        </form>
+                                    }
+                                }
+                                @if (Model.AllowRemind && open && planActive && line.Number > 0)
+                                {
+                                    <form method="post" asp-area="Admin" asp-controller="Installments" asp-action="Remind" asp-route-id="@line.Id">
+                                        <input type="hidden" name="planId" value="@plan.Id" />
+                                        <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-bell"></i> @L("booking.admin.remind")</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

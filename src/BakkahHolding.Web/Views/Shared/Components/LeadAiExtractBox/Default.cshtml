@@ -1,0 +1,29 @@
+@{
+    var url = Url.Action("Extract", "AiAssist", new { area = "Admin" })!;
+}
+
+<link rel="stylesheet" href="~/css/modules/ai.css" asp-append-version="true" />
+
+<section class="card ai-extract" data-ai-extract data-ai-url="@url"
+         data-msg-working="@L("ai.ui.panel.working")" data-msg-error="@L("ai.ui.panel.errorGeneric")"
+         data-msg-done="@L("ai.ui.extract.done")" data-msg-nothing="@L("ai.ui.extract.nothing")">
+    <div class="card-body stack">
+        <div class="ai-panel__head">
+            <h3 class="ai-panel__title"><i class="bi bi-stars"></i> @L("ai.ui.extract.title")</h3>
+            <span class="badge badge-info">@L("ai.ui.panel.badge")</span>
+        </div>
+        <p class="ai-note">@L("ai.ui.extract.help")</p>
+        <div class="form-group">
+            <label class="label" for="ai-extract-text">@L("ai.ui.extract.label")</label>
+            <textarea class="textarea" id="ai-extract-text" data-ai-extract-text rows="5" maxlength="8000" placeholder="@L("ai.ui.extract.placeholder")"></textarea>
+        </div>
+        <div class="cluster">
+            <button type="button" class="btn btn-outline btn-sm" data-ai-extract-run><i class="bi bi-magic"></i> @L("ai.ui.extract.button")</button>
+            <span class="ai-note" data-ai-extract-status role="status" aria-live="polite"></span>
+        </div>
+        <div class="ai-error alert alert-danger" role="alert" data-ai-error hidden></div>
+        <p class="ai-note"><i class="bi bi-shield-check"></i> @L("ai.ui.extract.reviewNote")</p>
+    </div>
+</section>
+
+<script src="~/js/modules/ai-assist.js" asp-append-version="true"></script>

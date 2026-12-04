@@ -1,0 +1,18 @@
+@model PageHeaderModel
+<section class="page-hero">
+    <div class="container">
+        @if (Model.Crumbs.Count > 0)
+        {
+            <ol class="breadcrumb" aria-label="@L("public.nav.breadcrumb")">
+                @foreach (var c in Model.Crumbs)
+                {
+                    if (string.IsNullOrEmpty(c.Url)) { <li aria-current="page">@c.Text</li> }
+                    else { <li><a href="@c.Url">@c.Text</a></li> }
+                }
+            </ol>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Eyebrow)) { <span class="eyebrow">@Model.Eyebrow</span> }
+        <h1 class="h2">@Model.Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Lead)) { <p class="lead">@Model.Lead</p> }
+    </div>
+</section>

@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = L("legacy.messages");
+}
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-envelope me-2"></i>@L("legacy.my-messages")</h5>
+    </div>
+    <div class="card-body">
+        <div class="text-center py-5">
+            <div class="empty-state">
+                <i class="bi bi-envelope" style="font-size: 4rem; color: var(--border-strong);"></i>
+                <h5 class="mt-3">@L("legacy.no-messages-yet")</h5>
+                <p class="text-muted">@L("legacy.when-you-contact-agents-or-receive-responses-your")</p>
+            </div>
+        </div>
+    </div>
+</div>

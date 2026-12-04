@@ -1,0 +1,67 @@
+@model BakkahHolding.Web.Models.Rent.InvoiceDetailsViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    var inv = Model.Invoice;
+    ViewData["Title"] = L("rent.invoice.title", inv.InvoiceNo);
+    var property = inv.Lease?.Property;
+}
+<div class="page-header">
+    <h1>@L("rent.invoice.title", inv.InvoiceNo) <partial name="~/Views/Shared/Rent/_InvoiceBadge.cshtml" model="inv" /></h1>
+    <div class="cluster">
+        <a class="btn btn-outline" asp-action="Index">@L("shared.back")</a>
+        <a class="btn btn-outline" asp-action="Statement" asp-route-id="@inv.Id"><i class="bi bi-printer" aria-hidden="true"></i> @L("rent.statement.title")</a>
+        @if (inv.PaidAmount == 0 && inv.Status != RentInvoiceStatus.Void)
+        {
+            <form method="post" asp-action="Void" asp-route-id="@inv.Id">
+                <button type="submit" class="btn btn-danger">@L("rent.invoice.void")</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="grid grid-2 gap-3">
+    <div class="card"><div class="card-body">
+        <dl class="kv">
+            <dt>@L("rent.field.property")</dt><dd>@(property == null ? "-" : Pick(property.Title, property.TitleBn))</dd>
+            <dt>@L("rent.field.tenant")</dt><dd>@(Model.Tenant?.Name ?? "-")</dd>
+            <dt>@L("rent.field.lease")</dt><dd>@if (inv.Lease != null && Can(Permissions.Leases.View)) { <a asp-controller="Leases" asp-action="Details" asp-route-id="@inv.LeaseId">#@inv.LeaseId</a> } else { <span>#@inv.LeaseId</span> }</dd>
+            <dt>@L("rent.field.period")</dt><dd>@Date(inv.PeriodStart, "dd MMM yyyy") - @Date(inv.PeriodEnd, "dd MMM yyyy")</dd>
+            <dt>@L("rent.field.dueDate")</dt><dd>@Date(inv.DueDate, "dd MMM yyyy")</dd>
+            <dt>@L("rent.field.reminders")</dt><dd>@inv.ReminderCount @(inv.LastReminderAt.HasValue ? "(" + Date(inv.LastReminderAt, "dd MMM yyyy") + ")" : "")</dd>
+        </dl>
+    </div></div>
+    <div class="card"><div class="card-body">
+        <dl class="kv">
+            <dt>@L("rent.field.rent")</dt><dd>@Money(inv.Amount, inv.Currency)</dd>
+            <dt>@L("rent.field.lateFee")</dt><dd>@Money(inv.LateFee, inv.Currency)</dd>
+            <dt>@L("rent.field.paid")</dt><dd>@Money(inv.PaidAmount, inv.Currency)</dd>
+            <dt>@L("rent.field.outstanding")</dt><dd class="fw-bold">@Money(inv.OutstandingAmount, inv.Currency)</dd>
+            @if (inv.PaidAt.HasValue)
+            {
+                <dt>@L("rent.statement.paidOn")</dt><dd>@Date(inv.PaidAt, "dd MMM yyyy")</dd>
+            }
+        </dl>
+    </div></div>
+</div>
+
+<h2 class="h3 mt-3">@L("rent.statement.payments")</h2>
+<div class="table-wrap">
+    <table class="table">
+        <thead><tr><th>@L("shared.date")</th><th>@L("rent.field.reference")</th><th>@L("rent.field.method")</th><th>@L("shared.amount")</th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Payments)
+            {
+                <tr>
+                    <td>@LocalDateTime((p.PaidAt ?? p.CreatedAt), "dd MMM yyyy HH:mm")</td>
+                    <td>@p.TranId</td>
+                    <td>@L("rent.method." + p.Method)</td>
+                    <td>@Money(p.Amount, p.Currency)</td>
+                </tr>
+            }
+            @if (!Model.Payments.Any())
+            {
+                <tr><td colspan="4" class="table-empty">@L("rent.statement.noPayments")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

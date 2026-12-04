@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!--
+      Runtime footprint for a small shared-hosting app pool.
+      - Workstation + concurrent GC: the web SDK defaults to Server GC, which allocates one large
+        heap per logical core and can hold hundreds of MB that a site this size never needs.
+      - ConserveMemory (0-9): lets the GC compact more aggressively in exchange for a little CPU.
+      - TieredPGO: faster steady state after a recycle.
+      - Only English satellite resources are published (drops ~12 localisation folders).
+    -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+    <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FirebaseAdmin" Version="3.5.0" />
+    <PackageReference Include="HtmlSanitizer" Version="9.1.982" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <!-- Rolling file logging (logs/app-*.log). Serilog.AspNetCore bundles the File and Console sinks. -->
+    <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BakkahHolding.Application\BakkahHolding.Application.csproj" />
+    <ProjectReference Include="..\BakkahHolding.Infrastructure\BakkahHolding.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="firebase-adminsdk.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Remove="wwwroot\images\properties\7db536f5-316e-44ce-8de9-707d508fd4c8.webp" />
+    <Content Remove="wwwroot\images\properties\7a933a79-6e2f-4ae4-836f-8958d9df0640.webp" />
+    <Content Remove="wwwroot\images\properties\2ae83738-6d3f-45e8-adfd-424bc5123890.webp" />
+    <Content Remove="wwwroot\images\properties\11ab637e-2a28-428d-9c4e-d9746533cecd.webp" />
+    <Content Remove="wwwroot\images\properties\6796296f-9686-45a1-a48c-8ee94181e07d.webp" />
+    <Content Remove="wwwroot\images\properties\62406e2f-7fdf-46ad-9d0d-6835ced4df85.webp" />
+    <Content Remove="wwwroot\images\properties\3607f039-44c0-43ae-b0a5-010a447274cc.webp" />
+    <Content Remove="wwwroot\images\properties\019283f0-765d-43e8-a06b-ecbb106b3732.webp" />
+    <Content Remove="wwwroot\images\properties\e8aa59aa-282a-4c13-881f-7ad003871c18.webp" />
+    <Content Remove="wwwroot\images\properties\db4b2be6-94cc-4b71-8256-ea04b8008f22.webp" />
+    <Content Remove="wwwroot\images\properties\d6ea74f7-50ce-44e8-bb98-1408fa361245.webp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="DataProtection-Keys\" />
+  </ItemGroup>
+
+  <!--
+    IIS / ANCM only writes stdout logs when the target folder already exists, and the
+    publish output is what gets zipped and pasted onto the host. Make sure the published
+    folder always carries an empty "logs" directory (with a placeholder file so zip tools
+    that drop empty folders still keep it) and an empty "DataProtection-Keys" directory.
+  -->
+  <Target Name="EnsureRuntimeFoldersInPublish" AfterTargets="Publish">
+    <!-- Design-time MSBuild hosts pulled in by Microsoft.EntityFrameworkCore.Design; never used at runtime. -->
+    <RemoveDir Directories="$(PublishDir)BuildHost-net472;$(PublishDir)BuildHost-netcore" />
+    <MakeDir Directories="$(PublishDir)logs;$(PublishDir)DataProtection-Keys" />
+    <WriteLinesToFile File="$(PublishDir)logs\.keep" Lines="Application and stdout logs are written here." Overwrite="true" Condition="!Exists('$(PublishDir)logs\.keep')" />
+    <WriteLinesToFile File="$(PublishDir)DataProtection-Keys\.keep" Lines="ASP.NET Core Data Protection key ring." Overwrite="true" Condition="!Exists('$(PublishDir)DataProtection-Keys\.keep')" />
+  </Target>
+
+</Project>

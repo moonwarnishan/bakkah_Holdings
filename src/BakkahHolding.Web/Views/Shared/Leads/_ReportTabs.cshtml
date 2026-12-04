@@ -1,0 +1,15 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadReportPageModel
+@{
+    var route = Model.Filter.ToRoute();
+    string Cls(string tab) => "tab" + (Model.Tab == tab ? " active" : "");
+    string Aria(string tab) => Model.Tab == tab ? "page" : "false";
+    string Link(string action) => Url.Action(action, "LeadReports", route) ?? "#";
+}
+<nav class="tabs lr-tabs" aria-label="@L("leads.insights.reports.title")">
+    <a class="@Cls("overview")" aria-current="@Aria("overview")" href="@Link("Index")">@L("leads.insights.tab.overview")</a>
+    <a class="@Cls("conversion")" aria-current="@Aria("conversion")" href="@Link("Conversion")">@L("leads.insights.tab.conversion")</a>
+    <a class="@Cls("response")" aria-current="@Aria("response")" href="@Link("ResponseTime")">@L("leads.insights.tab.response")</a>
+    <a class="@Cls("lost")" aria-current="@Aria("lost")" href="@Link("LostReasons")">@L("leads.insights.tab.lost")</a>
+    <a class="@Cls("aging")" aria-current="@Aria("aging")" href="@Link("Aging")">@L("leads.insights.tab.aging")</a>
+    <a class="@Cls("forecast")" aria-current="@Aria("forecast")" href="@Link("Forecast")">@L("leads.insights.tab.forecast")</a>
+</nav>

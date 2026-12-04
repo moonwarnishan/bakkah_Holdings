@@ -1,0 +1,8 @@
+    .section-divider {
+        background: var(--surface-alt);
+        padding: 0.4rem 0.75rem;
+        border-radius: 5px;
+        border-left: 4px solid var(--primary, var(--primary));
+        margin-bottom: 1rem;
+        font-weight: 600;
+    }

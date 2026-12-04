@@ -1,0 +1,132 @@
+@model AgentDashboardViewModel
+@{
+    ViewData["Title"] = L("dashboards.agent.title");
+}
+
+<div class="dash-welcome">
+    <div>
+        <h2>@L("dashboards.agent.welcome", Model.Agent?.Name ?? "")</h2>
+        <p>@L("dashboards.agent.subtitle")</p>
+    </div>
+    <div class="dash-welcome-actions">
+        <a class="btn btn-primary" asp-permission="@Permissions.Agent.Properties" href="/Agent/Properties/Create"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("dashboards.quick.addProperty")</a>
+        <a class="btn btn-outline-light" asp-permission="@Permissions.Agent.Inquiries" href="/Agent/Inquiries"><i class="bi bi-inbox" aria-hidden="true"></i> @L("dashboards.agent.inquiries")</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    @if (Can(Permissions.Agent.Properties))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.myProperties"), Num(Model.TotalProperties), "building", "", "/Agent/Properties"))" />
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.activeProperties"), Num(Model.ActiveProperties), "check-circle", "success", "/Agent/Properties"))" />
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.featured"), Num(Model.FeaturedProperties), "star", "warning", "/Agent/Properties"))" />
+    }
+    @if (Can(Permissions.Agent.Inquiries))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.inquiries"), Num(Model.TotalInquiries), "inbox", "info", "/Agent/Inquiries", Model.UnreadInquiries > 0 ? L("dashboards.stat.unreadCount", Model.UnreadInquiries) : null, Model.UnreadInquiries > 0))" />
+    }
+</div>
+
+<div class="dash-panels">
+    @if (Can(Permissions.Agent.Properties))
+    {
+        <section class="panel" aria-labelledby="agProps">
+            <div class="panel-head">
+                <h2 id="agProps"><i class="bi bi-building text-primary" aria-hidden="true"></i> @L("dashboards.recent.myProperties")</h2>
+                <a class="btn btn-sm btn-outline" href="/Agent/Properties">@L("shared.viewAll")</a>
+            </div>
+            <div class="panel-body flush">
+                @if (Model.RecentProperties.Any())
+                {
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>@L("dashboards.col.property")</th>
+                                    <th class="d-none d-md-table-cell">@L("dashboards.col.type")</th>
+                                    <th>@L("dashboards.col.price")</th>
+                                    <th>@L("shared.status")</th>
+                                    <th class="actions">@L("shared.actions")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var property in Model.RecentProperties)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="flex center-y gap-1">
+                                                <img src="@(property.FeaturedImage ?? "/images/property-placeholder.jpg")" alt="" class="dash-thumb" loading="lazy" />
+                                                <div class="dash-list-main">
+                                                    <strong>@Pick(property.Title, property.TitleBn)</strong>
+                                                    <small>@property.City</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="d-none d-md-table-cell">@property.PropertyType?.Name</td>
+                                        <td><strong class="nowrap">@Money(property.Price, property.CurrencyCode)</strong></td>
+                                        <td><span class="badge @(property.IsActive ? "badge-success" : "badge-neutral")">@(property.IsActive ? L("shared.active") : L("dashboards.badge.pending"))</span></td>
+                                        <td class="actions"><a class="btn btn-sm btn-outline" asp-controller="Properties" asp-action="Edit" asp-route-id="@property.Id"><i class="bi bi-pencil" aria-hidden="true"></i> @L("shared.edit")</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-building" aria-hidden="true"></i>
+                        <p>@L("dashboards.agent.noProperties")</p>
+                        <a class="btn btn-primary" href="/Agent/Properties/Create">@L("dashboards.quick.addProperty")</a>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <div class="stack">
+        @if (Can(Permissions.Agent.Inquiries))
+        {
+            <section class="panel" aria-labelledby="agInq">
+                <div class="panel-head">
+                    <h2 id="agInq"><i class="bi bi-inbox text-primary" aria-hidden="true"></i> @L("dashboards.recent.inquiries")</h2>
+                    <a class="btn btn-sm btn-outline" href="/Agent/Inquiries">@L("shared.viewAll")</a>
+                </div>
+                @if (Model.RecentInquiries.Any())
+                {
+                    <ul class="dash-list">
+                        @foreach (var inquiry in Model.RecentInquiries)
+                        {
+                            <li>
+                                <span class="dash-list-avatar"><i class="bi bi-person" aria-hidden="true"></i></span>
+                                <a class="dash-list-main" asp-controller="Inquiries" asp-action="Details" asp-route-id="@inquiry.Id">
+                                    <strong>@inquiry.Name</strong>
+                                    <small>@inquiry.Message</small>
+                                </a>
+                                @if (!inquiry.IsRead)
+                                {
+                                    <span class="badge badge-primary">@L("dashboards.badge.new")</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="empty-state">@L("dashboards.agent.noInquiries")</div>
+                }
+            </section>
+        }
+
+        <section class="panel" aria-labelledby="agQuick">
+            <div class="panel-head"><h2 id="agQuick"><i class="bi bi-lightning-charge text-primary" aria-hidden="true"></i> @L("dashboards.quick.title")</h2></div>
+            <div class="quick-actions">
+                <a class="quick-action-btn" asp-permission="@Permissions.Agent.Properties" href="/Agent/Properties/Create"><i class="bi bi-plus-circle" aria-hidden="true"></i><span>@L("dashboards.quick.addProperty")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Agent.Properties" href="/Agent/Properties"><i class="bi bi-building" aria-hidden="true"></i><span>@L("dashboards.stat.myProperties")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Agent.Inquiries" href="/Agent/Inquiries"><i class="bi bi-inbox" aria-hidden="true"></i><span>@L("dashboards.agent.inquiries")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Agent.Messages" href="/Agent/Messages"><i class="bi bi-chat-dots" aria-hidden="true"></i><span>@L("dashboards.quick.messages")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Customer.Profile" href="/User/Dashboard/Profile"><i class="bi bi-person-gear" aria-hidden="true"></i><span>@L("dashboards.user.myProfile")</span></a>
+            </div>
+        </section>
+    </div>
+</div>

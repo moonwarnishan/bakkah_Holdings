@@ -1,0 +1,73 @@
+@model IReadOnlyList<ServiceCategory>
+@{
+    ViewData["Title"] = L("services.admin.categories.title");
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+
+<div class="page-header">
+    <div>
+        <h1>@L("services.admin.categories.title")</h1>
+        <p class="text-muted">@L("services.admin.categories.subtitle")</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("services.admin.categories.add")</a>
+</div>
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger" role="alert">@err</div> }
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("services.admin.col.category")</th>
+                <th>@L("services.admin.col.slug")</th>
+                <th>@L("services.admin.col.items")</th>
+                <th>@L("services.admin.col.order")</th>
+                <th>@L("shared.status")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="table-empty">@L("services.admin.categories.empty")</td></tr>
+            }
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td>
+                        <div class="cluster">
+                            @if (!string.IsNullOrEmpty(c.Image))
+                            {
+                                <img class="svc-thumb" src="@c.Image" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="svc-icon" aria-hidden="true"><i class="bi bi-@(string.IsNullOrWhiteSpace(c.Icon) ? "tools" : c.Icon)"></i></span>
+                            }
+                            <div>
+                                <strong>@c.NameEn</strong>
+                                @if (!string.IsNullOrWhiteSpace(c.NameBn)) { <div class="text-muted">@c.NameBn</div> }
+                            </div>
+                        </div>
+                    </td>
+                    <td><code>@c.Slug</code></td>
+                    <td>@c.Items.Count</td>
+                    <td>@c.SortOrder</td>
+                    <td><span class="badge @(c.IsActive ? "badge-success" : "badge-neutral")">@(c.IsActive ? L("shared.active") : L("shared.inactive"))</span></td>
+                    <td class="actions">
+                        <a class="btn btn-sm btn-outline" asp-controller="ServiceItems" asp-action="Index" asp-route-categoryId="@c.Id">@L("services.admin.col.items")</a>
+                        <a class="btn btn-sm btn-outline" asp-action="Edit" asp-route-id="@c.Id">@L("shared.edit")</a>
+                        <form class="svc-inline-form" method="post" asp-action="Delete" asp-route-id="@c.Id" data-confirm="@L("services.admin.categories.confirmDelete")">
+                            <button type="submit" class="btn btn-sm btn-danger">@L("shared.delete")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script src="~/js/modules/services.js" asp-append-version="true"></script>
+}

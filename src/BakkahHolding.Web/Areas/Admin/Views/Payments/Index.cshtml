@@ -1,0 +1,143 @@
+@model BakkahHolding.Web.ViewModels.Payments.PaymentsIndexViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.ViewModels.Payments
+@{
+    ViewData["Title"] = L("payments.admin.title");
+    var query = new Dictionary<string, string?>
+    {
+        ["status"] = Model.Status?.ToString(),
+        ["purpose"] = Model.Purpose?.ToString(),
+        ["method"] = Model.Method?.ToString(),
+        ["q"] = Model.Query,
+        ["from"] = Model.From?.ToString("yyyy-MM-dd"),
+        ["to"] = Model.To?.ToString("yyyy-MM-dd")
+    };
+    var exportQs = string.Join("&", query.Where(kv => !string.IsNullOrEmpty(kv.Value))
+        .Select(kv => kv.Key + "=" + Uri.EscapeDataString(kv.Value!)));
+}
+
+<link rel="stylesheet" href="~/css/modules/payments.css" asp-append-version="true" />
+
+@await Html.PartialAsync("_PaymentsFlash")
+
+<div class="page-header">
+    <div>
+        <h1>@L("payments.admin.title")</h1>
+        <p class="text-muted">@L("payments.admin.subtitle")</p>
+    </div>
+    <div class="cluster">
+        <a class="btn btn-outline btn-sm" href="/Admin/Payments/Export?@exportQs">
+            <i class="bi bi-download"></i> @L("payments.admin.export")
+        </a>
+        <a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="PaymentLedger" asp-action="Index"><i class="bi bi-journal-text"></i> @L("payments.admin.ledger")</a>
+        <a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="BankTransfers" asp-action="Index"><i class="bi bi-bank"></i> @L("payments.admin.bankTransfers")</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">@L("payments.summary.paid")</div>
+        <div class="stat-value">@Money(Model.Summary.TotalPaid)</div>
+        <div class="pay-note">@L("payments.summary.count", Model.Summary.PaidCount)</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">@L("payments.summary.pending")</div>
+        <div class="stat-value">@Money(Model.Summary.TotalPending)</div>
+        <div class="pay-note">@L("payments.summary.count", Model.Summary.PendingCount)</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">@L("payments.summary.review")</div>
+        <div class="stat-value">@Model.Summary.ReviewCount</div>
+        <div class="pay-note">@L("payments.summary.reviewHint")</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">@L("payments.summary.refunded")</div>
+        <div class="stat-value">@Money(Model.Summary.TotalRefunded)</div>
+        <div class="pay-note">@L("payments.summary.failed", Model.Summary.FailedCount)</div>
+    </div>
+</div>
+
+<form method="get" class="pay-filter">
+    <div class="form-group">
+        <label class="label" for="q">@L("shared.search")</label>
+        <input class="input" id="q" name="q" value="@Model.Query" placeholder="@L("payments.admin.searchPlaceholder")" />
+    </div>
+    <div class="form-group">
+        <label class="label" for="status">@L("shared.status")</label>
+        <select class="select" id="status" name="status">
+            <option value="">@L("shared.all")</option>
+            @foreach (var s in Enum.GetValues<PaymentStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@L("payments.status." + s.ToString().ToLowerInvariant())</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="label" for="purpose">@L("payments.field.purpose")</label>
+        <select class="select" id="purpose" name="purpose">
+            <option value="">@L("shared.all")</option>
+            @foreach (var p in Enum.GetValues<PaymentPurposeType>())
+            {
+                <option value="@p" selected="@(Model.Purpose == p)">@L("payments.purpose." + p.ToString().ToLowerInvariant())</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="label" for="method">@L("payments.field.method")</label>
+        <select class="select" id="method" name="method">
+            <option value="">@L("shared.all")</option>
+            @foreach (var m in Enum.GetValues<PaymentMethod>())
+            {
+                <option value="@m" selected="@(Model.Method == m)">@L("payments.method." + m.ToString().ToLowerInvariant())</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="label" for="from">@L("payments.filter.from")</label>
+        <input class="input" type="date" id="from" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="form-group">
+        <label class="label" for="to">@L("payments.filter.to")</label>
+        <input class="input" type="date" id="to" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" />
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">@L("shared.filter")</button>
+    <a class="btn btn-ghost btn-sm" asp-action="Index">@L("shared.reset")</a>
+</form>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("payments.field.transaction")</th>
+                <th>@L("payments.field.customer")</th>
+                <th>@L("payments.field.purpose")</th>
+                <th>@L("payments.field.method")</th>
+                <th>@L("shared.amount")</th>
+                <th>@L("shared.status")</th>
+                <th>@L("shared.createdAt")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Result.Items.Count == 0)
+            {
+                <tr><td colspan="8" class="table-empty">@L("payments.admin.empty")</td></tr>
+            }
+            @foreach (var p in Model.Result.Items)
+            {
+                <tr>
+                    <td class="pay-mono">@p.TranId</td>
+                    <td class="pay-wrap">@(p.CustomerName ?? "-")</td>
+                    <td>@L("payments.purpose." + p.Purpose.ToString().ToLowerInvariant()) #@p.PurposeRefId</td>
+                    <td>@L("payments.method." + p.Method.ToString().ToLowerInvariant())</td>
+                    <td class="pay-amount">@Money(p.Amount, p.Currency)</td>
+                    <td>@await Html.PartialAsync("_PaymentStatusBadge", p.Status)</td>
+                    <td class="nowrap">@LocalDateTime(p.CreatedAt)</td>
+                    <td class="actions"><a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@p.Id">@L("shared.details")</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@await Html.PartialAsync("_PaymentsPager", new PagerModel("/Admin/Payments", Model.Result.Page, Model.Result.TotalPages, query))

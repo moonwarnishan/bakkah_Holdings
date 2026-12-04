@@ -1,0 +1,70 @@
+@model BakkahHolding.Web.ViewModels.Payments.BankTransfersIndexViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.ViewModels.Payments
+@{
+    ViewData["Title"] = L("payments.bank.admin.title");
+    var query = new Dictionary<string, string?> { ["status"] = Model.Status?.ToString() };
+}
+
+<link rel="stylesheet" href="~/css/modules/payments.css" asp-append-version="true" />
+
+@await Html.PartialAsync("_PaymentsFlash")
+
+<div class="page-header">
+    <div>
+        <h1>@L("payments.bank.admin.title")</h1>
+        <p class="text-muted">@L("payments.bank.admin.subtitle")</p>
+    </div>
+</div>
+
+<form method="get" class="pay-filter">
+    <div class="form-group">
+        <label class="label" for="status">@L("shared.status")</label>
+        <select class="select" id="status" name="status">
+            <option value="">@L("shared.all")</option>
+            @foreach (var s in Enum.GetValues<BankTransferStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@L("payments.bank.status." + s.ToString().ToLowerInvariant())</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">@L("shared.filter")</button>
+    <a class="btn btn-ghost btn-sm" asp-action="Index">@L("shared.reset")</a>
+</form>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("payments.bank.reference")</th>
+                <th>@L("payments.bank.sender")</th>
+                <th>@L("payments.field.purpose")</th>
+                <th>@L("shared.amount")</th>
+                <th>@L("shared.status")</th>
+                <th>@L("shared.createdAt")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Result.Items.Count == 0)
+            {
+                <tr><td colspan="7" class="table-empty">@L("payments.bank.admin.empty")</td></tr>
+            }
+            @foreach (var r in Model.Result.Items)
+            {
+                var tone = r.Status switch { BankTransferStatus.Confirmed => "success", BankTransferStatus.Rejected => "danger", _ => "warning" };
+                <tr>
+                    <td class="pay-mono">@r.ReferenceNo</td>
+                    <td class="pay-wrap">@(r.SenderName ?? "-")</td>
+                    <td>@L("payments.purpose." + r.PurposeType.ToString().ToLowerInvariant()) #@r.PurposeRefId</td>
+                    <td class="pay-amount">@Money(r.Amount, r.Currency)</td>
+                    <td><span class="badge badge-@tone">@L("payments.bank.status." + r.Status.ToString().ToLowerInvariant())</span></td>
+                    <td class="nowrap">@LocalDateTime(r.CreatedAt)</td>
+                    <td class="actions"><a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@r.Id">@L("shared.details")</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@await Html.PartialAsync("_PaymentsPager", new PagerModel("/Admin/BankTransfers", Model.Result.Page, Model.Result.TotalPages, query))

@@ -1,0 +1,49 @@
+@model BakkahHolding.Domain.Entities.Property
+@inject IWebHostEnvironment WebHostEnvironment
+@using BakkahHolding.Web.Helpers
+@{
+    var detailsUrl = BakkahHolding.Application.Common.PropertyUrl.For(Model);
+    var cardImage = BakkahHolding.Web.Services.CardImage.Url(Model.FeaturedImage, WebHostEnvironment);
+    var title = Pick(Model.Title, Model.TitleBn);
+    var amount = PropertyDisplay.Amount(Model);
+    var periodKey = PropertyDisplay.PeriodKey(Model);
+    var statusKey = PropertyDisplay.StatusKey(Model);
+    var isRent = PropertyDisplay.IsRent(Model);
+    var location = string.Join(", ", new[] { Model.Address, Model.City }.Where(s => !string.IsNullOrWhiteSpace(s)));
+}
+<article class="card card-lift property-card" data-property-id="@Model.Id">
+    <a class="pc-image" href="@detailsUrl" tabindex="-1" aria-hidden="true">
+        <img src="@cardImage" alt="" width="640" height="480" loading="lazy" decoding="async" />
+    </a>
+    <div class="pc-badges">
+        @if (Model.IsFeatured) { <span class="badge badge-primary">@L("public.property.featured")</span> }
+        @if (statusKey != null) { <span class="badge @(Model.Status == PropertyStatus.Sold ? "badge-danger" : "badge-warning")">@L(statusKey)</span> }
+        else { <span class="badge">@(isRent ? L("public.property.forRent") : L("public.property.forSale"))</span> }
+    </div>
+    <div class="pc-actions">
+        <button type="button" class="pc-action" data-fav data-property-id="@Model.Id" aria-pressed="false" title="@L("public.js.favAdd")" aria-label="@L("public.js.favAdd")"><i class="bi bi-heart" aria-hidden="true"></i></button>
+        <button type="button" class="pc-action" data-compare data-property-id="@Model.Id" data-title="@title" data-image="@cardImage" aria-pressed="false" title="@L("public.compare.add")" aria-label="@L("public.compare.add")"><i class="bi bi-arrows-angle-expand" aria-hidden="true"></i></button>
+        <button type="button" class="pc-action" data-share data-url="@detailsUrl" data-title="@title" title="@L("public.property.share")" aria-label="@L("public.property.share")"><i class="bi bi-share" aria-hidden="true"></i></button>
+    </div>
+    <div class="pc-price">
+        @if (amount > 0)
+        {
+            @Money(amount, Model.CurrencyCode)
+            @if (periodKey != null) { <small>/ @L(periodKey)</small> }
+        }
+        else
+        {
+            @L("public.property.priceOnRequest")
+        }
+    </div>
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(Model.PropertyType?.Name)) { <span class="eyebrow">@Model.PropertyType!.DisplayName(Lang)</span> }
+        <h3 class="pc-title"><a href="@detailsUrl">@title</a></h3>
+        @if (!string.IsNullOrWhiteSpace(location)) { <p class="pc-location"><i class="bi bi-geo-alt" aria-hidden="true"></i> @location</p> }
+        <div class="pc-meta">
+            @if (Model.Bedrooms is > 0) { <span><i class="bi bi-door-open" aria-hidden="true"></i> @Model.Bedrooms @L("public.property.beds")</span> }
+            @if (Model.Bathrooms is > 0) { <span><i class="bi bi-droplet" aria-hidden="true"></i> @Model.Bathrooms @L("public.property.baths")</span> }
+            @if (Model.Area is > 0) { <span><i class="bi bi-aspect-ratio" aria-hidden="true"></i> @Model.Area.Value.ToString("#,0.##") @Model.AreaUnit</span> }
+        </div>
+    </div>
+</article>

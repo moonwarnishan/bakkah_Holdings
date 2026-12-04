@@ -1,0 +1,85 @@
+@model BakkahHolding.Web.ViewModels.LeadTasks.LeadTasksPanelViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.ViewModels.LeadTasks
+@{
+    var canEdit = Can(Permissions.Leads.Edit);
+    var f = Model.NewTask;
+    var reminderOptions = new[] { 0, 15, 60, 240, 1440 };
+}
+
+<link rel="stylesheet" href="~/css/modules/leads-tasks.css" asp-append-version="true" />
+
+<section class="lt-panel stack" aria-labelledby="lt-panel-title-@Model.LeadId">
+    <h2 class="lt-section-title" id="lt-panel-title-@Model.LeadId">@L("leads.tasks.title")</h2>
+
+    @await Html.PartialAsync("~/Views/Shared/LeadTasks/_TaskTable.cshtml", new LeadTaskTableModel(Model.Items, Model.ReturnUrl, false, canEdit, "leads.tasks.emptyLead"))
+
+    @if (canEdit)
+    {
+        <form asp-area="Admin" asp-controller="LeadTasks" asp-action="Create" method="post" class="card" autocomplete="off">
+            <div class="card-header">@L("leads.tasks.add")</div>
+            <div class="card-body stack">
+                <input type="hidden" name="LeadId" value="@Model.LeadId" />
+                <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                <div class="form-group">
+                    <label class="label" for="lt-title-@Model.LeadId">@L("leads.tasks.field.title")</label>
+                    <input class="input" id="lt-title-@Model.LeadId" name="Title" maxlength="300" required />
+                </div>
+                <div class="form-group">
+                    <label class="label" for="lt-desc-@Model.LeadId">@L("leads.tasks.field.description")</label>
+                    <textarea class="textarea" id="lt-desc-@Model.LeadId" name="Description" rows="2" maxlength="2000"></textarea>
+                </div>
+                <div class="lt-grid">
+                    <div class="form-group">
+                        <label class="label" for="lt-type-@Model.LeadId">@L("leads.tasks.field.type")</label>
+                        <select class="select" id="lt-type-@Model.LeadId" name="Type">
+                            @foreach (var v in Enum.GetValues<LeadTaskType>())
+                            {
+                                <option value="@v" selected="@(f.Type == v)">@L("leads.taskType." + System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(v.ToString()))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="lt-prio-@Model.LeadId">@L("leads.tasks.field.priority")</label>
+                        <select class="select" id="lt-prio-@Model.LeadId" name="Priority">
+                            @foreach (var v in Enum.GetValues<LeadTaskPriority>())
+                            {
+                                <option value="@v" selected="@(f.Priority == v)">@L("leads.taskPriority." + System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(v.ToString()))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="lt-due-@Model.LeadId">@L("leads.tasks.field.due")</label>
+                        <input class="input" type="datetime-local" id="lt-due-@Model.LeadId" name="DueLocal" value="@f.DueLocal" required />
+                        <span class="form-hint">@L("leads.tasks.field.dueHint")</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="lt-rem-@Model.LeadId">@L("leads.tasks.field.reminder")</label>
+                        <select class="select" id="lt-rem-@Model.LeadId" name="ReminderMinutesBefore">
+                            <option value="">@L("leads.tasks.reminder.none")</option>
+                            @foreach (var m in reminderOptions)
+                            {
+                                <option value="@m" selected="@(f.ReminderMinutesBefore == m)">@L("leads.tasks.reminder." + m)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                @if (Model.Users.Count > 0)
+                {
+                    <div class="form-group">
+                        <label class="label" for="lt-who-@Model.LeadId">@L("leads.tasks.col.assignee")</label>
+                        <select class="select" id="lt-who-@Model.LeadId" name="AssignedToUserId">
+                            @foreach (var u in Model.Users)
+                            {
+                                <option value="@u.UserId" selected="@(f.AssignedToUserId == u.UserId)">@u.DisplayName</option>
+                            }
+                        </select>
+                    </div>
+                }
+            </div>
+            <div class="card-footer">
+                <button type="submit" class="btn btn-primary btn-sm">@L("leads.tasks.addButton")</button>
+            </div>
+        </form>
+    }
+</section>

@@ -1,0 +1,42 @@
+@* Mortgage / loan calculator dialog. Opened with data-modal-open="mortgageModal" (bakkah.js); maths in public.js.
+   No currency or rate is hardcoded: the symbol comes from the site settings and the visitor types the numbers. *@
+<div class="modal" id="mortgageModal" role="dialog" aria-modal="true" aria-labelledby="mortgageTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h2 class="modal-title" id="mortgageTitle">@L("public.mortgage.title")</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="@L("shared.close")">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="mortgageForm" novalidate>
+                <div class="form-group">
+                    <label class="label" for="mgPrice">@L("public.mortgage.price") (@Site.Currency.Symbol)</label>
+                    <input class="input" id="mgPrice" name="price" type="number" min="0" step="any" inputmode="decimal" placeholder="0" />
+                </div>
+                <div class="mortgage-grid">
+                    <div class="form-group">
+                        <label class="label" for="mgDown">@L("public.mortgage.down") (@Site.Currency.Symbol)</label>
+                        <input class="input" id="mgDown" name="down" type="number" min="0" step="any" inputmode="decimal" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="mgRate">@L("public.mortgage.rate")</label>
+                        <input class="input" id="mgRate" name="rate" type="number" min="0" step="any" inputmode="decimal" placeholder="0" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="mgYears">@L("public.mortgage.years")</label>
+                    <input class="input" id="mgYears" name="years" type="number" min="1" max="50" step="1" inputmode="numeric" placeholder="0" />
+                </div>
+            </form>
+            <div class="mortgage-result" id="mortgageResult" aria-live="polite">
+                <span>@L("public.mortgage.monthly")</span>
+                <strong data-m-monthly>-</strong>
+                <div class="flex between mt-2">
+                    <span>@L("public.mortgage.totalPayment"): <b data-m-total>-</b></span>
+                    <span>@L("public.mortgage.totalInterest"): <b data-m-interest>-</b></span>
+                </div>
+            </div>
+            <p class="form-hint mt-2">@L("public.mortgage.disclaimer")</p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,90 @@
+@model List<BlogCategory>
+@{
+    ViewData["Title"] = L("legacy.blog-categories");
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-settings")
+    </a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.blog-categories")</h4>
+        <p class="text-muted mb-0">@L("legacy.manage-blog-post-categories")</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-plus-lg me-2"></i>@L("legacy.add-blog-category")</h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddBlogCategory" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.category-name") <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="@L("legacy.e-g-real-estate-tips")" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-plus-lg me-2"></i>@L("legacy.add-category")
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-list me-2"></i>@L("legacy.blog-categories-0", (object?)(Model.Count))</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>@L("legacy.name")</th>
+                                <th>@L("legacy.slug")</th>
+                                <th>@L("legacy.posts")</th>
+                                <th class="text-end">@L("legacy.actions")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Any())
+                            {
+                                @foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <td><strong>@item.Name</strong></td>
+                                        <td><code>@item.Slug</code></td>
+                                        <td><span class="badge bg-primary">@(item.Blogs?.Count ?? 0)</span></td>
+                                        <td class="text-end">
+                                            <form asp-action="DeleteBlogCategory" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-blog-category")">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center py-4">
+                                        <i class="bi bi-journal text-muted" style="font-size: 2rem;"></i>
+                                        <p class="text-muted mt-2 mb-0">@L("legacy.no-blog-categories-found")</p>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

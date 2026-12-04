@@ -1,0 +1,17 @@
+@model string
+@* Newsletter band for blog pages. Model = subscription source tag. Behaviour: data-newsletter in public.js. *@
+<aside class="section-dark card-body newsletter-band"  aria-labelledby="nlTitle-@Model">
+    <div class="cta-band">
+        <div>
+            <span class="eyebrow">@Pick(Site.Branding.SiteName)</span>
+            <h2 id="nlTitle-@Model" class="h3">@L("public.newsletter.title")</h2>
+            <p>@L("public.newsletter.text")</p>
+        </div>
+        <form class="newsletter-form" data-newsletter data-source="@Model" novalidate>
+            <label class="sr-only" for="nlEmail-@Model">@L("shared.email")</label>
+            <input type="email" id="nlEmail-@Model" class="input" placeholder="@L("public.footer.emailPlaceholder")" required autocomplete="email" />
+            <button type="submit" class="btn btn-primary">@L("public.footer.subscribe")</button>
+            <p class="newsletter-status" data-newsletter-status role="status" aria-live="polite"></p>
+        </form>
+    </div>
+</aside>

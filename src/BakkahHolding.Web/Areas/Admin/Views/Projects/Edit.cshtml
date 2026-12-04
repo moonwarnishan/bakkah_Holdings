@@ -1,0 +1,97 @@
+@model Project
+@{
+    ViewData["Title"] = L("legacy.edit-project");
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-projects")
+    </a>
+</div>
+
+<form asp-action="Edit" method="post" enctype="multipart/form-data">
+    <input type="hidden" asp-for="Id" />
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.project-information")</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.title") <span class="text-danger">*</span></label>
+                        <input asp-for="Title" class="form-control" required placeholder="@L("legacy.e-g-bakkah-holding-towers")" />
+                        <label class="form-label mt-2">@L("admin.field.titleBn")</label>
+                        <input asp-for="TitleBn" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.location")</label>
+                        <input asp-for="Location" class="form-control" placeholder="@L("admin.ph.location")" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.description")</label>
+                        <textarea asp-for="Description" class="form-control" rows="6" placeholder="@L("legacy.describe-the-project-details")"></textarea>
+                        <label class="form-label mt-2">@L("admin.field.descriptionBn")</label>
+                        <textarea asp-for="DescriptionBn" class="form-control" rows="4"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.project-details")</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.status")</label>
+                            <select asp-for="Status" class="form-select">
+                                <option value="">@L("legacy.select-status")</option>
+                                <option value="Planning">@L("legacy.planning")</option>
+                                <option value="Under Construction">@L("legacy.under-construction")</option>
+                                <option value="Completed">@L("legacy.completed")</option>
+                                <option value="Upcoming">@L("legacy.upcoming")</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.completion-date")</label>
+                            <input asp-for="CompletionDate" class="form-control" type="date" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.total-units")</label>
+                            <input asp-for="TotalUnits" class="form-control" type="number" min="0" placeholder="e.g., 50" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.featured-image")</h6></div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.FeaturedImage))
+                    {
+                        <img src="@Model.FeaturedImage" alt="@Model.Title" class="img-fluid rounded mb-3" />
+                    }
+                    <input type="file" name="featuredImage" class="form-control" accept="image/*" />
+                    <small class="text-muted">@L("legacy.leave-empty-to-keep-current")</small>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.status")</h6></div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input asp-for="IsFeatured" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.featured-project")</label>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-check-lg me-2"></i>@L("legacy.update-project")
+            </button>
+        </div>
+    </div>
+</form>

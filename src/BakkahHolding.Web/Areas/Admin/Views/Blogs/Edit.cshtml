@@ -1,0 +1,202 @@
+@model Blog
+@{
+    ViewData["Title"] = L("legacy.edit-blog-post");
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-blog-posts")
+    </a>
+</div>
+
+<form asp-action="Edit" method="post" enctype="multipart/form-data">
+    <input type="hidden" asp-for="Id" />
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.post-information")</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.title") <span class="text-danger">*</span></label>
+                        <input asp-for="Title" class="form-control" required />
+                        <label class="form-label mt-2">@L("admin.field.titleBn")</label>
+                        <input asp-for="TitleBn" class="form-control" />
+                        <small class="text-muted @(Model.IsRawHtml ? "" : "d-none")" id="titleRawHtmlHint">@L("legacy.used-to-generate-the-post-s-url-slug-the-raw-html")</small>
+                    </div>
+                    <div class="mb-3" id="excerptFieldWrap">
+                        <label class="form-label">@L("legacy.excerpt")</label>
+                        <textarea asp-for="Excerpt" class="form-control" rows="2" placeholder="@L("legacy.brief-summary-of-the-post")"></textarea>
+                        <label class="form-label mt-2">@L("admin.field.excerptBn")</label>
+                        <textarea asp-for="ExcerptBn" class="form-control" rows="4"></textarea>
+                    </div>
+                    <div class="alert alert-secondary @(Model.IsRawHtml ? "" : "d-none") py-2 px-3 small" id="rawHtmlNotice">
+                        @L("legacy.excerpt-is-skipped-for-raw-html-posts-featured-ima")
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label mb-0">@L("legacy.content")</label>
+                            <div>
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="addHtmlBtn">
+                                    <i class="bi bi-filetype-html me-1"></i>@L("legacy.add-html")
+                                </button>
+                                <button type="button" class="btn btn-link btn-sm" id="importHtmlFileBtn">@L("legacy.or-import-html-file")</button>
+                                <input type="file" id="rawHtmlFileInput" accept=".html,.htm,text/html" class="d-none" />
+                            </div>
+                        </div>
+                        <textarea asp-for="Content" id="blogContentTextarea" class="form-control @(Model.IsRawHtml ? "font-monospace" : "")" rows="@(Model.IsRawHtml ? 20 : 10)" placeholder="@L("legacy.write-your-blog-post-content-here")"></textarea>
+                        <label class="form-label mt-2">@L("admin.field.contentBn")</label>
+                        <textarea asp-for="ContentBn" class="form-control" rows="4"></textarea>
+                        @if (Can(Permissions.Blogs.RawHtml))
+                        {
+                        <div class="form-check mt-2">
+                            <input asp-for="IsRawHtml" class="form-check-input" type="checkbox" id="isRawHtmlCheck" />
+                            <label class="form-check-label" for="isRawHtmlCheck">
+                                @L("legacy.raw-html-post-content-is-a-complete-designed-page")
+                            </label>
+                        </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.author-details")</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.author-name")</label>
+                        <input asp-for="Author" class="form-control" placeholder="@L("legacy.e-g-john-doe")" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.featured-image")</h6></div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.FeaturedImage))
+                    {
+                        <img src="@Model.FeaturedImage" alt="@Model.Title" class="img-fluid rounded mb-3" />
+                    }
+                    <input type="file" name="featuredImage" class="form-control" accept="image/*" />
+                    <small class="text-muted">@L("legacy.leave-empty-to-keep-current")</small>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.category")</h6></div>
+                <div class="card-body">
+                    <select asp-for="BlogCategoryId" class="form-select" asp-items="@ViewBag.Categories">
+                        <option value="">@L("legacy.select-category")</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.status")</h6></div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="IsPublished" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.published")</label>
+                    </div>
+                    @if (Model.PublishedAt.HasValue)
+                    {
+                        <small class="text-muted">@L("legacy.published-on-0", (object?)(Date(Model.PublishedAt, "MMM dd, yyyy")))</small>
+                    }
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.statistics")</h6></div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">@L("legacy.views")</span>
+                        <strong>@Model.ViewCount</strong>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-check-lg me-2"></i>@L("legacy.update-post")
+            </button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script asp-add-nonce="true">
+        (function () {
+            var addHtmlBtn = document.getElementById('addHtmlBtn');
+            var importHtmlFileBtn = document.getElementById('importHtmlFileBtn');
+            var fileInput = document.getElementById('rawHtmlFileInput');
+            var contentTextarea = document.getElementById('blogContentTextarea');
+            var rawHtmlCheck = document.getElementById('isRawHtmlCheck') || { checked: false, addEventListener: function () {} }; // absent without blogs.rawhtml
+            var titleInput = document.querySelector('input[name="Title"]');
+            var titleRawHtmlHint = document.getElementById('titleRawHtmlHint');
+            var excerptWrap = document.getElementById('excerptFieldWrap');
+            var rawHtmlNotice = document.getElementById('rawHtmlNotice');
+
+            function extractTitle(html) {
+                if (!titleInput || titleInput.value.trim()) return;
+                var match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+                if (match && match[1]) {
+                    var tmp = document.createElement('textarea');
+                    tmp.innerHTML = match[1].trim();
+                    titleInput.value = tmp.value;
+                }
+            }
+
+            // Title stays required (used only to build the URL slug for raw HTML
+            // posts). Excerpt is skipped since the pasted page has its own copy.
+            function updateRawHtmlUi() {
+                var isRaw = rawHtmlCheck.checked;
+                if (titleRawHtmlHint) titleRawHtmlHint.classList.toggle('d-none', !isRaw);
+                if (excerptWrap) excerptWrap.classList.toggle('d-none', isRaw);
+                if (rawHtmlNotice) rawHtmlNotice.classList.toggle('d-none', !isRaw);
+            }
+
+            rawHtmlCheck?.addEventListener('change', updateRawHtmlUi);
+            updateRawHtmlUi();
+
+            // "Add Html" switches the Content box into raw-HTML paste mode.
+            addHtmlBtn?.addEventListener('click', function () {
+                rawHtmlCheck.checked = true;
+                contentTextarea.rows = 20;
+                contentTextarea.classList.add('font-monospace');
+                contentTextarea.placeholder = 'Paste your raw HTML here...';
+                contentTextarea.focus();
+                updateRawHtmlUi();
+            });
+
+            importHtmlFileBtn?.addEventListener('click', function () {
+                fileInput.click();
+            });
+
+            fileInput?.addEventListener('change', function () {
+                var file = fileInput.files && fileInput.files[0];
+                if (!file) return;
+
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    var html = e.target.result;
+                    contentTextarea.value = html;
+                    rawHtmlCheck.checked = true;
+                    extractTitle(html);
+                };
+                reader.readAsText(file);
+                fileInput.value = '';
+            });
+
+            // Auto-detect a full HTML document pasted directly into the textarea.
+            contentTextarea?.addEventListener('paste', function () {
+                setTimeout(function () {
+                    var html = contentTextarea.value.trim();
+                    if (/^<!doctype html|^<html/i.test(html)) {
+                        rawHtmlCheck.checked = true;
+                        extractTitle(html);
+                    }
+                }, 0);
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,104 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadStagesIndexViewModel
+@using BakkahHolding.Web.Helpers
+@{
+    ViewData["Title"] = L("leads.pipeline.stages.title");
+    var stages = Model.Stages.OrderBy(s => s.SortOrder).ThenBy(s => s.Id).ToList();
+    var ids = stages.Select(s => s.Id).ToList();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/leads-pipeline.css" asp-append-version="true" />
+}
+
+<div class="page-header">
+    <div>
+        <h1>@L("leads.pipeline.stages.title")</h1>
+        <p class="text-muted">@L("leads.pipeline.stages.subtitle")</p>
+    </div>
+    <div class="lead-actions">
+        <a class="btn btn-outline btn-sm" asp-controller="LeadSettings" asp-action="Index">@L("shared.back")</a>
+        <a class="btn btn-primary btn-sm" asp-action="Create"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("leads.pipeline.stages.new")</a>
+    </div>
+</div>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("leads.pipeline.order")</th>
+                <th>@L("leads.pipeline.stage")</th>
+                <th>@L("leads.pipeline.type")</th>
+                <th>@L("leads.pipeline.winProbability")</th>
+                <th>@L("shared.status")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (stages.Count == 0)
+            {
+                <tr><td colspan="6" class="table-empty">@L("leads.pipeline.stages.empty")</td></tr>
+            }
+            @for (var idx = 0; idx < stages.Count; idx++)
+            {
+                var s = stages[idx];
+                var sameType = stages.Where(x => x.Id != s.Id && x.Type == s.Type && x.IsActive).ToList();
+                <tr>
+                    <td class="nowrap">
+                        @if (idx > 0)
+                        {
+                            var up = new List<int>(ids);
+                            (up[idx - 1], up[idx]) = (up[idx], up[idx - 1]);
+                            <form asp-action="Reorder" method="post" class="lead-order-form">
+                                @foreach (var id in up) { <input type="hidden" name="ids" value="@id" /> }
+                                <button type="submit" class="btn btn-ghost btn-sm btn-icon" aria-label="@L("leads.pipeline.moveUp")"><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
+                            </form>
+                        }
+                        @if (idx < stages.Count - 1)
+                        {
+                            var down = new List<int>(ids);
+                            (down[idx + 1], down[idx]) = (down[idx], down[idx + 1]);
+                            <form asp-action="Reorder" method="post" class="lead-order-form">
+                                @foreach (var id in down) { <input type="hidden" name="ids" value="@id" /> }
+                                <button type="submit" class="btn btn-ghost btn-sm btn-icon" aria-label="@L("leads.pipeline.moveDown")"><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
+                            </form>
+                        }
+                    </td>
+                    <td>
+                        <span class="bk-badge bk-badge--@LeadPipelineUi.Token(s.ColorToken)">@Pick(s.NameEn, s.NameBn)</span>
+                        @if (!string.IsNullOrWhiteSpace(s.NameBn) && !string.IsNullOrWhiteSpace(s.NameEn))
+                        {
+                            <span class="lead-sub">@(IsBangla ? s.NameEn : s.NameBn)</span>
+                        }
+                        <span class="lead-sub lead-mono">@s.Code</span>
+                    </td>
+                    <td>@L(LeadPipelineUi.StageType(s.Type))</td>
+                    <td>@Num(s.WinProbability)%</td>
+                    <td>
+                        @if (s.IsDefault) { <span class="bk-badge bk-badge--primary">@L("leads.pipeline.stages.default")</span> }
+                        @if (s.IsSystem) { <span class="bk-badge bk-badge--neutral">@L("leads.pipeline.system")</span> }
+                        <span class="bk-badge bk-badge--@(s.IsActive ? "success" : "neutral")">@L(s.IsActive ? "shared.active" : "shared.inactive")</span>
+                    </td>
+                    <td class="actions">
+                        <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@s.Id">@L("shared.edit")</a>
+                        @if (!s.IsSystem)
+                        {
+                            <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="lead-delete-form" data-confirm="@L("leads.pipeline.stages.deleteConfirm")">
+                                @if (sameType.Count > 0)
+                                {
+                                    <select class="select" name="reassignToStageId" aria-label="@L("leads.pipeline.stages.reassign")" title="@L("leads.pipeline.stages.reassign")">
+                                        @foreach (var o in sameType)
+                                        {
+                                            <option value="@o.Id">@Pick(o.NameEn, o.NameBn)</option>
+                                        }
+                                    </select>
+                                }
+                                <button type="submit" class="btn btn-outline btn-sm" aria-label="@L("shared.delete")"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="lead-muted">@L("leads.pipeline.stages.note")</p>

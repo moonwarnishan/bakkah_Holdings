@@ -1,0 +1,20 @@
+@model string
+@{
+    ViewData["Title"] = L("public.auth.verifyResendTitle");
+    Layout = "_Layout";
+}
+
+<section class="section">
+    <div class="container">
+        <div class="auth-card auth-card-inline text-center">
+            <i class="bi bi-clock-history empty-icon" aria-hidden="true"></i>
+            <h1>@L("public.auth.verifyResendHeading")</h1>
+            <p class="auth-sub">@L("public.auth.verifyResendText", Model ?? string.Empty)</p>
+            <form asp-action="ResendVerification" asp-controller="Account" method="post">
+                <input type="hidden" name="email" value="@Model" />
+                <button type="submit" class="btn btn-primary btn-block btn-lg"><i class="bi bi-envelope" aria-hidden="true"></i> @L("public.auth.verifySend")</button>
+            </form>
+            <p class="auth-foot"><a href="/"><i class="bi bi-arrow-left" aria-hidden="true"></i> @L("public.auth.backHome")</a></p>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = L("leads.capture.thanksTitle");
+    var back = ViewBag.BackUrl as string ?? "/";
+}
+
+<section class="section">
+    <div class="container container-narrow">
+        <div class="card card-body text-center">
+            <p class="lead-icon"><i class="bi bi-check-circle" aria-hidden="true"></i></p>
+            <h1 class="h2">@L("leads.capture.thanksTitle")</h1>
+            <p class="text-muted">@L("leads.capture.thanks")</p>
+            <div class="cluster">
+                <a class="btn btn-primary" href="@back">@L("leads.capture.backToSite")</a>
+            </div>
+        </div>
+    </div>
+</section>

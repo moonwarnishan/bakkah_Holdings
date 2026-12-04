@@ -1,0 +1,45 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadImportResultPage
+@{
+    ViewData["Title"] = L("leads.capture.import.resultTitle");
+    var r = Model.Result;
+}
+<link rel="stylesheet" href="~/css/modules/leads-capture.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("leads.capture.import.title")</p>
+        <h1 class="h2">@L("leads.capture.import.resultTitle")</h1>
+    </div>
+    <a class="btn btn-primary" href="/Admin/Leads">@L("leads.capture.backToLeads")</a>
+</div>
+
+<div class="grid grid-3 lc-stats">
+    <div class="card"><div class="card-body"><div class="lc-stat">@r.Created</div><div class="text-muted">@L("leads.capture.import.created")</div></div></div>
+    <div class="card"><div class="card-body"><div class="lc-stat">@r.MergedAsDuplicate</div><div class="text-muted">@L("leads.capture.import.merged")</div></div></div>
+    <div class="card"><div class="card-body"><div class="lc-stat">@r.Rejected</div><div class="text-muted">@L("leads.capture.import.rejected")</div></div></div>
+</div>
+
+@if (r.Errors.Count > 0)
+{
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="h4">@L("leads.capture.import.errorsTitle")</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr><th>@L("leads.capture.import.row")</th><th>@L("leads.capture.import.error")</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in r.Errors)
+                        {
+                            <tr>
+                                <td>@e.RowNumber</td>
+                                <td>@Flash(e.ErrorKey)@(string.IsNullOrWhiteSpace(e.Detail) ? "" : " (" + e.Detail + ")")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

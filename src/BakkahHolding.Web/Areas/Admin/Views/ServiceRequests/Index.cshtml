@@ -1,0 +1,105 @@
+@using BakkahHolding.Web.ViewModels.Marketplace
+@using BakkahHolding.Domain.Enums
+@model ServiceRequestsIndexModel
+@{
+    ViewData["Title"] = L("services.admin.requests.title");
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+
+<div class="page-header">
+    <div>
+        <h1>@L("services.admin.requests.title")</h1>
+        <p class="text-muted">@L("services.admin.requests.subtitle")</p>
+    </div>
+</div>
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger" role="alert">@err</div> }
+
+<form method="get" class="svc-filter">
+    <div class="form-group">
+        <label class="label" for="status">@L("shared.status")</label>
+        <select class="select" id="status" name="status">
+            <option value="">@L("shared.all")</option>
+            @foreach (var s in Enum.GetValues<ServiceRequestStatus>())
+            {
+                <option value="@((int)s)" selected="@(Model.Status == s)">@L("services.status." + s)</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="label" for="categoryId">@L("services.admin.col.category")</label>
+        <select class="select" id="categoryId" name="categoryId">
+            <option value="">@L("shared.all")</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@Pick(c.NameEn, c.NameBn)</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="label" for="q">@L("shared.search")</label>
+        <input class="input" id="q" name="q" value="@Model.Query" placeholder="@L("services.admin.requests.searchPlaceholder")" />
+    </div>
+    <button type="submit" class="btn btn-outline">@L("shared.filter")</button>
+    <a class="btn btn-ghost" asp-action="Index">@L("shared.reset")</a>
+</form>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("services.col.reference")</th>
+                <th>@L("services.admin.col.service")</th>
+                <th>@L("services.col.customer")</th>
+                <th>@L("services.col.amount")</th>
+                <th>@L("shared.status")</th>
+                <th>@L("shared.createdAt")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Page.Items.Count == 0)
+            {
+                <tr><td colspan="7" class="table-empty">@L("services.admin.requests.empty")</td></tr>
+            }
+            @foreach (var r in Model.Page.Items)
+            {
+                <tr>
+                    <td><strong>@r.ReferenceNo</strong></td>
+                    <td>@(r.ServiceItem == null ? "" : Pick(r.ServiceItem.NameEn, r.ServiceItem.NameBn))</td>
+                    <td>
+                        @r.ContactName
+                        <div class="text-muted">@r.ContactPhone</div>
+                    </td>
+                    <td>
+                        @if (r.QuotedAmount.HasValue)
+                        {
+                            @Money(r.QuotedAmount.Value, r.Currency)
+                            <span class="badge @(r.IsPaid ? "badge-success" : "badge-neutral")">@(r.IsPaid ? L("services.paid") : L("services.unpaid"))</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                    </td>
+                    <td><partial name="~/Views/Services/_StatusBadge.cshtml" model="r.Status" /></td>
+                    <td>@LocalDateTime(r.CreatedAt)</td>
+                    <td class="actions"><a class="btn btn-sm btn-outline" asp-action="Details" asp-route-id="@r.Id">@L("shared.view")</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.Page.TotalPages > 1)
+{
+    <ul class="pagination mt-3">
+        @for (var p = 1; p <= Model.Page.TotalPages; p++)
+        {
+            <li class="page-item @(p == Model.Page.Page ? "active" : "")">
+                <a class="page-link" asp-action="Index" asp-route-page="@p" asp-route-status="@(Model.Status.HasValue ? (int?)Model.Status.Value : null)" asp-route-categoryId="@Model.CategoryId" asp-route-q="@Model.Query">@p</a>
+            </li>
+        }
+    </ul>
+}

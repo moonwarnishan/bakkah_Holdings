@@ -1,0 +1,240 @@
+@model BulkEmailViewModel
+@{
+    ViewData["Title"] = L("legacy.bulk-email");
+    var activeSubscribers = ViewBag.ActiveSubscribers as int? ?? 0;
+    var isSmtpConfigured = ViewBag.IsSmtpConfigured as bool? ?? false;
+}
+
+<div class="mb-4">
+    <nav aria-label="@L("legacy.breadcrumb")">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a asp-action="Index">@L("legacy.subscribers")</a></li>
+            <li class="breadcrumb-item active">@L("legacy.bulk-email")</li>
+        </ol>
+    </nav>
+    <h4 class="mb-1">@L("legacy.send-bulk-email")</h4>
+    <p class="text-muted mb-0">@L("legacy.send-newsletters-to-all-active-subscribers")</p>
+</div>
+
+@if (!isSmtpConfigured)
+{
+    <div class="alert alert-warning d-flex align-items-center">
+        <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+        <div>
+            <strong>@L("legacy.smtp-not-configured")</strong>
+            <p class="mb-0">@L("legacy.email-service-is-not-configured-please") <a asp-controller="Settings" asp-action="Smtp">@L("legacy.configure-smtp-settings")</a> @L("legacy.first")</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-envelope me-2"></i>@L("legacy.compose-email")</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="SendBulkEmail" method="post" id="bulkEmailForm">
+                        <div class="mb-3">
+                            <label class="form-label">@L("legacy.subject") <span class="text-danger">*</span></label>
+                            <input type="text" asp-for="Subject" class="form-control" placeholder="@L("legacy.enter-email-subject")" required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">@L("legacy.content") <span class="text-danger">*</span></label>
+                            <textarea asp-for="Content" class="form-control" rows="12" placeholder="@L("legacy.write-your-newsletter-content-here")" required></textarea>
+                            <small class="text-muted">@L("legacy.you-can-use-plain-text-line-breaks-will-be-preserv")</small>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary" id="sendBtn">
+                                <i class="bi bi-send me-2"></i>@L("legacy.send-to-0-subscribers", (object?)(activeSubscribers))
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" id="testEmailBtn">
+                                <i class="bi bi-envelope-check me-2"></i>@L("legacy.send-test-email")
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary ms-auto">@L("legacy.cancel")</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>@L("legacy.sending-info")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">@L("legacy.recipients")</span>
+                        <strong>@L("legacy.0-active-subscribers", (object?)(activeSubscribers))</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">@L("legacy.email-format")</span>
+                        <strong>HTML</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">@L("legacy.smtp-status")</span>
+                        <span class="badge bg-success">@L("legacy.configured")</span>
+                    </div>
+                    <hr>
+                    <p class="text-muted small mb-0">
+                        <i class="bi bi-lightbulb me-1"></i>
+                        @L("legacy.tip-always-send-a-test-email-first-to-preview-how")
+                    </p>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-eye me-2"></i>@L("legacy.email-preview")</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="email-preview-container">
+                        <div class="email-preview-header">
+                            <strong>@Site.Branding.SiteName.Get(Lang)</strong>
+                            <small class="d-block">@Site.Branding.Tagline.Get(Lang)</small>
+                        </div>
+                        <div class="email-preview-body">
+                            <h5 id="previewSubject">@L("legacy.your-subject-here")</h5>
+                            <div id="previewContent" class="text-muted">@L("legacy.your-content-will-appear-here")</div>
+                        </div>
+                        <div class="email-preview-footer">
+                            <small class="text-muted">@(string.IsNullOrWhiteSpace(Site.EmailBranding.Footer.Get(Lang)) ? Site.Branding.SiteName.Get(Lang) : Site.EmailBranding.Footer.Get(Lang))</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>@L("legacy.tips")</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="small text-muted mb-0 ps-3">
+                        <li class="mb-2">@L("legacy.use-a-clear-engaging-subject-line")</li>
+                        <li class="mb-2">@L("legacy.keep-content-concise-and-valuable")</li>
+                        <li class="mb-2">@L("legacy.include-a-call-to-action")</li>
+                        <li class="mb-2">@L("legacy.test-before-sending-to-all")</li>
+                        <li>@L("legacy.send-during-business-hours-for-better-open-rates")</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Test Email Modal -->
+<div class="modal fade" id="testEmailModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-envelope-check me-2"></i>@L("legacy.send-test-email")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info d-none" id="testEmailResult"></div>
+                <div class="mb-3">
+                    <label class="form-label">@L("legacy.test-email-address")</label>
+                    <input type="email" class="form-control" id="testEmailAddress" placeholder="your-email@example.com" required>
+                    <small class="text-muted">@L("legacy.enter-your-email-to-receive-a-test-copy")</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                <button type="button" class="btn btn-primary" id="sendTestBtn">
+                    <span class="btn-text">@L("legacy.send-test")</span>
+                    <span class="btn-loader d-none">
+                        <span class="spinner-border spinner-border-sm me-1"></span>@L("legacy.sending")
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="~/css/modules/bulk-email.css" asp-append-version="true" />
+
+@section Scripts {
+<script asp-add-nonce="true">
+    // Live preview
+    var subjectInput = document.getElementById('Subject');
+    var contentInput = document.getElementById('Content');
+    var previewSubject = document.getElementById('previewSubject');
+    var previewContent = document.getElementById('previewContent');
+
+    subjectInput?.addEventListener('input', function() {
+        previewSubject.textContent = this.value || 'Your Subject Here';
+    });
+
+    contentInput?.addEventListener('input', function() {
+        previewContent.innerHTML = (this.value || 'Your content will appear here...').replace(/\n/g, '<br>');
+    });
+
+    // Test email modal
+    document.getElementById('testEmailBtn')?.addEventListener('click', function() {
+        var modal = new bootstrap.Modal(document.getElementById('testEmailModal'));
+        modal.show();
+    });
+
+    // Send test email
+    document.getElementById('sendTestBtn')?.addEventListener('click', async function() {
+        var testEmail = document.getElementById('testEmailAddress').value;
+        var subject = document.getElementById('Subject').value;
+        var content = document.getElementById('Content').value;
+        var resultDiv = document.getElementById('testEmailResult');
+        var btn = this;
+        var btnText = btn.querySelector('.btn-text');
+        var btnLoader = btn.querySelector('.btn-loader');
+
+        if (!testEmail || !subject || !content) {
+            resultDiv.className = 'alert alert-danger';
+            resultDiv.textContent = 'Please fill in subject, content, and test email address.';
+            resultDiv.classList.remove('d-none');
+            return;
+        }
+
+        btnText.classList.add('d-none');
+        btnLoader.classList.remove('d-none');
+        btn.disabled = true;
+        resultDiv.classList.add('d-none');
+
+        try {
+            var formData = new FormData();
+            formData.append('Subject', subject);
+            formData.append('Content', content);
+            formData.append('testEmail', testEmail);
+
+            var response = await fetch('@Url.Action("SendTestEmail")', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                },
+                body: formData
+            });
+
+            var result = await response.json();
+            resultDiv.className = result.success ? 'alert alert-success' : 'alert alert-danger';
+            resultDiv.textContent = result.message;
+            resultDiv.classList.remove('d-none');
+        } catch (error) {
+            resultDiv.className = 'alert alert-danger';
+            resultDiv.textContent = 'An error occurred. Please try again.';
+            resultDiv.classList.remove('d-none');
+        } finally {
+            btnText.classList.remove('d-none');
+            btnLoader.classList.add('d-none');
+            btn.disabled = false;
+        }
+    });
+
+    // Confirm before sending bulk email
+    document.getElementById('bulkEmailForm')?.addEventListener('submit', function(e) {
+        if (!confirm('Are you sure you want to send this email to @activeSubscribers subscribers?')) {
+            e.preventDefault();
+        }
+    });
+</script>
+}

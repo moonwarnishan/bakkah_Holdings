@@ -1,0 +1,183 @@
+@model IEnumerable<Contact>
+@{
+    ViewData["Title"] = L("legacy.inquiries");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <p class="text-muted mb-0">@L("legacy.view-and-manage-inquiries-from-potential-clients")</p>
+</div>
+
+<!-- Inquiries List -->
+<div class="admin-card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h5 class="mb-0"><i class="bi bi-envelope me-2"></i>@L("legacy.inquiries-0", (object?)(ViewBag.TotalItems))</h5>
+        <form method="get" class="d-flex gap-2">
+            <select name="isRead" class="form-select form-select-sm" style="width: 120px;">
+                <option value="">@L("legacy.all")</option>
+                <option value="false" selected="@(ViewBag.IsRead == false)">@L("legacy.unread")</option>
+                <option value="true" selected="@(ViewBag.IsRead == true)">@L("legacy.read")</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-filter"></i></button>
+            @if (ViewBag.IsRead != null)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg"></i></a>
+            }
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>@L("legacy.from-5da6")</th>
+                            <th>@L("legacy.property")</th>
+                            <th>@L("legacy.message")</th>
+                            <th>@L("legacy.date")</th>
+                            <th>@L("legacy.status")</th>
+                            <th>@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var inquiry in Model)
+                        {
+                            <tr class="@(!inquiry.IsRead ? "table-light" : "")">
+                                <td>
+                                    <div>
+                                        <strong>@inquiry.Name</strong>
+                                        @if (!inquiry.IsRead)
+                                        {
+                                            <span class="badge bg-primary ms-2">@L("legacy.new")</span>
+                                        }
+                                    </div>
+                                    <small class="text-muted">@inquiry.Email</small>
+                                    @if (!string.IsNullOrEmpty(inquiry.Phone))
+                                    {
+                                        <br><small class="text-muted"><i class="bi bi-telephone me-1"></i>@inquiry.Phone</small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (inquiry.Property != null)
+                                    {
+                                        <a asp-controller="Property" asp-action="Details" asp-route-id="@inquiry.Property.Id" asp-route-slug="@inquiry.Property.Slug" asp-area="" target="_blank" class="text-decoration-none">
+                                            @inquiry.Property.Title
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">@L("legacy.general-inquiry")</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="text-truncate d-inline-block" style="max-width: 200px;">@inquiry.Message</span>
+                                </td>
+                                <td>
+                                    <span>@Date(inquiry.CreatedAt, "MMM dd, yyyy")</span>
+                                    <br><small class="text-muted">@Date(inquiry.CreatedAt, "HH:mm")</small>
+                                </td>
+                                <td>
+                                    @if (inquiry.IsRead)
+                                    {
+                                        <span class="badge bg-success">@L("legacy.read")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">@L("legacy.unread")</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Details" asp-route-id="@inquiry.Id" asp-route-returnPage="@ViewBag.CurrentPage" class="btn btn-outline-primary" title="@L("legacy.view")">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        @if (!inquiry.IsRead)
+                                        {
+                                            <form asp-action="MarkAsRead" asp-route-id="@inquiry.Id" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-success" title="@L("legacy.mark-as-read")">
+                                                    <i class="bi bi-check-lg"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-@inquiry.Id" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Delete Modal -->
+                                    <div class="modal fade" id="deleteModal-@inquiry.Id" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">@L("legacy.delete-inquiry")</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p>@L("legacy.are-you-sure-you-want-to-delete-the-inquiry-from")<strong>@inquiry.Name</strong>"?</p>
+                                                    <p class="text-muted small">@L("legacy.this-action-cannot-be-undone")</p>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                                                    <form asp-action="Delete" asp-route-id="@inquiry.Id" method="post">
+                                                        <button type="submit" class="btn btn-danger">@L("legacy.delete")</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            @if (ViewBag.TotalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav>
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            @{
+                                int curPage = (int)ViewBag.CurrentPage;
+                                int totalPages = (int)ViewBag.TotalPages;
+                                int startPage = Math.Max(1, curPage - 2);
+                                int endPage = Math.Min(totalPages, curPage + 2);
+                            }
+                            <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(curPage - 1)" asp-route-isRead="@ViewBag.IsRead"><i class="bi bi-chevron-left"></i></a>
+                            </li>
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="1" asp-route-isRead="@ViewBag.IsRead">1</a></li>
+                                if (startPage > 2) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                            }
+                            @for (int i = startPage; i <= endPage; i++)
+                            {
+                                <li class="page-item @(i == curPage ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-isRead="@ViewBag.IsRead">@i</a>
+                                </li>
+                            }
+                            @if (endPage < totalPages)
+                            {
+                                if (endPage < totalPages - 1) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@totalPages" asp-route-isRead="@ViewBag.IsRead">@totalPages</a></li>
+                            }
+                            <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(curPage + 1)" asp-route-isRead="@ViewBag.IsRead"><i class="bi bi-chevron-right"></i></a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-envelope text-muted" style="font-size: 4rem;"></i>
+                <h5 class="mt-3">@L("legacy.no-inquiries-found")</h5>
+                <p class="text-muted">@L("legacy.you-haven-t-received-any-inquiries-yet")</p>
+            </div>
+        }
+    </div>
+</div>

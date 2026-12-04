@@ -1,0 +1,38 @@
+@* Property details booking panel. Usage: <partial name="~/Views/Booking/_BookingPanel.cshtml" model="Model.Id" /> (model = property id). *@
+@model int
+@inject BakkahHolding.Infrastructure.Services.BookingInstallments.BookingQuoteService Quotes
+@{
+    var quote = await Quotes.GetQuoteAsync(Model);
+}
+@if (quote != null)
+{
+    <link rel="stylesheet" href="~/css/modules/booking.css" asp-append-version="true" />
+    <div class="card booking-panel">
+        <div class="card-body stack">
+            <span class="eyebrow">@L("booking.panel.eyebrow")</span>
+            @if (quote.Price > 0)
+            {
+                <div class="booking-panel-price">@Money(quote.Price, quote.Currency)</div>
+            }
+            @if (quote.Bookable)
+            {
+                <a class="btn btn-primary btn-block" asp-controller="Booking" asp-action="Create" asp-route-propertyId="@quote.PropertyId">
+                    <i class="bi bi-calendar-check"></i> @L("booking.bookNow")
+                </a>
+                @if (quote.DepositAvailable)
+                {
+                    <p class="booking-panel-note">@L("booking.panel.deposit", quote.DepositPercent.ToString("0.##"), Money(quote.DepositAmount, quote.Currency))</p>
+                }
+                @if (quote.Tenures.Count > 0)
+                {
+                    <p class="booking-panel-note">@L("booking.panel.installments", string.Join(", ", quote.Tenures))</p>
+                }
+                <p class="booking-panel-note">@L("booking.panel.hold", quote.HoldHours)</p>
+            }
+            else
+            {
+                <div class="alert alert-info">@L(quote.UnavailableReasonKey ?? "booking.reason.reserved")</div>
+            }
+        </div>
+    </div>
+}

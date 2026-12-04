@@ -1,0 +1,98 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadScorePanelModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.Models.Leads.Insights
+@{
+    var lead = Model.Lead;
+    var tempKey = lead.Temperature.ToString().ToLowerInvariant();
+    var tone = lead.Temperature == LeadTemperature.Hot ? "danger" : lead.Temperature == LeadTemperature.Warm ? "warning" : "info";
+    var score = Math.Clamp(lead.Score, 0, 100);
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<section class="card ls-card" id="score" aria-labelledby="ls-title">
+    <div class="card-body ls-panel">
+        <h2 class="lr-card-title" id="ls-title">@L("leads.insights.score.title")</h2>
+
+        <div class="ls-head">
+            <span class="ls-score" aria-label="@L("leads.insights.score.value")">@Num(score)</span>
+            <span class="badge badge-@tone">@L("leads.temp." + tempKey)</span>
+            @if (lead.ScoreIsManual)
+            {
+                <span class="badge badge-neutral" title="@L("leads.insights.score.manualHint")"><i class="bi bi-pencil" aria-hidden="true"></i> @L("leads.insights.score.manual")</span>
+            }
+            <div class="ls-gauge">
+                <svg class="ls-gauge-svg" viewBox="0 0 100 6" role="img" aria-label="@L("leads.insights.score.gauge", Num(score))" focusable="false">
+                    <rect class="lc-track" x="0" y="0" width="100" height="6" rx="3"></rect>
+                    <rect class="lc-tone-@tone" x="0" y="0" width="@score" height="6" rx="3"></rect>
+                    <rect class="lc-tick" x="@Math.Clamp(Model.WarmThreshold, 0, 100)" y="0" width="0.6" height="6"></rect>
+                    <rect class="lc-tick" x="@Math.Clamp(Model.HotThreshold, 0, 100)" y="0" width="0.6" height="6"></rect>
+                </svg>
+                <span class="form-hint">@L("leads.insights.score.thresholds", Num(Model.WarmThreshold), Num(Model.HotThreshold))</span>
+            </div>
+        </div>
+
+        @if (Model.Explanation != null)
+        {
+            <div>
+                <h3 class="label">@L("leads.insights.score.why")</h3>
+                @if (Model.Explanation.Items.Count == 0)
+                {
+                    <p class="text-muted mb-0">@L("leads.insights.score.noRules")</p>
+                }
+                else
+                {
+                    <ul class="ls-breakdown">
+                        @foreach (var item in Model.Explanation.Items)
+                        {
+                            var total = item.Points * item.Times;
+                            var isKey = item.NameEn.StartsWith("@", StringComparison.Ordinal);
+                            var name = (isKey ? L(item.NameEn[1..]) : Pick(item.NameEn, item.NameBn)) + (item.Times > 1 ? " x" + Num(item.Times) : "");
+                            <li>
+                                <span>@name</span>
+                                <span class="ls-points @(total >= 0 ? "is-plus" : "is-minus")">@(total > 0 ? "+" : "")@Num(total)</span>
+                            </li>
+                        }
+                    </ul>
+                    @if (lead.ScoreIsManual)
+                    {
+                        <p class="form-hint">@L("leads.insights.score.autoWouldBe", Num(Model.Explanation.AutoScore))</p>
+                    }
+                }
+            </div>
+        }
+
+        @if (Can(Permissions.Leads.Edit))
+        {
+            <form method="post" action="/Admin/LeadScore/SetManual" class="ls-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="leadId" value="@lead.Id" />
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <div class="form-group">
+                    <label class="label" for="ls-score-input">@L("leads.insights.score.value")</label>
+                    <input class="input" id="ls-score-input" name="score" type="number" min="0" max="100" value="@score" />
+                </div>
+                <div class="form-group">
+                    <label class="label" for="ls-temp-input">@L("leads.insights.score.temperature")</label>
+                    <select class="select" id="ls-temp-input" name="temperature">
+                        <option value="">@L("leads.insights.score.fromScore")</option>
+                        @foreach (var t in Enum.GetValues<LeadTemperature>())
+                        {
+                            <option value="@t" selected="@(lead.ScoreIsManual && lead.Temperature == t)">@L("leads.temp." + t.ToString().ToLowerInvariant())</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-dark btn-sm">@L("leads.insights.score.set")</button>
+            </form>
+            @if (lead.ScoreIsManual)
+            {
+                <form method="post" action="/Admin/LeadScore/SetManual" class="ls-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="leadId" value="@lead.Id" />
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <input type="hidden" name="clear" value="true" />
+                    <button type="submit" class="btn btn-outline btn-sm">@L("leads.insights.score.clear")</button>
+                </form>
+            }
+        }
+    </div>
+</section>

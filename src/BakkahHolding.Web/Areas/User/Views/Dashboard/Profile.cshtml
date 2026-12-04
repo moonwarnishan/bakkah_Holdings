@@ -1,0 +1,455 @@
+@model ApplicationUser
+@using BakkahHolding.Domain.Constants
+@{
+    ViewData["Title"] = L("legacy.my-profile");
+}
+
+<div class="row">
+    <div class="col-lg-4">
+        <!-- Profile Photo Card -->
+        <div class="card profile-card mb-4">
+            <div class="card-body text-center">
+                <div class="profile-avatar-container mb-3">
+                    <div class="profile-avatar" id="profileAvatar">
+                        @if (!string.IsNullOrEmpty(Model.ProfilePhoto))
+                        {
+                            <img src="@Model.ProfilePhoto" alt="@Model.FirstName" id="avatarImage">
+                        }
+                        else
+                        {
+                            <i class="bi bi-person-circle" id="avatarIcon"></i>
+                        }
+                    </div>
+                    <div class="avatar-overlay" id="avatarOverlay">
+                        <i class="bi bi-camera"></i>
+                        <span>@L("legacy.change")</span>
+                    </div>
+                </div>
+                <h5 class="mb-1" id="displayName">@Model.FirstName @Model.LastName</h5>
+                <p class="text-muted mb-3">@Model.Email</p>
+
+                <!-- Hidden file input -->
+                <input type="file" name="photo" id="photoInput" accept="image/*" class="d-none">
+
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-primary btn-sm" id="changePhotoBtn">
+                        <i class="bi bi-camera me-1"></i>@L("legacy.change-photo")
+                    </button>
+                    @if (!string.IsNullOrEmpty(Model.ProfilePhoto))
+                    {
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="removePhotoBtn">
+                            <i class="bi bi-trash me-1"></i>@L("legacy.remove")
+                        </button>
+                    }
+                </div>
+                <small class="text-muted d-block mt-2">@L("legacy.jpg-png-gif-max-5mb")</small>
+            </div>
+        </div>
+
+        <!-- Account Security Card -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-shield-check me-2"></i>@L("legacy.account-security")</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">@L("legacy.keep-your-account-secure-by-updating-your-password")</p>
+                <button type="button" class="btn btn-outline-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                    <i class="bi bi-key me-2"></i>@L("legacy.change-password")
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <!-- Profile Information Card -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-person-gear me-2"></i>@L("legacy.profile-information")</h5>
+            </div>
+            <div class="card-body">
+                <form id="profileForm">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">@L("legacy.first-name") <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="firstName" id="firstName" value="@Model.FirstName" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">@L("legacy.last-name") <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="lastName" id="lastName" value="@Model.LastName" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">@L("legacy.email-address")</label>
+                            <input type="email" class="form-control" value="@Model.Email" disabled>
+                            <small class="text-muted">@L("legacy.email-cannot-be-changed")</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">@L("legacy.phone-number")</label>
+                            <div class="input-group">
+                                <span class="input-group-text">@(string.IsNullOrWhiteSpace(Site.Contact.CountryCode) ? "+" : Site.Contact.CountryCode)</span>
+                                <input type="tel" class="form-control" name="phoneNumber" id="phoneNumber" value="@Model.PhoneNumber" placeholder="01XXXXXXXXX">
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <hr>
+                            <button type="submit" class="btn btn-primary" id="updateProfileBtn">
+                                <i class="bi bi-check-lg me-2"></i>@L("legacy.update-profile")
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Account Details Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>@L("legacy.account-details")</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p class="mb-1"><strong>@L("legacy.member-since")</strong></p>
+                        <p class="text-muted">@DateOrDash(Model.CreatedAt, "MMMM dd, yyyy")</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mb-1"><strong>@L("legacy.account-status")</strong></p>
+                        <p><span class="badge bg-success">@L("legacy.active")</span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mb-1"><strong>@L("legacy.email-verified")</strong></p>
+                        <p>
+                            @if (Model.EmailConfirmed)
+                            {
+                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>@L("legacy.verified")</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i>@L("legacy.not-verified")</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mb-1"><strong>@L("legacy.two-factor-auth")</strong></p>
+                        <p>
+                            @if (Model.TwoFactorEnabled)
+                            {
+                                <span class="badge bg-success"><i class="bi bi-shield-check me-1"></i>@L("legacy.enabled")</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary"><i class="bi bi-shield me-1"></i>@L("legacy.disabled")</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="changePasswordModalLabel"><i class="bi bi-key me-2"></i>@L("legacy.change-password")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L("legacy.close")"></button>
+            </div>
+            <form id="passwordForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.current-password") <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" name="currentPassword" id="currentPassword" required>
+                            <button class="btn btn-outline-secondary toggle-password" type="button">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.new-password") <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" name="newPassword" id="newPassword" required minlength="10">
+                            <button class="btn btn-outline-secondary toggle-password" type="button">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <small class="text-muted">@L("legacy.minimum-10-characters")</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.confirm-new-password") <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" name="confirmPassword" id="confirmPassword" required minlength="10">
+                            <button class="btn btn-outline-secondary toggle-password" type="button">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                    <button type="submit" class="btn btn-primary" id="changePasswordBtn">
+                        <i class="bi bi-check-lg me-2"></i>@L("legacy.change-password")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script asp-add-nonce="true">
+        document.addEventListener('DOMContentLoaded', function() {
+            var photoInput = document.getElementById('photoInput');
+            var changePhotoBtn = document.getElementById('changePhotoBtn');
+            var removePhotoBtn = document.getElementById('removePhotoBtn');
+            var avatarOverlay = document.getElementById('avatarOverlay');
+            var profileForm = document.getElementById('profileForm');
+            var passwordForm = document.getElementById('passwordForm');
+            var antiForgeryToken = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+            // Click on avatar overlay to change photo
+            if (avatarOverlay) {
+                avatarOverlay.addEventListener('click', function() {
+                    photoInput.click();
+                });
+            }
+
+            // Click change photo button
+            if (changePhotoBtn) {
+                changePhotoBtn.addEventListener('click', function() {
+                    photoInput.click();
+                });
+            }
+
+            // Handle photo selection
+            if (photoInput) {
+                photoInput.addEventListener('change', function() {
+                    if (this.files && this.files.length > 0) {
+                        uploadPhoto(this.files[0]);
+                    }
+                });
+            }
+
+            // Upload photo via AJAX
+            function uploadPhoto(file) {
+                var formData = new FormData();
+                formData.append('photo', file);
+
+                changePhotoBtn.disabled = true;
+                changePhotoBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Uploading...';
+
+                fetch('@Url.Action("UpdateProfilePhoto", "Dashboard", new { area = "User" })', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'RequestVerificationToken': antiForgeryToken
+                    },
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        // Update avatar image
+                        var avatar = document.getElementById('profileAvatar');
+                        var avatarIcon = document.getElementById('avatarIcon');
+                        var avatarImage = document.getElementById('avatarImage');
+
+                        if (avatarIcon) avatarIcon.remove();
+
+                        if (avatarImage) {
+                            avatarImage.src = data.photoUrl;
+                        } else {
+                            avatar.innerHTML = '<img src="' + data.photoUrl + '" alt="Profile" id="avatarImage">';
+                        }
+
+                        // Show remove button if not already present
+                        if (!removePhotoBtn) {
+                            var btnContainer = changePhotoBtn.parentElement;
+                            var newRemoveBtn = document.createElement('button');
+                            newRemoveBtn.type = 'button';
+                            newRemoveBtn.className = 'btn btn-outline-danger btn-sm';
+                            newRemoveBtn.id = 'removePhotoBtn';
+                            newRemoveBtn.innerHTML = '<i class="bi bi-trash me-1"></i>Remove';
+                            btnContainer.appendChild(newRemoveBtn);
+                            newRemoveBtn.addEventListener('click', handleRemovePhoto);
+                            removePhotoBtn = newRemoveBtn;
+                        }
+                    } else {
+                        showToast(data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    showToast('An error occurred while uploading the photo.', 'error');
+                })
+                .finally(() => {
+                    changePhotoBtn.disabled = false;
+                    changePhotoBtn.innerHTML = '<i class="bi bi-camera me-1"></i>Change Photo';
+                    photoInput.value = '';
+                });
+            }
+
+            // Remove photo handler
+            function handleRemovePhoto() {
+                if (!confirm('Are you sure you want to remove your profile photo?')) return;
+
+                removePhotoBtn.disabled = true;
+                removePhotoBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+                fetch('@Url.Action("RemoveProfilePhoto", "Dashboard", new { area = "User" })', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'RequestVerificationToken': antiForgeryToken,
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        // Update avatar to icon
+                        var avatar = document.getElementById('profileAvatar');
+                        avatar.innerHTML = '<i class="bi bi-person-circle" id="avatarIcon"></i>';
+                        // Remove the remove button
+                        removePhotoBtn.remove();
+                        removePhotoBtn = null;
+                    } else {
+                        showToast(data.message, 'error');
+                        removePhotoBtn.disabled = false;
+                        removePhotoBtn.innerHTML = '<i class="bi bi-trash me-1"></i>Remove';
+                    }
+                })
+                .catch(error => {
+                    showToast('An error occurred while removing the photo.', 'error');
+                    removePhotoBtn.disabled = false;
+                    removePhotoBtn.innerHTML = '<i class="bi bi-trash me-1"></i>Remove';
+                });
+            }
+
+            if (removePhotoBtn) {
+                removePhotoBtn.addEventListener('click', handleRemovePhoto);
+            }
+
+            // Profile form submission via AJAX
+            if (profileForm) {
+                profileForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+
+                    var updateBtn = document.getElementById('updateProfileBtn');
+                    var formData = new URLSearchParams({
+                        firstName: document.getElementById('firstName').value,
+                        lastName: document.getElementById('lastName').value,
+                        phoneNumber: document.getElementById('phoneNumber').value
+                    });
+
+                    updateBtn.disabled = true;
+                    updateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Updating...';
+
+                    fetch('@Url.Action("UpdateProfile", "Dashboard", new { area = "User" })', {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'RequestVerificationToken': antiForgeryToken,
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: formData.toString()
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showToast(data.message, 'success');
+                            // Update display name
+                            document.getElementById('displayName').textContent =
+                                document.getElementById('firstName').value + ' ' + document.getElementById('lastName').value;
+                        } else {
+                            showToast(data.message, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        showToast('An error occurred while updating the profile.', 'error');
+                    })
+                    .finally(() => {
+                        updateBtn.disabled = false;
+                        updateBtn.innerHTML = '<i class="bi bi-check-lg me-2"></i>Update Profile';
+                    });
+                });
+            }
+
+            // Password form submission via AJAX
+            if (passwordForm) {
+                passwordForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+
+                    var newPassword = document.getElementById('newPassword').value;
+                    var confirmPassword = document.getElementById('confirmPassword').value;
+
+                    if (newPassword !== confirmPassword) {
+                        showToast('New password and confirmation do not match.', 'error');
+                        return;
+                    }
+
+                    var changePasswordBtn = document.getElementById('changePasswordBtn');
+                    var formData = new URLSearchParams({
+                        currentPassword: document.getElementById('currentPassword').value,
+                        newPassword: newPassword,
+                        confirmPassword: confirmPassword
+                    });
+
+                    changePasswordBtn.disabled = true;
+                    changePasswordBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Changing...';
+
+                    fetch('@Url.Action("ChangePassword", "Dashboard", new { area = "User" })', {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'RequestVerificationToken': antiForgeryToken,
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: formData.toString()
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showToast(data.message, 'success');
+                            // Close modal and reset form
+                            var modal = bootstrap.Modal.getInstance(document.getElementById('changePasswordModal'));
+                            modal.hide();
+                            passwordForm.reset();
+                        } else {
+                            showToast(data.message, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        showToast('An error occurred while changing the password.', 'error');
+                    })
+                    .finally(() => {
+                        changePasswordBtn.disabled = false;
+                        changePasswordBtn.innerHTML = '<i class="bi bi-check-lg me-2"></i>Change Password';
+                    });
+                });
+            }
+
+            // Password visibility toggle
+            document.querySelectorAll('.toggle-password').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var inputGroup = this.closest('.input-group');
+                    var input = inputGroup.querySelector('input');
+                    var icon = this.querySelector('i');
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        icon.classList.remove('bi-eye');
+                        icon.classList.add('bi-eye-slash');
+                    } else {
+                        input.type = 'password';
+                        icon.classList.remove('bi-eye-slash');
+                        icon.classList.add('bi-eye');
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,71 @@
+@model IEnumerable<Blog>
+@{
+    var categories = (ViewBag.Categories as IEnumerable<BlogCategory> ?? new List<BlogCategory>()).ToList();
+    int curPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int? categoryId = ViewBag.CategoryId;
+    string? search = ViewBag.Search;
+    var activeCategory = categoryId.HasValue ? categories.FirstOrDefault(c => c.Id == categoryId) : null;
+    var heading = activeCategory != null ? Pick(activeCategory.Name, activeCategory.NameBn) : L("public.blog.title");
+    ViewData["Title"] = heading;
+    var crumbs = new List<Crumb> { new(L("public.nav.home"), "/") };
+    if (activeCategory != null) { crumbs.Add(new Crumb(L("public.nav.blog"), "/Blog")); crumbs.Add(new Crumb(Pick(activeCategory.Name, activeCategory.NameBn))); }
+    else crumbs.Add(new Crumb(L("public.nav.blog")));
+    var posts = Model.ToList();
+    string PageLink(int p) => categoryId.HasValue
+        ? Url.Action("Category", "Blog", new { id = categoryId, page = p }) ?? "#"
+        : Url.Action("Index", "Blog", new { page = p, q = search }) ?? "#";
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(heading, crumbs, null, activeCategory == null ? L("public.blog.lead") : null))
+
+<section class="section-sm">
+    <div class="container">
+        <div class="row-between mb-3">
+            <nav class="chip-row mb-0" aria-label="@L("public.blog.categories")">
+                <a class="chip @(activeCategory == null && string.IsNullOrEmpty(search) ? "active" : "")" asp-action="Index">@L("public.blog.all")</a>
+                @foreach (var c in categories) { <a class="chip @(c.Id == categoryId ? "active" : "")" asp-action="Category" asp-route-id="@c.Id">@Pick(c.Name, c.NameBn)</a> }
+            </nav>
+            <form method="get" asp-action="Index" class="input-group" role="search">
+                <label class="sr-only" for="blogSearch">@L("shared.search")</label>
+                <input class="input" id="blogSearch" type="search" name="q" value="@search" maxlength="100" placeholder="@L("public.blog.searchPlaceholder")" />
+                <button type="submit" class="btn btn-primary btn-icon" aria-label="@L("shared.search")"><i class="bi bi-search" aria-hidden="true"></i></button>
+            </form>
+        </div>
+
+        @if (!string.IsNullOrEmpty(search)) { <p class="text-muted">@L("public.blog.searchResults", search)</p> }
+
+        @if (posts.Count == 0)
+        {
+            <div class="empty-state card"><i class="bi bi-journal-text empty-icon" aria-hidden="true"></i><p>@L("public.blog.empty")</p></div>
+        }
+        else
+        {
+            <div class="grid grid-3">
+                @foreach (var blog in posts) { <div data-reveal>@await Html.PartialAsync("Components/_BlogCard", blog)</div> }
+            </div>
+            @if (totalPages > 1)
+            {
+                <nav aria-label="@L("shared.page")">
+                    <ul class="pagination">
+                        <li class="page-item @(curPage <= 1 ? "disabled" : "")"><a class="page-link" href="@PageLink(Math.Max(1, curPage - 1))" aria-label="@L("shared.previous")"><i class="bi bi-chevron-left" aria-hidden="true"></i></a></li>
+                        @for (var p = 1; p <= totalPages; p++)
+                        {
+                            if (p == 1 || p == totalPages || Math.Abs(p - curPage) <= 2)
+                            {
+                                <li class="page-item @(p == curPage ? "active" : "")"><a class="page-link" href="@PageLink(p)">@p</a></li>
+                            }
+                            else if (Math.Abs(p - curPage) == 3)
+                            {
+                                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                            }
+                        }
+                        <li class="page-item @(curPage >= totalPages ? "disabled" : "")"><a class="page-link" href="@PageLink(Math.Min(totalPages, curPage + 1))" aria-label="@L("shared.next")"><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+                    </ul>
+                </nav>
+            }
+        }
+
+        <div class="mt-4">@await Html.PartialAsync("Components/_Newsletter", "blog")</div>
+    </div>
+</section>

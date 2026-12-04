@@ -1,0 +1,21 @@
+{
+  "ai.title": "এআই সহকারী",
+  "ai.provider.anthropic": "অ্যানথ্রপিক ক্লড",
+  "ai.provider.openAi": "ওপেনএআই",
+  "ai.provider.gemini": "গুগল জেমিনি",
+  "ai.provider.azureOpenAi": "অ্যাজুর ওপেনএআই",
+  "ai.provider.openRouter": "ওপেনরাউটার",
+  "ai.provider.customOpenAiCompatible": "কাস্টম (ওপেনএআই সামঞ্জস্যপূর্ণ)",
+  "ai.feature.summary": "লিডের সারসংক্ষেপ",
+  "ai.feature.suggestReply": "প্রস্তাবিত উত্তর",
+  "ai.feature.nextBestAction": "পরবর্তী সেরা পদক্ষেপ",
+  "ai.feature.scoreAssist": "স্কোর সহায়তা",
+  "ai.feature.extractFields": "লেখা থেকে লিডের তথ্য বের করা",
+  "ai.feature.translate": "অনুবাদ",
+  "ai.feature.testConnection": "সংযোগ পরীক্ষা",
+  "ai.status.success": "সফল",
+  "ai.status.failed": "ব্যর্থ",
+  "ai.status.blocked": "আটকানো",
+  "ai.status.capReached": "সীমা শেষ",
+  "ai.status.disabled": "বন্ধ"
+}

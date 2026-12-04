@@ -1,0 +1,71 @@
+@model BakkahHolding.Web.ViewModels.LeadTasks.LeadTaskListViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.ViewModels.LeadTasks
+@using BakkahHolding.Web.ViewModels.Payments
+@{
+    ViewData["Title"] = L("leads.tasks.allTasks");
+    var canEdit = Can(Permissions.Leads.Edit);
+    var query = new Dictionary<string, string?>
+    {
+        ["assignee"] = Model.Assignee,
+        ["status"] = Model.Status?.ToString(),
+        ["overdue"] = Model.Overdue == true ? "true" : null,
+        ["from"] = Model.From,
+        ["to"] = Model.To
+    };
+    var back = "/Admin/LeadTasks/All";
+}
+
+<link rel="stylesheet" href="~/css/modules/leads-tasks.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <h1>@L("leads.tasks.allTasks")</h1>
+        <p class="text-muted">@L("leads.tasks.allSubtitle")</p>
+    </div>
+    <div class="cluster">
+        <a class="btn btn-outline btn-sm" asp-action="Index">@L("leads.tasks.myDay")</a>
+    </div>
+</div>
+
+<form method="get" class="lt-filter">
+    <div class="form-group">
+        <label class="label" for="assignee">@L("leads.tasks.col.assignee")</label>
+        <select class="select" id="assignee" name="assignee">
+            <option value="me" selected="@(Model.Assignee == "me")">@L("leads.tasks.filter.mine")</option>
+            <option value="all" selected="@(Model.Assignee == "all")">@L("leads.tasks.filter.everyone")</option>
+            @foreach (var u in Model.Users)
+            {
+                <option value="@u.UserId" selected="@(Model.Assignee == u.UserId)">@u.DisplayName</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="label" for="status">@L("shared.status")</label>
+        <select class="select" id="status" name="status">
+            <option value="">@L("shared.all")</option>
+            @foreach (var s in Enum.GetValues<LeadTaskStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@L("leads.taskStatus." + s.ToString().ToLowerInvariant())</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="label" for="from">@L("leads.tasks.filter.from")</label>
+        <input class="input" type="date" id="from" name="from" value="@Model.From" />
+    </div>
+    <div class="form-group">
+        <label class="label" for="to">@L("leads.tasks.filter.to")</label>
+        <input class="input" type="date" id="to" name="to" value="@Model.To" />
+    </div>
+    <label class="check lt-check">
+        <input type="checkbox" name="overdue" value="true" checked="@(Model.Overdue == true)" />
+        <span>@L("leads.tasks.overdueOnly")</span>
+    </label>
+    <button type="submit" class="btn btn-primary btn-sm">@L("shared.filter")</button>
+    <a class="btn btn-ghost btn-sm" asp-action="All">@L("shared.reset")</a>
+</form>
+
+@await Html.PartialAsync("~/Views/Shared/LeadTasks/_TaskTable.cshtml", new LeadTaskTableModel(Model.Result.Items, back, true, canEdit, "leads.tasks.emptyAll"))
+
+@await Html.PartialAsync("_PaymentsPager", new PagerModel("/Admin/LeadTasks/All", Model.Result.Page, Model.Result.TotalPages, query))

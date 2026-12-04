@@ -1,0 +1,145 @@
+@model PropertySearchViewModel
+@{
+    ViewData["Title"] = L("public.property.listTitle");
+    ViewData["MetaDescription"] = L("public.property.listMeta");
+    var properties = Model.Properties.ToList();
+
+    // Query values kept when paging; the page number is added per link.
+    var query = new Dictionary<string, string?>();
+    void Keep(string key, object? value) { if (value != null && !string.IsNullOrWhiteSpace(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture))) query[key] = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture); }
+    Keep("keyword", Model.Keyword); Keep("mainTypeId", Model.MainTypeId); Keep("typeId", Model.TypeId); Keep("categoryId", Model.CategoryId);
+    Keep("minPrice", Model.MinPrice); Keep("maxPrice", Model.MaxPrice); Keep("bedrooms", Model.Bedrooms); Keep("bathrooms", Model.Bathrooms);
+    Keep("city", Model.City); Keep("sortBy", Model.SortBy);
+    string PageUrl(int p) => "/Property?" + string.Join("&", query.Append(new KeyValuePair<string, string?>("page", p.ToString())).Select(kv => Uri.EscapeDataString(kv.Key) + "=" + Uri.EscapeDataString(kv.Value ?? "")));
+    var filtersActive = query.Keys.Any(k => k != "sortBy");
+    var culture = System.Globalization.CultureInfo.GetCultureInfo(IsBangla ? "bn-BD" : "en-US");
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(
+    L("public.property.listTitle"),
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(L("public.nav.properties")) },
+    null, L("public.property.listLead")))
+
+<section class="section-sm">
+    <div class="container">
+        <button type="button" class="btn btn-outline btn-sm filter-toggle" data-filter-toggle="filterCard" aria-expanded="false"><i class="bi bi-sliders" aria-hidden="true"></i> @L("shared.filter")</button>
+        <div class="listing-layout">
+            <form id="filterCard" class="card filter-card" method="get" asp-controller="Property" asp-action="Index" data-collapsed="@(filtersActive ? "false" : "true")" role="search">
+                <div class="card-header">@L("public.property.filters")</div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="label" for="fKeyword">@L("shared.search")</label>
+                        <input class="input" id="fKeyword" name="keyword" type="text" maxlength="100" value="@Model.Keyword" placeholder="@L("public.search.keywordPlaceholder")" />
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="fMain">@L("public.search.type")</label>
+                        <select class="select" id="fMain" name="mainTypeId" data-main-type="fSub">
+                            <option value="">@L("public.search.allTypes")</option>
+                            @foreach (var m in Model.PropertyMainTypes) { <option value="@m.Id" selected="@(Model.MainTypeId == m.Id)">@m.DisplayName(Lang)</option> }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="fSub">@L("public.search.subType")</label>
+                        <select class="select" id="fSub" name="typeId">
+                            <option value="">@L("public.search.allSubTypes")</option>
+                            @foreach (var t in Model.PropertyTypes) { <option value="@t.Id" data-main="@t.PropertyMainTypeId" selected="@(Model.TypeId == t.Id)">@t.DisplayName(Lang)</option> }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="fCat">@L("public.search.purpose")</label>
+                        <select class="select" id="fCat" name="categoryId">
+                            <option value="">@L("shared.all")</option>
+                            @foreach (var c in Model.PropertyCategories) { <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.DisplayName(Lang)</option> }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="fCity">@L("public.search.location")</label>
+                        <input class="input" id="fCity" name="city" type="text" maxlength="100" value="@Model.City" placeholder="@L("public.search.locationPlaceholder")" />
+                    </div>
+                    <div class="filter-two">
+                        <div class="form-group">
+                            <label class="label" for="fMin">@L("public.search.minPrice")</label>
+                            <input class="input" id="fMin" name="minPrice" type="number" min="0" step="any" inputmode="decimal" value="@Model.MinPrice" />
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="fMax">@L("public.search.maxPrice")</label>
+                            <input class="input" id="fMax" name="maxPrice" type="number" min="0" step="any" inputmode="decimal" value="@Model.MaxPrice" />
+                        </div>
+                    </div>
+                    <div class="filter-two">
+                        <div class="form-group">
+                            <label class="label" for="fBeds">@L("public.search.bedrooms")</label>
+                            <select class="select" id="fBeds" name="bedrooms">
+                                <option value="">@L("shared.all")</option>
+                                @for (var n = 1; n <= 6; n++) { <option value="@n" selected="@(Model.Bedrooms == n)">@(n)+</option> }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="fBaths">@L("public.search.bathrooms")</label>
+                            <select class="select" id="fBaths" name="bathrooms">
+                                <option value="">@L("shared.all")</option>
+                                @for (var n = 1; n <= 5; n++) { <option value="@n" selected="@(Model.Bathrooms == n)">@(n)+</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <input type="hidden" name="sortBy" value="@Model.SortBy" />
+                    <button type="submit" class="btn btn-primary btn-block"><i class="bi bi-search" aria-hidden="true"></i> @L("public.property.applyFilters")</button>
+                    @if (filtersActive) { <a class="btn btn-ghost btn-block" asp-controller="Property" asp-action="Index">@L("shared.reset")</a> }
+                </div>
+            </form>
+
+            <div>
+                <div class="result-bar">
+                    <p class="text-muted mb-0">@L("public.property.resultCount", Model.TotalCount.ToString("N0", culture))</p>
+                    <form method="get" asp-controller="Property" asp-action="Index">
+                        @foreach (var kv in query.Where(k => k.Key != "sortBy")) { <input type="hidden" name="@kv.Key" value="@kv.Value" /> }
+                        <label class="sr-only" for="sortSelect">@L("public.property.sortBy")</label>
+                        <select class="select" id="sortSelect" name="sortBy" data-auto-submit>
+                            <option value="" selected="@string.IsNullOrEmpty(Model.SortBy)">@L("public.property.sortDefault")</option>
+                            <option value="newest" selected="@(Model.SortBy == "newest")">@L("public.property.sortNewest")</option>
+                            <option value="price_asc" selected="@(Model.SortBy == "price_asc")">@L("public.property.sortPriceAsc")</option>
+                            <option value="price_desc" selected="@(Model.SortBy == "price_desc")">@L("public.property.sortPriceDesc")</option>
+                        </select>
+                    </form>
+                </div>
+
+                @if (properties.Count == 0)
+                {
+                    <div class="empty-state card">
+                        <i class="bi bi-search empty-icon" aria-hidden="true"></i>
+                        <h2 class="h4 mt-1">@L("public.property.noResultsTitle")</h2>
+                        <p>@L("public.property.noResultsText")</p>
+                        <a class="btn btn-primary" asp-controller="Property" asp-action="Index">@L("shared.reset")</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="grid grid-3 grid-results">
+                        @foreach (var property in properties)
+                        {
+                            <div>@await Html.PartialAsync("Components/_PropertyCard", property)</div>
+                        }
+                    </div>
+
+                    @if (Model.TotalPages > 1)
+                    {
+                        var current = Model.CurrentPage;
+                        var from = Math.Max(1, current - 2);
+                        var to = Math.Min(Model.TotalPages, current + 2);
+                        <nav aria-label="@L("shared.page")">
+                            <ul class="pagination">
+                                <li class="page-item @(current <= 1 ? "disabled" : "")"><a class="page-link" href="@PageUrl(Math.Max(1, current - 1))" aria-label="@L("shared.previous")"><i class="bi bi-chevron-left" aria-hidden="true"></i></a></li>
+                                @if (from > 1) { <li class="page-item"><a class="page-link" href="@PageUrl(1)">1</a></li> }
+                                @if (from > 2) { <li class="page-item disabled"><span class="page-link">&hellip;</span></li> }
+                                @for (var p = from; p <= to; p++) { <li class="page-item @(p == current ? "active" : "")"><a class="page-link" href="@PageUrl(p)" aria-current="@(p == current ? "page" : null)">@p.ToString(culture)</a></li> }
+                                @if (to < Model.TotalPages - 1) { <li class="page-item disabled"><span class="page-link">&hellip;</span></li> }
+                                @if (to < Model.TotalPages) { <li class="page-item"><a class="page-link" href="@PageUrl(Model.TotalPages)">@Model.TotalPages.ToString(culture)</a></li> }
+                                <li class="page-item @(current >= Model.TotalPages ? "disabled" : "")"><a class="page-link" href="@PageUrl(Math.Min(Model.TotalPages, current + 1))" aria-label="@L("shared.next")"><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+                            </ul>
+                        </nav>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</section>

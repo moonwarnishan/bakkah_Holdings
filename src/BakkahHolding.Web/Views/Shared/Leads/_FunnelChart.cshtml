@@ -1,0 +1,31 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadFunnelChartModel
+@using BakkahHolding.Web.Models.Leads.Insights
+@* Funnel as inline SVG: one centred bar per stage, width proportional to the leads that reached it. *@
+@{
+    var items = Model.Items;
+    const int rowHeight = 42, labelWidth = 150, regionStart = 160, regionWidth = 360;
+    var height = Math.Max(rowHeight, items.Count * rowHeight) + 4;
+    var max = items.Count == 0 ? 0 : items.Max(i => i.Reached);
+    var uid = "lf" + Guid.NewGuid().ToString("N")[..8];
+    static string Cut(string text) => text.Length <= 22 ? text : text[..21] + "…";
+}
+@if (items.Count == 0 || max == 0)
+{
+    <p class="text-muted">@L("leads.insights.noData")</p>
+}
+else
+{
+    <svg class="lc-chart" viewBox="0 0 640 @height" role="img" aria-labelledby="@(uid)t" focusable="false">
+        <title id="@(uid)t">@Model.Title</title>
+        @for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var y = i * rowHeight + 2;
+            var width = Math.Max(4d, (double)item.Reached / max * regionWidth);
+            var x = regionStart + (regionWidth - width) / 2d;
+            @:<text class="lc-label" x="@labelWidth" y="@(y + 24)" text-anchor="end">@Cut(item.Label)</text>
+            <rect class="lc-tone-@LeadChartTones.Safe(item.Tone)" x="@x.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" y="@(y + 4)" width="@width.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" height="30" rx="8"></rect>
+            @:<text class="lc-value" x="@(regionStart + regionWidth + 12)" y="@(y + 24)">@item.ValueText</text>
+        }
+    </svg>
+}

@@ -1,0 +1,51 @@
+@model Page?
+@inject Ganss.Xss.HtmlSanitizer HtmlSanitizer
+@{
+    var title = Model != null ? Pick(Model.Title, Model.TitleBn) : L("public.about.title");
+    var metaTitle = Model != null ? Pick(Model.MetaTitle, Model.MetaTitleBn) : "";
+    ViewData["Title"] = string.IsNullOrWhiteSpace(metaTitle) ? title : metaTitle;
+    var metaDesc = Model != null ? Pick(Model.MetaDescription, Model.MetaDescriptionBn) : "";
+    ViewData["MetaDescription"] = string.IsNullOrWhiteSpace(metaDesc) ? L("public.about.meta", Pick(Site.Branding.SiteName)) : metaDesc;
+    var content = Model == null ? "" : Pick(Model.Content, Model.ContentBn);
+    var cards = new[]
+    {
+        (Icon: "bi-house-door", Title: L("public.about.buyTitle"), Text: L("public.about.buyText"), Url: "/Property"),
+        (Icon: "bi-key", Title: L("public.about.rentTitle"), Text: L("public.about.rentText"), Url: "/Property"),
+        (Icon: "bi-tools", Title: L("public.about.servicesTitle"), Text: L("public.about.servicesText"), Url: "/services"),
+    };
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(title,
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(title) }, L("public.about.eyebrow"), L("public.about.lead", Pick(Site.Branding.SiteName))))
+
+<section class="section">
+    <div class="container container-narrow">
+        @if (!string.IsNullOrWhiteSpace(content))
+        {
+            <div class="prose">@Html.Raw(HtmlSanitizer.Sanitize(content.Replace("{{contact_email}}", Site.Contact.Email)))</div>
+        }
+        else
+        {
+            <h2>@L("public.about.welcome", Pick(Site.Branding.SiteName))</h2>
+            <p class="lead">@L("public.about.intro")</p>
+        }
+    </div>
+</section>
+
+<section class="section section-alt">
+    <div class="container">
+        @await Html.PartialAsync("Components/_SectionHeader", new SectionHeaderModel(L("public.about.whatWeDo"), L("public.about.whatWeDoTitle"), L("public.about.whatWeDoLead"), true))
+        <div class="grid grid-3">
+            @foreach (var c in cards)
+            {
+                <a class="card card-lift card-body" href="@c.Url" data-reveal>
+                    <span class="teaser-icon"><i class="bi @c.Icon" aria-hidden="true"></i></span>
+                    <h3 class="card-title mt-2">@c.Title</h3>
+                    <p class="text-muted mb-0">@c.Text</p>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+@await Html.PartialAsync("Components/_CtaSection", new CtaModel(L("public.home.ctaTitle"), L("public.home.ctaText"), L("public.home.ctaButton")))

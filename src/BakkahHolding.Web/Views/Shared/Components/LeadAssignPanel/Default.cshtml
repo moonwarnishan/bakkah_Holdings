@@ -1,0 +1,68 @@
+@using BakkahHolding.Web.ViewComponents.Leads
+@model LeadAssignPanelModel
+@{
+    var lead = Model.Lead;
+}
+
+<link rel="stylesheet" href="~/css/modules/leads-comm.css" asp-append-version="true" />
+
+<section class="card lassign" id="assignment" aria-labelledby="lassign-title">
+    <div class="card-header"><h2 class="h5" id="lassign-title">@L("leads.comm.assign.title")</h2></div>
+    <div class="card-body stack gap-3">
+        <dl class="lassign-facts">
+            <div>
+                <dt class="text-muted">@L("leads.comm.assign.owner")</dt>
+                <dd>@(string.IsNullOrEmpty(Model.OwnerName) ? L("leads.comm.assign.unassigned") : Model.OwnerName)</dd>
+            </div>
+            <div>
+                <dt class="text-muted">@L("leads.comm.assign.team")</dt>
+                <dd>@(string.IsNullOrEmpty(Model.TeamName) ? "-" : Model.TeamName)</dd>
+            </div>
+        </dl>
+
+        @if (Model.CanAssign)
+        {
+            <form asp-area="Admin" asp-controller="LeadAssign" asp-action="Assign" method="post" class="lcomm-form">
+                <input type="hidden" name="LeadId" value="@lead.Id" />
+                <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                <div class="grid grid-2 gap-3">
+                    <div class="form-group">
+                        <label class="label" for="lassign-user">@L("leads.comm.assign.owner")</label>
+                        <select class="select" id="lassign-user" name="UserId">
+                            <option value="">@L("leads.comm.assign.unassigned")</option>
+                            @foreach (var u in Model.Users)
+                            {
+                                <option value="@u.UserId" selected="@(u.UserId == lead.OwnerUserId)">@u.DisplayName (@Num(u.OpenLeads))</option>
+                            }
+                        </select>
+                        <span class="form-hint">@L("leads.comm.assign.openHint")</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="lassign-team">@L("leads.comm.assign.team")</label>
+                        <select class="select" id="lassign-team" name="TeamId">
+                            <option value="">@L("leads.comm.assign.keepTeam")</option>
+                            @foreach (var t in Model.Teams)
+                            {
+                                <option value="@t.Id" selected="@(t.Id == lead.TeamId)">@Pick(t.NameEn, t.NameBn)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="lassign-reason">@L("leads.comm.assign.reason")</label>
+                    <input class="input" id="lassign-reason" name="Reason" maxlength="1000" />
+                </div>
+                <div class="cluster gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm">@L("leads.comm.assign.save")</button>
+                </div>
+            </form>
+
+            <form asp-area="Admin" asp-controller="LeadAssign" asp-action="AutoAssign" method="post">
+                <input type="hidden" name="leadId" value="@lead.Id" />
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-shuffle" aria-hidden="true"></i> @L("leads.comm.assign.auto")</button>
+                <span class="form-hint">@L("leads.comm.assign.autoHint")</span>
+            </form>
+        }
+    </div>
+</section>

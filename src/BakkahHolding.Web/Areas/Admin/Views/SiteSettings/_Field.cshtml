@@ -1,0 +1,104 @@
+@model FieldVm
+@* One input of a generic settings screen. Bilingual fields render an English and a Bangla input side by side. *@
+@{
+    var form = Model.Form;
+    var spec = Model.Spec;
+    string IdOf(string key) => "f_" + key.Replace('.', '_');
+    string TypeOf() => spec.Kind switch
+    {
+        FieldKind.Email => "email",
+        FieldKind.Url => "url",
+        FieldKind.Tel => "tel",
+        FieldKind.Number => "number",
+        _ => "text"
+    };
+    var error = form.Error(spec.Key) ?? (spec.Bilingual ? form.Error(spec.BnKey) : null);
+    var hexPattern = new System.Text.RegularExpressions.Regex("^#[0-9a-fA-F]{6}$");
+
+    void Text(string key, string lang)
+    {
+        var invalid = form.Error(key) != null;
+        if (spec.Kind == FieldKind.TextArea)
+        {
+            <textarea class="textarea @(invalid ? "is-invalid" : "")" id="@IdOf(key)" name="@key" rows="@spec.Rows" lang="@lang" maxlength="@(spec.Max ?? 2000)">@form.Value(key)</textarea>
+        }
+        else
+        {
+            <input class="input @(invalid ? "is-invalid" : "")" type="@TypeOf()" id="@IdOf(key)" name="@key" value="@form.Value(key)" lang="@lang"
+                   placeholder="@spec.Placeholder" maxlength="@(spec.Max ?? 500)" @(spec.Required && lang == "en" ? "required" : null)
+                   @(spec.Kind == FieldKind.Number ? "min=0 max=4 step=1" : null) />
+        }
+    }
+}
+<div class="form-group sc-field">
+    @if (spec.Kind == FieldKind.Switch)
+    {
+        <input type="hidden" name="@spec.Key" value="false" />
+        <label class="check">
+            <input type="checkbox" id="@IdOf(spec.Key)" name="@spec.Key" value="true" @(form.IsOn(spec.Key) ? "checked" : null) />
+            <span>@L(spec.LabelKey)</span>
+        </label>
+    }
+    else
+    {
+        <label class="label" for="@IdOf(spec.Key)">@L(spec.LabelKey)@if (spec.Required) { <span class="text-danger" aria-hidden="true"> *</span> }</label>
+
+        @if (spec.Bilingual)
+        {
+            <div class="sc-pair">
+                <div class="sc-lang"><span class="badge badge-neutral" title="@L("settings.lang.en")">EN</span>@{ Text(spec.Key, "en"); }</div>
+                <div class="sc-lang"><span class="badge badge-neutral" title="@L("settings.lang.bn")">বাং</span>@{ Text(spec.BnKey, "bn"); }</div>
+            </div>
+        }
+        else if (spec.Kind == FieldKind.Select)
+        {
+            <select class="select @(error != null ? "is-invalid" : "")" id="@IdOf(spec.Key)" name="@spec.Key">
+                @foreach (var option in spec.Options ?? Array.Empty<FieldOption>())
+                {
+                    <option value="@option.Value" selected="@(form.Value(spec.Key) == option.Value)">@L(option.LabelKey)</option>
+                }
+            </select>
+        }
+        else if (spec.Kind == FieldKind.Color)
+        {
+            var value = form.Value(spec.Key);
+            <div class="color-field">
+                <input type="color" data-sc-color-for="@IdOf(spec.Key)" value="@(hexPattern.IsMatch(value) ? value : "#000000")" aria-label="@L(spec.LabelKey)" />
+                <input class="input @(error != null ? "is-invalid" : "")" type="text" id="@IdOf(spec.Key)" name="@spec.Key" value="@value" maxlength="64" />
+            </div>
+        }
+        else if (spec.Kind == FieldKind.Image)
+        {
+            var value = form.Value(spec.Key);
+            <div class="sc-image">
+                <div class="sc-thumb-wrap">
+                    @if (!string.IsNullOrWhiteSpace(value))
+                    {
+                        <img class="sc-thumb" src="@value" alt="" data-sc-preview-for="@IdOf(spec.Key)" />
+                    }
+                    else
+                    {
+                        <img class="sc-thumb" src="" alt="" hidden data-sc-preview-for="@IdOf(spec.Key)" />
+                    }
+                </div>
+                <div class="sc-image-inputs">
+                    <input class="input @(error != null ? "is-invalid" : "")" type="text" id="@IdOf(spec.Key)" name="@spec.Key" value="@value" maxlength="500" placeholder="/images/..." />
+                    <input class="input" type="file" name="upload:@spec.Key" accept="@spec.Accept" data-sc-file-preview="@IdOf(spec.Key)" aria-label="@L("settings.upload")" />
+                </div>
+            </div>
+        }
+        else
+        {
+            Text(spec.Key, "en");
+        }
+    }
+
+    @if (!string.IsNullOrEmpty(spec.HintKey))
+    {
+        <p class="form-hint">@L(spec.HintKey)</p>
+    }
+    @if (error != null)
+    {
+        <p class="form-error" role="alert">@error</p>
+    }
+</div>

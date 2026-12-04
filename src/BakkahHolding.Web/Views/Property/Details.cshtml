@@ -1,0 +1,314 @@
+@model Property
+@inject BakkahHolding.Application.Interfaces.IAgentRoleLookup AgentRoles
+@using BakkahHolding.Domain.Entities
+@using BakkahHolding.Web.Helpers
+@{
+    var title = Pick(Model.Title, Model.TitleBn);
+    ViewData["Title"] = title;
+    var description = Pick(Model.Description, Model.DescriptionBn);
+    var related = (ViewBag.RelatedProperties as IEnumerable<Property> ?? new List<Property>()).Where(p => p.Id != Model.Id).Take(3).ToList();
+    var culture = System.Globalization.CultureInfo.GetCultureInfo(IsBangla ? "bn-BD" : "en-US");
+
+    var agent = Model.Agent;
+    var callNumber = PropertyDisplay.Digits(agent?.Phone ?? Site.Contact.Phone, true);
+    var whatsappNumber = PropertyDisplay.Digits(!string.IsNullOrWhiteSpace(agent?.WhatsApp) ? agent!.WhatsApp : (agent?.Phone ?? Site.Contact.WhatsApp));
+    var absoluteUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}";
+    var encodedUrl = Uri.EscapeDataString(absoluteUrl);
+    var encodedTitle = Uri.EscapeDataString(title);
+    var whatsappText = Uri.EscapeDataString(L("public.property.whatsappText", title) + " " + absoluteUrl);
+    var reference = $"BHL-{Model.Id:D5}";
+
+    // Gallery: featured image first, then the rest by sort order (no duplicates)
+    var gallery = new List<(string Path, string Caption)>();
+    if (!string.IsNullOrEmpty(Model.FeaturedImage)) gallery.Add((Model.FeaturedImage, title));
+    foreach (var img in Model.Images.OrderByDescending(i => i.IsFeatured).ThenBy(i => i.SortOrder))
+    {
+        if (!string.IsNullOrEmpty(img.ImagePath) && !gallery.Any(g => g.Path == img.ImagePath))
+            gallery.Add((img.ImagePath, string.IsNullOrWhiteSpace(img.Caption) ? title : img.Caption!));
+    }
+    var hasPhotos = gallery.Count > 0;
+    var mosaic = gallery.Take(5).ToList();
+    var galleryJson = System.Text.Json.JsonSerializer.Serialize(gallery.Select(g => new { src = g.Path, caption = g.Caption }));
+
+    var location = string.Join(", ", new[] { Model.Address, Model.City, Model.State }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    string mapQuery;
+    if (Model.Latitude.HasValue && Model.Longitude.HasValue)
+        mapQuery = Uri.EscapeDataString(Model.Latitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "," + Model.Longitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    else
+        mapQuery = Uri.EscapeDataString(string.Join(", ", new[] { Model.Address, Model.City, Model.State, Model.ZipCode }.Where(s => !string.IsNullOrWhiteSpace(s))));
+    var facilities = (Model.Facilities ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    var isRent = PropertyDisplay.IsRent(Model);
+    var amount = PropertyDisplay.Amount(Model);
+    var periodKey = PropertyDisplay.PeriodKey(Model);
+    var statusKey = PropertyDisplay.StatusKey(Model);
+    var priceNote = Model.PriceLabel?.Trim();
+    if (string.IsNullOrEmpty(priceNote) || priceNote.Contains("fixed", StringComparison.OrdinalIgnoreCase) || priceNote.Contains("negotiab", StringComparison.OrdinalIgnoreCase)) priceNote = null;
+    var actionModel = new PropertyActionModel(Model, isRent, isRent ? PropertyDisplay.CanRent(Model) : PropertyDisplay.CanBook(Model));
+
+    var facts = new List<(string Icon, string Value, string Label)>();
+    if (Model.Bedrooms is > 0) facts.Add(("bi-door-open", Model.Bedrooms.Value.ToString(culture), L("public.property.beds")));
+    if (Model.Bathrooms is > 0) facts.Add(("bi-droplet", Model.Bathrooms.Value.ToString(culture), L("public.property.baths")));
+    if (Model.Area is > 0) facts.Add(("bi-aspect-ratio", Model.Area.Value.ToString("#,0.##", culture), string.IsNullOrWhiteSpace(Model.AreaUnit) ? "sqft" : Model.AreaUnit!));
+    if (Model.Garages is > 0) facts.Add(("bi-car-front", Model.Garages.Value.ToString(culture), L("public.property.parking")));
+    if (Model.YearBuilt is > 0) facts.Add(("bi-calendar3", Model.YearBuilt.Value.ToString(culture), L("public.property.yearBuilt")));
+
+    var details = new List<(string Label, string? Value)>
+    {
+        (L("public.property.reference"), reference),
+        (L("public.property.type"), Model.PropertyType?.DisplayName(Lang)),
+        (L("public.property.purpose"), Model.PropertyCategory?.DisplayName(Lang)),
+        (L("shared.status"), statusKey != null ? L(statusKey) : L("public.status.available")),
+        (L("public.property.area"), Model.City),
+        (L("public.property.district"), Model.State),
+        (L("public.property.zip"), Model.ZipCode),
+        (L("public.property.country"), Model.Country),
+        (L("public.property.priceTerms"), Model.IsNegotiable ? L("public.property.negotiable") : L("public.property.fixed")),
+    };
+    var videoEmbed = BakkahHolding.Application.Common.SafeUrl.VideoEmbedOrNull(Model.VideoUrl);
+    var tourUrl = BakkahHolding.Application.Common.SafeUrl.HttpOrNull(Model.VirtualTourUrl);
+    var agentEmails = agent != null ? await AgentRoles.GetAgentRoleEmailsAsync() : null;
+    var agentIsPublic = agent != null && BakkahHolding.Application.Common.PublicAgentFilter.IsPubliclyVisible(agent, agentEmails!);
+    var agentIsOwner = agent != null && BakkahHolding.Application.Common.PublicAgentFilter.IsOwnerOnly(agent.Bio, agent.Email, agentEmails!);
+}
+
+@if (ViewBag.NotPublished == true)
+{
+    <div class="pd-notice"><div class="container"><i class="bi bi-eye-slash" aria-hidden="true"></i> @L("public.property.notPublished")</div></div>
+}
+
+<article class="section-sm pd-page" itemscope itemtype="https://schema.org/RealEstateListing">
+    <div class="container">
+        <ol class="breadcrumb" aria-label="@L("public.nav.breadcrumb")">
+            <li><a href="/">@L("public.nav.home")</a></li>
+            <li><a asp-controller="Property" asp-action="Index">@L("public.nav.properties")</a></li>
+            @if (!string.IsNullOrWhiteSpace(Model.City)) { <li><a asp-controller="Property" asp-action="Index" asp-route-city="@Model.City">@Model.City</a></li> }
+            <li aria-current="page">@title</li>
+        </ol>
+
+        <header class="pd-head">
+            <div>
+                <div class="cluster">
+                    @if (statusKey != null) { <span class="badge @(Model.Status == PropertyStatus.Sold ? "badge-danger" : "badge-warning")">@L(statusKey)</span> }
+                    else { <span class="badge badge-primary">@(isRent ? L("public.property.forRent") : L("public.property.forSale"))</span> }
+                    @if (!string.IsNullOrWhiteSpace(Model.PropertyType?.Name)) { <span class="badge">@Model.PropertyType!.DisplayName(Lang)</span> }
+                    @if (Model.IsFeatured) { <span class="badge badge-info"><i class="bi bi-stars" aria-hidden="true"></i> @L("public.property.featured")</span> }
+                    @if (Model.IsVerified) { <span class="badge badge-success"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> @L("public.property.verified")</span> }
+                </div>
+                <h1 itemprop="name">@title</h1>
+                @if (!string.IsNullOrWhiteSpace(location)) { <p class="text-muted mb-0"><i class="bi bi-geo-alt" aria-hidden="true"></i> @location</p> }
+            </div>
+            <div class="pd-price">
+                <small>@(isRent ? L("public.property.rentLabel") : L("public.property.askingPrice"))</small>
+                <strong>
+                    @if (amount > 0) { @Money(amount, Model.CurrencyCode) @if (periodKey != null) { <span class="small">/ @L(periodKey)</span> } }
+                    else { @L("public.property.priceOnRequest") }
+                </strong>
+                @if (priceNote != null) { <span class="text-muted small">@priceNote</span> }
+                @if (amount > 0) { <span class="badge @(Model.IsNegotiable ? "badge-success" : "")">@(Model.IsNegotiable ? L("public.property.negotiable") : L("public.property.fixed"))</span> }
+                <div class="cluster center-row mt-1">
+                    <button type="button" class="btn btn-outline btn-icon" data-fav data-property-id="@Model.Id" aria-pressed="false" title="@L("public.js.favAdd")" aria-label="@L("public.js.favAdd")"><i class="bi bi-heart" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-outline btn-icon" data-compare data-property-id="@Model.Id" data-title="@title" data-image="@(Model.FeaturedImage ?? "")" aria-pressed="false" title="@L("public.compare.add")" aria-label="@L("public.compare.add")"><i class="bi bi-arrows-angle-expand" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-outline btn-icon" data-share data-title="@title" title="@L("public.property.share")" aria-label="@L("public.property.share")"><i class="bi bi-share" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-outline btn-icon" data-print title="@L("public.property.print")" aria-label="@L("public.property.print")"><i class="bi bi-printer" aria-hidden="true"></i></button>
+                </div>
+            </div>
+        </header>
+
+        @if (!hasPhotos)
+        {
+            <div class="pd-nophoto">
+                <i class="bi bi-camera" aria-hidden="true"></i>
+                <strong>@L("public.property.noPhotos")</strong>
+                <span>@L("public.property.noPhotosText")</span>
+            </div>
+        }
+        else
+        {
+            <section class="pd-gallery pd-gallery--n@(mosaic.Count)" aria-label="@L("public.property.photos")">
+                <div class="pd-mosaic">
+                    @for (var i = 0; i < mosaic.Count; i++)
+                    {
+                        <button type="button" class="pd-tile" data-gallery-open="@i" aria-label="@L("public.property.openPhoto", i + 1)">
+                            <img src="@mosaic[i].Path" alt="@mosaic[i].Caption" loading="@(i == 0 ? "eager" : "lazy")" decoding="async" />
+                            @if (i == mosaic.Count - 1 && gallery.Count > mosaic.Count) { <span class="pd-tile-more">+@(gallery.Count - mosaic.Count)</span> }
+                        </button>
+                    }
+                </div>
+                @if (gallery.Count > 1)
+                {
+                    <div><button type="button" class="btn btn-outline btn-sm" data-gallery-open="0"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> @L("public.property.showAllPhotos", gallery.Count)</button></div>
+                }
+            </section>
+        }
+
+        @if (facts.Count > 0)
+        {
+            <ul class="pd-facts">
+                @foreach (var f in facts)
+                {
+                    <li><i class="bi @f.Icon" aria-hidden="true"></i><strong>@f.Value</strong><span>@f.Label</span></li>
+                }
+            </ul>
+        }
+
+        <div class="pd-layout">
+            <div>
+                <section class="pd-block">
+                    <span class="eyebrow">@L("public.property.overview")</span>
+                    <h2>@L("public.property.about")</h2>
+                    <div class="pd-desc" itemprop="description">@(string.IsNullOrWhiteSpace(description) ? L("public.property.noDescription") : description)</div>
+                </section>
+
+                @if (facilities.Length > 0)
+                {
+                    <section class="pd-block">
+                        <span class="eyebrow">@L("public.property.lifestyle")</span>
+                        <h2>@L("public.property.amenities")</h2>
+                        <ul class="pd-amenities">
+                            @foreach (var facility in facilities) { <li><i class="bi bi-check2" aria-hidden="true"></i>@facility</li> }
+                        </ul>
+                    </section>
+                }
+
+                <section class="pd-block">
+                    <span class="eyebrow">@L("public.property.glance")</span>
+                    <h2>@L("public.property.details")</h2>
+                    <dl class="kv">
+                        @foreach (var d in details.Where(d => !string.IsNullOrWhiteSpace(d.Value))) { <dt>@d.Label</dt><dd>@d.Value</dd> }
+                        @foreach (var f in facts) { <dt>@f.Label</dt><dd>@f.Value</dd> }
+                    </dl>
+                </section>
+
+                @if (videoEmbed != null || tourUrl != null)
+                {
+                    <section class="pd-block">
+                        <span class="eyebrow">@L("public.property.experience")</span>
+                        <h2>@L("public.property.videoTour")</h2>
+                        @if (videoEmbed != null)
+                        {
+                            <div class="pd-video">
+                                <iframe src="@videoEmbed" title="@L("public.property.videoTour")" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+                                        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                                        sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" allowfullscreen></iframe>
+                            </div>
+                        }
+                        @if (tourUrl != null)
+                        {
+                            <a href="@tourUrl" target="_blank" rel="noopener noreferrer" class="btn btn-outline mt-2"><i class="bi bi-badge-vr" aria-hidden="true"></i> @L("public.property.virtualTour")</a>
+                        }
+                    </section>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(mapQuery))
+                {
+                    <section class="pd-block">
+                        <span class="eyebrow">@L("public.property.neighbourhood")</span>
+                        <h2>@L("public.property.location")</h2>
+                        <div class="pd-map">
+                            <iframe src="https://maps.google.com/maps?q=@mapQuery&amp;output=embed" title="@L("public.property.mapOf", title)" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+                        </div>
+                        <p class="mt-1"><a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=@mapQuery" target="_blank" rel="noopener noreferrer">@L("public.property.openMaps") <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></p>
+                    </section>
+                }
+
+                @if (Can(Permissions.Properties.View) && !string.IsNullOrEmpty((string?)ViewBag.CreatorName))
+                {
+                    <section class="pd-block card card-body">
+                        <span class="eyebrow"><i class="bi bi-shield-lock" aria-hidden="true"></i> @L("public.property.adminOnly")</span>
+                        <h2 class="h4">@L("public.property.submittedBy")</h2>
+                        <dl class="kv">
+                            <dt>@L("shared.name")</dt><dd>@((string)ViewBag.CreatorName)</dd>
+                            <dt>@L("shared.email")</dt><dd>@((string?)ViewBag.CreatorEmail ?? "-")</dd>
+                            <dt>@L("shared.phone")</dt><dd>@((string?)ViewBag.CreatorPhone ?? "-")</dd>
+                        </dl>
+                    </section>
+                }
+            </div>
+
+            <aside class="pd-aside" aria-label="@L("public.property.contactBox")">
+                <div class="card card-body stack">
+                    @if (isRent) { @await Html.PartialAsync("_PropertyRentAction", actionModel) }
+                    else { @await Html.PartialAsync("_PropertyBookAction", actionModel) }
+
+                    @if (agent != null)
+                    {
+                        <div class="pd-agent">
+                            <img src="@(string.IsNullOrEmpty(agent.Photo) ? "/images/agent-placeholder.jpg" : agent.Photo)" alt="" loading="lazy" />
+                            <div>
+                                <small>@(agentIsOwner && !agentIsPublic ? L("public.property.listedByOwner") : L("public.property.consultant"))</small>
+                                @if (agentIsPublic) { <a class="fw-bold" asp-controller="Agents" asp-action="Details" asp-route-id="@agent.Id">@agent.Name</a> }
+                                else { <strong>@agent.Name</strong> }
+                            </div>
+                        </div>
+                    }
+                    <div class="cluster">
+                        @if (!string.IsNullOrWhiteSpace(callNumber)) { <a href="tel:@callNumber" class="btn btn-dark btn-sm"><i class="bi bi-telephone" aria-hidden="true"></i> @L("public.property.call")</a> }
+                        @if (!string.IsNullOrWhiteSpace(whatsappNumber)) { <a href="https://wa.me/@whatsappNumber?text=@whatsappText" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a> }
+                        @if (!string.IsNullOrWhiteSpace(agent?.Email)) { <a href="mailto:@agent!.Email?subject=@encodedTitle" class="btn btn-outline btn-sm btn-icon" aria-label="@L("shared.email")"><i class="bi bi-envelope" aria-hidden="true"></i></a> }
+                    </div>
+
+                    <div class="divider-text">@L("public.property.orViewing")</div>
+                    <form asp-controller="Contact" asp-action="SendAjax" method="post" data-ajax-form>
+                        <input type="hidden" name="PropertyId" value="@Model.Id" />
+                        <input type="hidden" name="Subject" value="@L("public.property.viewingSubject", title, reference)" />
+                        <partial name="_LeadHoneypot" />
+                        <div class="form-group"><label class="label" for="pdName">@L("public.contact.name")</label><input class="input" id="pdName" name="Name" required maxlength="100" autocomplete="name" /></div>
+                        <div class="form-group"><label class="label" for="pdEmail">@L("shared.email")</label><input class="input" id="pdEmail" type="email" name="Email" required maxlength="200" autocomplete="email" /></div>
+                        <div class="form-group"><label class="label" for="pdPhone">@L("shared.phone")</label><input class="input" id="pdPhone" type="tel" name="Phone" maxlength="30" autocomplete="tel" inputmode="tel" /></div>
+                        <div class="form-group"><label class="label" for="pdMsg">@L("public.contact.message")</label><textarea class="textarea" id="pdMsg" name="Message" rows="3" required maxlength="2000">@L("public.property.viewingMessage", title, reference)</textarea></div>
+                        <partial name="_LeadConsent" model="@("pd")" />
+                        <button type="submit" class="btn btn-primary btn-block">@L("public.property.requestViewing")</button>
+                        <p class="form-hint" data-form-status role="status" aria-live="polite"></p>
+                    </form>
+                </div>
+
+                <div class="pd-share">
+                    <span>@L("public.property.share")</span>
+                    <a href="https://www.facebook.com/sharer/sharer.php?u=@encodedUrl" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="bi bi-facebook" aria-hidden="true"></i></a>
+                    <a href="https://wa.me/?text=@(encodedTitle)%20@encodedUrl" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>
+                    <a href="https://www.linkedin.com/sharing/share-offsite/?url=@encodedUrl" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="bi bi-linkedin" aria-hidden="true"></i></a>
+                    <a href="https://twitter.com/intent/tweet?url=@encodedUrl&amp;text=@encodedTitle" target="_blank" rel="noopener noreferrer" aria-label="X"><i class="bi bi-twitter-x" aria-hidden="true"></i></a>
+                    <button type="button" data-copy-link aria-label="@L("public.property.copyLink")"><i class="bi bi-link-45deg" aria-hidden="true"></i></button>
+                </div>
+            </aside>
+        </div>
+
+        @if (related.Count > 0)
+        {
+            <section class="section-sm">
+                <div class="section-head row-between">
+                    <div><span class="eyebrow">@L("public.property.similarEyebrow")</span><h2>@L("public.property.similar")</h2></div>
+                    <a class="link-arrow" asp-controller="Property" asp-action="Index" asp-route-city="@Model.City">@L("shared.viewAll") <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </div>
+                <div class="grid grid-3">
+                    @foreach (var property in related) { <div>@await Html.PartialAsync("Components/_PropertyCard", property)</div> }
+                </div>
+            </section>
+        }
+    </div>
+</article>
+
+<div class="pd-mobile-bar">
+    <div><small class="text-muted">@(isRent ? L("public.property.rentLabel") : L("public.property.askingPrice"))</small><br /><strong>@(amount > 0 ? Money(amount, Model.CurrencyCode) : L("public.property.priceOnRequest"))</strong></div>
+    @if (!string.IsNullOrWhiteSpace(callNumber)) { <a href="tel:@callNumber" class="btn btn-primary btn-sm"><i class="bi bi-telephone" aria-hidden="true"></i> @L("public.property.call")</a> }
+    else { <a href="/Contact?subject=@Uri.EscapeDataString(title)" class="btn btn-primary btn-sm">@L("shared.contactUs")</a> }
+</div>
+
+@if (hasPhotos)
+{
+    <div class="viewer" id="photoViewer" role="dialog" aria-modal="true" aria-label="@L("public.property.photos")" tabindex="-1">
+        <div class="viewer-top">
+            <span data-viewer-count></span>
+            <span class="fw-bold">@title</span>
+            <button type="button" class="viewer-close" data-viewer-close aria-label="@L("shared.close")"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <div class="viewer-stage">
+            <button type="button" class="viewer-nav prev" data-viewer-prev aria-label="@L("shared.previous")"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <img data-viewer-img alt="" />
+            <button type="button" class="viewer-nav next" data-viewer-next aria-label="@L("shared.next")"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <p class="viewer-caption" data-viewer-caption></p>
+    </div>
+    <script type="application/json" id="gallery-data">@Html.Raw(galleryJson)</script>
+}

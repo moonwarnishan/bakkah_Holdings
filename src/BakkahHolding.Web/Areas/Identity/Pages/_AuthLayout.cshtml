@@ -1,0 +1,68 @@
+@using System.Text.Json
+@{
+    var siteName = Pick(Site.Branding.SiteName);
+    var logoLight = Site.Branding.LogoLight;
+    var logoDark = string.IsNullOrWhiteSpace(Site.Branding.LogoDark) ? logoLight : Site.Branding.LogoDark;
+    var jsText = new Dictionary<string, string>
+    {
+        ["genericError"] = L("shared.error.generic"),
+        ["script"] = L("public.auth.socialScript"),
+        ["socialFailed"] = L("public.auth.socialFailed"),
+        ["socialLoading"] = L("public.auth.socialLoading"),
+        ["socialUnavailable"] = L("public.auth.socialUnavailable")
+    };
+}
+<!DOCTYPE html>
+<html lang="@Lang" dir="ltr" data-theme="@ThemeAttribute">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] - @siteName</title>
+    @if (!string.IsNullOrWhiteSpace(Site.Branding.Favicon))
+    {
+        <link rel="icon" href="@Site.Branding.Favicon" />
+    }
+    <link rel="stylesheet" href="~/css/bakkah-fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/bakkah.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/modules/public.css" asp-append-version="true" />
+    @await Component.InvokeAsync("ThemeStyle")
+</head>
+<body class="auth-body">
+    <a class="skip-link" href="#main">@L("shared.skipToContent")</a>
+    <header class="auth-top">
+        <a class="brand" href="/" aria-label="@siteName">
+            @if (!string.IsNullOrWhiteSpace(logoLight))
+            {
+                <img class="logo-light" src="@logoLight" alt="@siteName" />
+                <img class="logo-dark" src="@logoDark" alt="" aria-hidden="true" />
+            }
+            else
+            {
+                <span>@siteName</span>
+            }
+        </a>
+        <div class="header-actions">
+            <div class="lang-switch" role="group" aria-label="@L("shared.language")">
+                <a href="/Localization/Set?culture=en&amp;returnUrl=@LangReturnUrl" data-lang-switch="en" class="@(Lang == "en" ? "active" : "")" lang="en" title="@L("shared.english")">EN</a>
+                <a href="/Localization/Set?culture=bn&amp;returnUrl=@LangReturnUrl" data-lang-switch="bn" class="@(Lang == "bn" ? "active" : "")" lang="bn" title="@L("shared.bangla")">বাং</a>
+            </div>
+            @if (Site.Localization.DarkModeEnabled)
+            {
+                <button type="button" class="theme-toggle" data-theme-toggle aria-label="@L("shared.theme.toggle")" title="@L("shared.theme.toggle")">
+                    <i class="bi bi-sun icon-sun" aria-hidden="true"></i><i class="bi bi-moon-stars icon-moon" aria-hidden="true"></i>
+                </button>
+            }
+            <a class="btn btn-outline btn-sm" href="/"><i class="bi bi-house" aria-hidden="true"></i> @L("public.nav.home")</a>
+        </div>
+    </header>
+    <main id="main" class="auth-wrap">
+        @RenderBody()
+    </main>
+    <script type="application/json" id="bk-i18n">@Html.Raw(JsonSerializer.Serialize(jsText))</script>
+    <script src="~/js/bakkah.js" asp-append-version="true"></script>
+    <script src="~/js/auth.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

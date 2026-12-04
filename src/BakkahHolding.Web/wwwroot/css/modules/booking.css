@@ -1,0 +1,46 @@
+/* M8 Booking & installments. Tokens only (see DESIGN-SYSTEM.md); logical properties so Bangla/RTL-safe. */
+
+.booking-layout { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 992px) { .booking-layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; } }
+
+.booking-property { display: flex; flex-direction: column; gap: .75rem; }
+.booking-property img { inline-size: 100%; block-size: 200px; object-fit: cover; border-radius: var(--radius); background: var(--surface-alt); }
+.booking-property .booking-price { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+
+.booking-options { display: grid; gap: .75rem; }
+.booking-option { display: flex; gap: .75rem; align-items: flex-start; padding: 1rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+.booking-option:hover { border-color: var(--primary); }
+.booking-option input { margin-block-start: .3rem; accent-color: var(--primary); }
+.booking-option:has(input:checked) { border-color: var(--primary); box-shadow: var(--shadow-sm); }
+.booking-option .booking-option-title { font-weight: 700; color: var(--ink); }
+.booking-option .booking-option-desc { color: var(--ink-soft); font-size: .875rem; }
+
+.booking-installment-panel { padding: 1rem; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-alt); }
+.booking-installment-panel[hidden] { display: none; }
+.booking-preview { margin-block-start: .75rem; }
+.booking-preview[hidden] { display: none; }
+.booking-preview-error { color: var(--danger); font-size: .875rem; }
+
+.booking-due { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1.25rem; border-radius: var(--radius-lg); background: var(--surface-alt); border: 1px solid var(--border); }
+.booking-due .booking-due-amount { font-size: 1.75rem; font-weight: 800; color: var(--primary); }
+
+.booking-hold { display: flex; gap: .5rem; align-items: center; color: var(--warning); font-weight: 600; }
+
+.booking-panel { display: flex; flex-direction: column; gap: .75rem; }
+.booking-panel .booking-panel-price { font-size: 1.25rem; font-weight: 800; color: var(--ink); }
+.booking-panel .booking-panel-note { color: var(--ink-soft); font-size: .875rem; margin: 0; }
+
+.schedule-table td.num, .schedule-table th.num { text-align: end; white-space: nowrap; }
+.schedule-table tr.is-overdue td { color: var(--danger); }
+.schedule-table tr.is-paid td { color: var(--ink-soft); }
+.schedule-actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+
+.booking-progress { min-inline-size: 120px; }
+.booking-filter { display: flex; gap: .5rem; flex-wrap: wrap; align-items: end; }
+.booking-filter .input, .booking-filter .select { min-inline-size: 160px; }
+.booking-note-flag { color: var(--danger); font-weight: 600; }
+
+.booking-bar { inline-size: 100%; block-size: .5rem; appearance: none; border: 0; border-radius: var(--radius-pill); background: var(--surface-alt); overflow: hidden; accent-color: var(--primary); }
+.booking-bar::-webkit-progress-bar { background: var(--surface-alt); }
+.booking-bar::-webkit-progress-value { background: var(--primary); border-radius: var(--radius-pill); }
+.booking-bar::-moz-progress-bar { background: var(--primary); border-radius: var(--radius-pill); }

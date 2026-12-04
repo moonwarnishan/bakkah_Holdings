@@ -1,0 +1,80 @@
+@model SocialFormViewModel
+@{
+    ViewData["Title"] = L("settings.social.title");
+    var rows = Model.Rows.Count > 0 ? Model.Rows : new List<SocialRowVm>();
+
+    void Row(SocialRowVm r)
+    {
+        <div class="sc-row" data-sc-row>
+            <div class="form-group">
+                <label class="label">@L("settings.social.key")</label>
+                <input class="input" type="text" name="sl_key" value="@r.Key" list="sc-social-keys" maxlength="30" required />
+            </div>
+            <div class="form-group sc-grow">
+                <label class="label">@L("settings.social.url")</label>
+                <input class="input" type="url" name="sl_url" value="@r.Url" maxlength="500" placeholder="https://" required />
+            </div>
+            <div class="form-group">
+                <label class="label">@L("settings.social.labelEn")</label>
+                <input class="input" type="text" name="sl_labelEn" value="@r.LabelEn" maxlength="50" lang="en" required />
+            </div>
+            <div class="form-group">
+                <label class="label">@L("settings.social.labelBn")</label>
+                <input class="input" type="text" name="sl_labelBn" value="@r.LabelBn" maxlength="50" lang="bn" />
+            </div>
+            <div class="sc-row-actions">
+                <button type="button" class="btn btn-ghost btn-icon" data-sc-move="up" aria-label="@L("settings.moveUp")"><i class="bi bi-arrow-up"></i></button>
+                <button type="button" class="btn btn-ghost btn-icon" data-sc-move="down" aria-label="@L("settings.moveDown")"><i class="bi bi-arrow-down"></i></button>
+                <button type="button" class="btn btn-ghost btn-icon" data-sc-remove-row aria-label="@L("shared.remove")"><i class="bi bi-trash"></i></button>
+            </div>
+        </div>
+    }
+}
+<partial name="_Assets" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("settings.eyebrow")</p>
+        <h1 class="h2">@L("settings.social.title")</h1>
+        <p class="text-muted">@L("settings.social.desc")</p>
+    </div>
+</div>
+
+<partial name="_SettingsNav" />
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-circle"></i> @Model.Error</div>
+}
+
+<form method="post" asp-area="Admin" asp-controller="SiteSettings" asp-action="Social" class="stack gap-3">
+    <section class="card">
+        <div class="card-header"><h2 class="card-title h4">@L("settings.social.list")</h2></div>
+        <div class="card-body stack gap-2">
+            <p class="form-hint">@L("settings.social.hint")</p>
+            <div class="stack gap-2" data-sc-rows>
+                @foreach (var r in rows) { Row(r); }
+            </div>
+            <div>
+                <button type="button" class="btn btn-outline btn-sm" data-sc-add-row><i class="bi bi-plus-lg"></i> @L("settings.social.add")</button>
+            </div>
+        </div>
+    </section>
+
+    <datalist id="sc-social-keys">
+        @foreach (var key in SocialFormViewModel.SuggestedKeys) { <option value="@key"></option> }
+    </datalist>
+
+    <template data-sc-row-template>
+        @{ Row(new SocialRowVm()); }
+    </template>
+
+    <div class="cluster gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L("shared.saveChanges")</button>
+        <a class="btn btn-outline" asp-area="Admin" asp-controller="SiteSettings" asp-action="Index">@L("shared.cancel")</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/modules/settings-cms.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,64 @@
+@model BakkahHolding.Web.ViewModels.LeadTasks.LeadTaskRowModel
+@using BakkahHolding.Domain.Enums
+@{
+    var t = Model.Item;
+    var open = t.Status == LeadTaskStatus.Open;
+    var priorityTone = t.Priority switch { LeadTaskPriority.High => "danger", LeadTaskPriority.Low => "info", _ => "neutral" };
+    var statusTone = t.Status switch { LeadTaskStatus.Done => "success", LeadTaskStatus.Cancelled => "neutral", _ => t.IsOverdue ? "danger" : "primary" };
+    var rowClass = t.Status == LeadTaskStatus.Open ? (t.IsOverdue ? "lt-row is-overdue" : "lt-row") : "lt-row is-closed";
+}
+<tr class="@rowClass">
+    <td class="lt-main">
+        <span class="lt-title">@t.Title</span>
+        @if (Model.ShowLead)
+        {
+            <a class="lt-lead" href="/Admin/Leads/Details/@t.LeadId">@t.LeadReferenceNo - @t.LeadName</a>
+        }
+        @if (!string.IsNullOrWhiteSpace(t.Description))
+        {
+            <span class="lt-desc">@t.Description</span>
+        }
+        <span class="lt-meta">
+            <span class="badge badge-neutral">@L("leads.taskType." + System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(t.Type.ToString()))</span>
+            <span class="badge badge-@priorityTone">@L("leads.taskPriority." + t.Priority.ToString().ToLowerInvariant())</span>
+        </span>
+    </td>
+    <td class="nowrap">
+        <span class="@(open && t.IsOverdue ? "lt-due is-overdue" : "lt-due")">@LocalDateTime(t.DueAt)</span>
+        <span class="badge badge-@statusTone">@(open && t.IsOverdue ? L("leads.tasks.overdue") : L("leads.taskStatus." + t.Status.ToString().ToLowerInvariant()))</span>
+    </td>
+    <td>@(t.AssignedToName ?? "-")</td>
+    <td class="actions">
+        @if (Model.CanEdit)
+        {
+            if (open)
+            {
+                <details class="lt-complete">
+                    <summary class="btn btn-primary btn-sm">@L("leads.tasks.complete")</summary>
+                    <form asp-area="Admin" asp-controller="LeadTasks" asp-action="Complete" asp-route-id="@t.Id" method="post" class="lt-inline-form">
+                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                        <label class="label" for="outcome-@t.Id">@L("leads.tasks.outcome")</label>
+                        <textarea class="textarea" id="outcome-@t.Id" name="outcome" rows="2" maxlength="1000"></textarea>
+                        <button type="submit" class="btn btn-primary btn-sm">@L("leads.tasks.markDone")</button>
+                    </form>
+                </details>
+                <a class="btn btn-outline btn-sm" asp-area="Admin" asp-controller="LeadTasks" asp-action="Edit" asp-route-id="@t.Id">@L("shared.edit")</a>
+                <form asp-area="Admin" asp-controller="LeadTasks" asp-action="Cancel" asp-route-id="@t.Id" method="post" class="lt-form">
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="btn btn-ghost btn-sm">@L("leads.tasks.cancel")</button>
+                </form>
+            }
+            else
+            {
+                <form asp-area="Admin" asp-controller="LeadTasks" asp-action="Reopen" asp-route-id="@t.Id" method="post" class="lt-form">
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="btn btn-outline btn-sm">@L("leads.tasks.reopen")</button>
+                </form>
+            }
+            <form asp-area="Admin" asp-controller="LeadTasks" asp-action="Delete" asp-route-id="@t.Id" method="post" class="lt-form" data-confirm="@L("leads.tasks.confirmDelete")">
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button type="submit" class="btn btn-ghost btn-sm" aria-label="@L("shared.delete")"><i class="bi bi-trash" aria-hidden="true"></i></button>
+            </form>
+        }
+    </td>
+</tr>

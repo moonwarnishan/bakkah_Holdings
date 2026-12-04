@@ -1,0 +1,34 @@
+/* LM3 Lead tasks, SLA and alerts - module styles (design tokens only, logical properties so RTL-safe, dark mode through the tokens) */
+.lt-section-title { display: flex; align-items: center; gap: .6rem; font-size: 1.05rem; font-weight: 700; margin-block: 1.5rem .75rem; }
+.lt-note { color: var(--ink-soft); font-size: .875rem; }
+.lt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; }
+.lt-filter { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; margin-block-end: 1.25rem; }
+.lt-filter .form-group { margin: 0; min-inline-size: 150px; }
+.lt-check { padding-block-end: .6rem; }
+
+.lt-table .lt-main { min-inline-size: 240px; }
+.lt-title { display: block; font-weight: 700; word-break: break-word; }
+.lt-lead { display: block; font-size: .8rem; color: var(--ink-soft); }
+.lt-lead:hover { color: var(--primary); }
+.lt-desc { display: block; margin-block-start: .25rem; font-size: .85rem; color: var(--ink-soft); white-space: pre-line; word-break: break-word; }
+.lt-meta { display: flex; flex-wrap: wrap; gap: .35rem; margin-block-start: .4rem; }
+.lt-due { display: block; font-size: .85rem; margin-block-end: .25rem; }
+.lt-due.is-overdue { color: var(--danger); font-weight: 700; }
+.lt-row.is-overdue { background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.lt-row.is-closed .lt-title { color: var(--ink-soft); text-decoration: line-through; }
+
+.lt-table .actions { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; align-items: flex-start; }
+.lt-form { display: inline; margin: 0; }
+.lt-complete { position: relative; }
+.lt-complete > summary { list-style: none; cursor: pointer; }
+.lt-complete > summary::-webkit-details-marker { display: none; }
+.lt-inline-form {
+  position: absolute; inset-inline-end: 0; z-index: 5; inline-size: min(320px, 80vw); margin-block-start: .4rem; padding: 1rem; text-align: start;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-md);
+}
+.lt-inline-form .textarea { margin-block-end: .6rem; }
+
+@media (max-width: 860px) {
+  .lt-grid { grid-template-columns: 1fr; }
+  .lt-inline-form { position: static; inline-size: 100%; }
+}

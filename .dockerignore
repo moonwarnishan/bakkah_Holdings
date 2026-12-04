@@ -1,0 +1,69 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Build results
+**/bin/
+**/obj/
+**/out/
+**/publish/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.slnx
+
+# Rider
+.idea/
+
+# VS Code
+.vscode/
+
+# Docker
+**/Dockerfile*
+**/docker-compose*
+.dockerignore
+
+# Documentation
+*.md
+README.md
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Logs
+**/logs/
+*.log
+
+# NuGet
+**/packages/
+*.nupkg
+
+# Test results
+**/TestResults/
+**/*.trx
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Misc
+**/node_modules/
+**/.cache/

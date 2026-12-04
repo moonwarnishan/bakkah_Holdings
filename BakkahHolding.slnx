@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BakkahHolding.Application/BakkahHolding.Application.csproj" />
+    <Project Path="src/BakkahHolding.Domain/BakkahHolding.Domain.csproj" />
+    <Project Path="src/BakkahHolding.Infrastructure/BakkahHolding.Infrastructure.csproj" />
+    <Project Path="src/BakkahHolding.Web/BakkahHolding.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BakkahHolding.Tests/BakkahHolding.Tests.csproj" />
+    <Project Path="tests/BakkahHolding.UiTests/BakkahHolding.UiTests.csproj" />
+  </Folder>
+</Solution>

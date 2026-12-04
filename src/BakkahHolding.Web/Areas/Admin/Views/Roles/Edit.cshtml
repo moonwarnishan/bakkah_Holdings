@@ -1,0 +1,184 @@
+@model RoleEditViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? L("roles.new") : Model.OriginalName;
+    var readOnly = !Model.CanManage;
+    var canRename = Model.IsNew || (!Model.IsSystem && !Model.IsProtected);
+    var groups = Permissions.Definitions.GroupBy(d => d.Group).ToList();
+    var totalKeys = Permissions.AllKeys.Count;
+}
+
+<div class="page-header">
+    <div>
+        <a asp-action="Index" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left"></i> @L("roles.backToRoles")</a>
+    </div>
+    @if (!Model.IsNew)
+    {
+        <div class="cluster">
+            @if (Model.IsProtected)
+            {
+                <span class="badge badge-primary"><i class="bi bi-shield-lock-fill"></i> @L("roles.type.protected")</span>
+            }
+            else if (Model.IsSystem)
+            {
+                <span class="badge badge-info">@L("roles.type.system")</span>
+            }
+            else
+            {
+                <span class="badge badge-neutral">@L("roles.type.custom")</span>
+            }
+            <span class="badge badge-neutral">@L("roles.usersCount", Model.UserCount)</span>
+        </div>
+    }
+</div>
+
+@if (Model.IsProtected)
+{
+    <div class="alert alert-info">@L("roles.protectedNote")</div>
+}
+else if (readOnly && !Model.IsNew)
+{
+    <div class="alert alert-warning">@L("roles.readOnlyNote")</div>
+}
+else if (Model.Grantable.Count < totalKeys)
+{
+    <div class="alert alert-warning">@L("roles.limitedGrantNote")</div>
+}
+
+@if (!Model.IsNew && Model.PendingNew.Count > 0)
+{
+    <div class="alert alert-warning">
+        <strong>@L("roles.newPerms.title")</strong>
+        <p>@L("roles.newPerms.body")</p>
+        <ul>
+            @foreach (var def in Permissions.Definitions.Where(d => Model.PendingNew.Contains(d.Key)))
+            {
+                <li>@def.Name(Lang) <small class="text-muted">(<code>@def.Key</code>)</small></li>
+            }
+        </ul>
+        @if (!readOnly)
+        {
+            <form asp-action="MarkReviewed" asp-route-id="@Model.OriginalName" method="post">
+                <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-check2-circle"></i> @L("roles.newPerms.markReviewed")</button>
+            </form>
+        }
+    </div>
+}
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger" role="alert">
+        <div asp-validation-summary="All"></div>
+    </div>
+}
+
+<form method="post" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@(Model.IsNew ? null : Model.OriginalName)" data-role-matrix>
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="form-group">
+                <label class="label" for="roleName">@L("roles.field.name")</label>
+                <input id="roleName" name="name" class="input" value="@Model.Name" maxlength="50" autocomplete="off"
+                       @(canRename && !readOnly ? "" : "readonly") required />
+                <div class="form-hint text-muted">@(canRename ? L("roles.field.nameHint") : L("roles.field.nameLocked"))</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body stack-row">
+            <input type="search" class="input" data-perm-filter placeholder="@L("roles.matrix.search")" aria-label="@L("roles.matrix.search")" />
+            <span class="badge badge-primary" data-perm-total>@(Model.IsProtected ? totalKeys : Model.Selected.Count) / @totalKeys</span>
+            @if (!readOnly)
+            {
+                <button type="button" class="btn btn-outline btn-sm" data-select-all="all">@L("roles.matrix.selectAll")</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-select-all="none">@L("roles.matrix.clearAll")</button>
+            }
+        </div>
+    </div>
+
+    <div class="stack">
+        @foreach (var group in groups)
+        {
+            var gid = "grp-" + group.Key;
+            var first = group.First();
+            var items = group.ToList();
+            var selectedCount = items.Count(d => Model.IsProtected || Model.Selected.Contains(d.Key));
+            var changeable = items.Count(d => !readOnly && Model.Grantable.Contains(d.Key));
+            <div class="card" data-perm-group="@gid">
+                <div class="card-header flex between center-y">
+                    <label class="check">
+                        <input type="checkbox" data-group-toggle="@gid" aria-label="@L("roles.matrix.selectGroup", first.GroupName(Lang))"
+                               @(changeable == 0 ? "disabled" : "") @(selectedCount == items.Count ? "checked" : "") />
+                        <span>@first.GroupName(Lang)</span>
+                    </label>
+                    <span class="badge badge-neutral" data-group-count="@gid">@selectedCount / @items.Count</span>
+                </div>
+                <div class="card-body">
+                    <div class="grid grid-auto">
+                        @foreach (var def in items)
+                        {
+                            var isChecked = Model.IsProtected || Model.Selected.Contains(def.Key);
+                            var canTick = !readOnly && Model.Grantable.Contains(def.Key);
+                            var other = Lang == "bn" ? def.NameEn : def.NameBn;
+                            <label class="check" data-perm-item data-search="@((def.NameEn + " " + def.NameBn + " " + def.Key + " " + def.GroupEn + " " + def.GroupBn).ToLowerInvariant())">
+                                <input type="checkbox" name="permissions" value="@def.Key" data-group="@gid"
+                                       @(isChecked ? "checked" : "") @(canTick ? "" : "disabled") />
+                                <span>
+                                    <span class="fw-semibold">@def.Name(Lang)</span>
+                                    <br /><small class="text-muted">@other &middot; <code>@def.Key</code></small>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!readOnly)
+    {
+        <div class="stack-row mt-3">
+            <button type="submit" class="btn btn-primary">@(Model.IsNew ? L("roles.create") : L("shared.saveChanges"))</button>
+            <a asp-action="Index" class="btn btn-outline">@L("shared.cancel")</a>
+        </div>
+    }
+</form>
+
+@if (!Model.IsNew)
+{
+    <div class="card mt-4">
+        <div class="card-header">@L("roles.members.title") (@Model.UserCount)</div>
+        <div class="card-body">
+            @if (Model.Members.Count == 0)
+            {
+                <div class="text-muted">@L("roles.members.none")</div>
+            }
+            else
+            {
+                <div class="stack">
+                    @foreach (var m in Model.Members)
+                    {
+                        <div class="flex between center-y">
+                            <span><span class="fw-semibold">@m.FullName</span> <span class="text-muted">@m.Email</span></span>
+                            <a asp-permission="users.assignRoles" asp-controller="Users" asp-action="Roles" asp-route-id="@m.UserId" class="btn btn-ghost btn-sm">@L("roles.members.manage")</a>
+                        </div>
+                    }
+                    @if (Model.UserCount > Model.Members.Count)
+                    {
+                        <div class="text-muted">@L("roles.members.more", Model.UserCount - Model.Members.Count)</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (!Model.IsProtected && !Model.IsSystem && Model.UserCount == 0)
+    {
+        <form asp-permission="roles.manage" asp-action="Delete" asp-route-id="@Model.OriginalName" method="post" class="mt-3" data-confirm="@L("roles.confirmDelete", Model.OriginalName)">
+            <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i> @L("roles.delete")</button>
+        </form>
+    }
+}
+
+@section Scripts {
+    <script src="~/js/modules/roles.js" asp-append-version="true"></script>
+}

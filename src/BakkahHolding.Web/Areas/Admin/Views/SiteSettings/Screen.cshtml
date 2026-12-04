@@ -1,0 +1,60 @@
+@model SettingsFormViewModel
+@* Generic settings screen (Branding, Contact, Footer, SEO, Language and currency, Email branding). Fields come from SettingsScreens. *@
+@{
+    ViewData["Title"] = L(Model.TitleKey);
+}
+<partial name="_Assets" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("settings.eyebrow")</p>
+        <h1 class="h2">@L(Model.TitleKey)</h1>
+        <p class="text-muted">@L(Model.DescriptionKey)</p>
+    </div>
+</div>
+
+<partial name="_SettingsNav" />
+
+@if (Model.HasErrors)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-circle"></i> @L("settings.fixErrors")</div>
+}
+
+<form method="post" enctype="multipart/form-data" asp-area="Admin" asp-controller="SiteSettings" asp-action="@Model.Action" class="stack gap-3" novalidate>
+
+    @foreach (var section in Model.Sections)
+    {
+        <section class="card">
+            <div class="card-header"><h2 class="card-title h4">@L(section.TitleKey)</h2></div>
+            <div class="card-body stack gap-2">
+                @foreach (var field in section.Fields)
+                {
+                    <partial name="_Field" model="new FieldVm(Model, field)" />
+                }
+            </div>
+        </section>
+    }
+
+    @if (Model.Group == SettingKeys.Groups.Localization)
+    {
+        <section class="card">
+            <div class="card-header"><h2 class="card-title h4">@L("settings.preview.title")</h2></div>
+            <div class="card-body">
+                <p class="text-muted">@L("settings.preview.savedValues")</p>
+                <div class="kv">
+                    <span>@L("settings.preview.amount")</span><strong>@Money(1250000)</strong>
+                    <span>@L("settings.preview.small")</span><strong>@Money(4999.5m)</strong>
+                </div>
+            </div>
+        </section>
+    }
+
+    <div class="cluster gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L("shared.saveChanges")</button>
+        <a class="btn btn-outline" asp-area="Admin" asp-controller="SiteSettings" asp-action="Index">@L("shared.cancel")</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/modules/settings-cms.js" asp-append-version="true"></script>
+}

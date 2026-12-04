@@ -1,0 +1,176 @@
+@model HomeViewModel
+@{
+    ViewData["Title"] = Pick(Site.Branding.SiteName) + (string.IsNullOrWhiteSpace(Pick(Site.Branding.Tagline)) ? "" : " - " + Pick(Site.Branding.Tagline));
+    var featured = Model.FeaturedProperties.Take(6).ToList();
+    var latest = Model.LatestProperties.Where(p => featured.All(f => f.Id != p.Id)).Take(6).ToList();
+    var agents = Model.FeaturedAgents.Take(4).ToList();
+    var testimonials = Model.Testimonials.Take(3).ToList();
+    var blogs = Model.LatestBlogs.Take(3).ToList();
+    var services = Model.FeaturedServices.Take(6).ToList();
+    var team = Model.TeamPreview.Take(4).ToList();
+    var stats = new List<StatItem>();
+    if (Model.TotalProperties > 0) stats.Add(new StatItem(Num(Model.TotalProperties), L("public.home.statProperties")));
+    if (Model.TotalAgents > 0) stats.Add(new StatItem(Num(Model.TotalAgents), L("public.home.statAgents")));
+}
+
+@await Html.PartialAsync("Components/_HeroBanner", Model)
+@await Html.PartialAsync("Components/_SearchBox", new SearchBoxViewModel { PropertyMainTypes = Model.PropertyMainTypes, PropertyTypes = Model.PropertyTypes })
+
+@if (featured.Count > 0)
+{
+    <section class="section" id="featured-properties">
+        <div class="container">
+            <div class="section-head row-between">
+                <div>
+                    <span class="eyebrow">@L("public.home.featuredEyebrow")</span>
+                    <h2>@L("public.home.featuredTitle")</h2>
+                    <p class="lead">@L("public.home.featuredLead")</p>
+                </div>
+                <a class="link-arrow" asp-controller="Property" asp-action="Index">@L("shared.viewAll") <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="grid grid-3">
+                @foreach (var property in featured)
+                {
+                    <div data-reveal>@await Html.PartialAsync("Components/_PropertyCard", property)</div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (services.Count > 0)
+{
+    <section class="section section-alt">
+        <div class="container">
+            <div class="section-head row-between">
+                <div>
+                    <span class="eyebrow">@L("public.home.servicesEyebrow")</span>
+                    <h2>@L("public.home.servicesTitle")</h2>
+                    <p class="lead">@L("public.home.servicesLead")</p>
+                </div>
+                <a class="link-arrow" href="/services">@L("shared.viewAll") <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="grid grid-3">
+                @foreach (var item in services)
+                {
+                    var itemUrl = item.Category != null ? $"/services/{Uri.EscapeDataString(item.Category.Slug)}/{Uri.EscapeDataString(item.Slug)}" : "/services";
+                    <a class="card card-lift media-card" href="@itemUrl" data-reveal>
+                        @if (!string.IsNullOrEmpty(item.Image)) { <span class="mc-image"><img src="@item.Image" alt="" loading="lazy" /></span> }
+                        <span class="card-body">
+                            <span class="card-title">@item.Name(Lang)</span>
+                            @if (!string.IsNullOrWhiteSpace(item.Summary(Lang))) { <span class="text-muted text-line-3">@item.Summary(Lang)</span> }
+                            @if (item.BasePrice is > 0) { <span class="fw-bold text-primary">@L("public.home.servicesFrom") @Money(item.BasePrice.Value, item.Currency)</span> }
+                        </span>
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@await Html.PartialAsync("Components/_ExploreCities", Model.FeaturedAreas)
+
+@await Html.PartialAsync("_MortgageCalculator")
+
+@await Html.PartialAsync("Components/_Stats", stats)
+
+@if (latest.Count > 0)
+{
+    <section class="section section-alt">
+        <div class="container">
+            @await Html.PartialAsync("Components/_SectionHeader", new SectionHeaderModel(L("public.home.latestEyebrow"), L("public.home.latestTitle"), L("public.home.latestLead")))
+            <div class="grid grid-3">
+                @foreach (var property in latest)
+                {
+                    <div data-reveal>@await Html.PartialAsync("Components/_PropertyCard", property)</div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (team.Count > 0)
+{
+    <section class="section">
+        <div class="container">
+            <div class="section-head row-between">
+                <div>
+                    <span class="eyebrow">@L("public.home.teamEyebrow")</span>
+                    <h2>@L("public.home.teamTitle")</h2>
+                </div>
+                <a class="link-arrow" href="/team">@L("shared.viewAll") <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="team-grid">
+                @foreach (var m in team)
+                {
+                    <a class="team-card" href="/team/@Uri.EscapeDataString(m.Slug)" data-reveal>
+                        <img class="team-photo" src="@(string.IsNullOrEmpty(m.Photo) ? "/images/agent-placeholder.jpg" : m.Photo)" alt="@m.Name(Lang)" loading="lazy" />
+                        <div class="team-body">
+                            <h3 class="team-name">@m.Name(Lang)</h3>
+                            <p class="team-role">@m.Role(Lang)</p>
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (agents.Count > 0)
+{
+    <section class="section section-alt">
+        <div class="container">
+            <div class="section-head row-between">
+                <div>
+                    <span class="eyebrow">@L("public.home.agentsEyebrow")</span>
+                    <h2>@L("public.home.agentsTitle")</h2>
+                </div>
+                <a class="link-arrow" asp-controller="Agents" asp-action="Index">@L("shared.viewAll") <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="grid grid-4">
+                @foreach (var agent in agents)
+                {
+                    <div data-reveal>@await Html.PartialAsync("Components/_AgentCard", agent)</div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (testimonials.Count > 0)
+{
+    <section class="section">
+        <div class="container">
+            @await Html.PartialAsync("Components/_SectionHeader", new SectionHeaderModel(L("public.home.testimonialsEyebrow"), L("public.home.testimonialsTitle"), null, true))
+            <div class="grid grid-3">
+                @foreach (var t in testimonials)
+                {
+                    <div data-reveal>@await Html.PartialAsync("Components/_TestimonialCard", t)</div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (blogs.Count > 0)
+{
+    <section class="section section-alt">
+        <div class="container">
+            <div class="section-head row-between">
+                <div>
+                    <span class="eyebrow">@L("public.home.blogEyebrow")</span>
+                    <h2>@L("public.home.blogTitle")</h2>
+                </div>
+                <a class="link-arrow" asp-controller="Blog" asp-action="Index">@L("shared.viewAll") <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="grid grid-3">
+                @foreach (var blog in blogs)
+                {
+                    <div data-reveal>@await Html.PartialAsync("Components/_BlogCard", blog)</div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@await Html.PartialAsync("Components/_CtaSection", new CtaModel(L("public.home.ctaTitle"), L("public.home.ctaText"), L("public.home.ctaButton")))

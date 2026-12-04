@@ -1,0 +1,11 @@
+@model BakkahHolding.Domain.Entities.Lease
+@{
+    var cls = Model.Status switch
+    {
+        BakkahHolding.Domain.Enums.LeaseStatus.Active => "badge-success",
+        BakkahHolding.Domain.Enums.LeaseStatus.Draft => "badge-warning",
+        BakkahHolding.Domain.Enums.LeaseStatus.Terminated => "badge-danger",
+        _ => "badge-neutral"
+    };
+}
+<span class="badge @cls">@L("rent.leaseStatus." + Model.Status)</span>

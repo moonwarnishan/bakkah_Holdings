@@ -1,0 +1,44 @@
+@model Page
+@inject Ganss.Xss.HtmlSanitizer HtmlSanitizer
+@{
+    var title = Model == null ? L("public.page.notFoundTitle") : Pick(Model.Title, Model.TitleBn);
+    var metaTitle = Model == null ? "" : Pick(Model.MetaTitle, Model.MetaTitleBn);
+    ViewData["Title"] = string.IsNullOrWhiteSpace(metaTitle) ? title : metaTitle;
+    if (Model != null)
+    {
+        var metaDesc = Pick(Model.MetaDescription, Model.MetaDescriptionBn);
+        if (string.IsNullOrWhiteSpace(metaDesc)) metaDesc = Pick(Model.Description, Model.DescriptionBn);
+        if (!string.IsNullOrWhiteSpace(metaDesc)) ViewData["MetaDescription"] = metaDesc;
+    }
+    var culture = System.Globalization.CultureInfo.GetCultureInfo(IsBangla ? "bn-BD" : "en-US");
+}
+
+@if (Model == null)
+{
+    <section class="status-page">
+        <div class="container container-narrow">
+            <i class="bi bi-file-earmark-x empty-icon" aria-hidden="true"></i>
+            <h1 class="h2">@L("public.page.notFoundTitle")</h1>
+            <p class="text-muted">@L("public.page.notFoundText")</p>
+            <a class="btn btn-primary" href="/">@L("shared.backToHome")</a>
+        </div>
+    </section>
+}
+else
+{
+    var updated = Model.UpdatedAt ?? Model.CreatedAt;
+    var lead = Pick(Model.Description, Model.DescriptionBn);
+    await Html.RenderPartialAsync("Components/_PageHeader", new PageHeaderModel(title,
+        new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(title) }));
+
+    <section class="section">
+        <div class="container container-narrow">
+            <div class="row-between mb-3">
+                <span class="text-muted small"><i class="bi bi-clock-history" aria-hidden="true"></i> @L("public.page.updated", Date(updated, "d MMMM yyyy"))</span>
+                <button type="button" class="btn btn-outline btn-sm" data-print><i class="bi bi-printer" aria-hidden="true"></i> @L("public.property.print")</button>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(lead)) { <p class="lead">@lead</p> }
+            <div class="prose">@Html.Raw(HtmlSanitizer.Sanitize(Pick(Model.Content, Model.ContentBn).Replace("{{contact_email}}", Site.Contact.Email)))</div>
+        </div>
+    </section>
+}

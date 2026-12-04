@@ -1,0 +1,21 @@
+{
+  "ai.title": "AI assistant",
+  "ai.provider.anthropic": "Anthropic Claude",
+  "ai.provider.openAi": "OpenAI",
+  "ai.provider.gemini": "Google Gemini",
+  "ai.provider.azureOpenAi": "Azure OpenAI",
+  "ai.provider.openRouter": "OpenRouter",
+  "ai.provider.customOpenAiCompatible": "Custom (OpenAI compatible)",
+  "ai.feature.summary": "Lead summary",
+  "ai.feature.suggestReply": "Suggested reply",
+  "ai.feature.nextBestAction": "Next best action",
+  "ai.feature.scoreAssist": "Score assist",
+  "ai.feature.extractFields": "Extract lead details from text",
+  "ai.feature.translate": "Translate",
+  "ai.feature.testConnection": "Connection test",
+  "ai.status.success": "Success",
+  "ai.status.failed": "Failed",
+  "ai.status.blocked": "Blocked",
+  "ai.status.capReached": "Limit reached",
+  "ai.status.disabled": "Disabled"
+}

@@ -1,0 +1,80 @@
+@model List<BakkahHolding.Domain.Entities.Page>
+@{
+    ViewData["Title"] = L("settings.pages.title");
+}
+<partial name="~/Areas/Admin/Views/SiteSettings/_Assets.cshtml" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("settings.nav.pages")</p>
+        <h1 class="h2">@L("settings.pages.title")</h1>
+        <p class="text-muted">@L("settings.pages.desc")</p>
+    </div>
+    @if (Can(Permissions.Pages.Create))
+    {
+        <a class="btn btn-primary" asp-area="Admin" asp-controller="Pages" asp-action="Create"><i class="bi bi-plus-lg"></i> @L("settings.pages.create")</a>
+    }
+</div>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("shared.title")</th>
+                <th>@L("settings.pages.slug")</th>
+                <th>@L("settings.pages.translation")</th>
+                <th>@L("shared.status")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="5" class="table-empty">@L("shared.noData")</td></tr>
+            }
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>
+                        <strong>@Pick(item.Title, item.TitleBn)</strong>
+                        @if (IsBangla ? !string.IsNullOrWhiteSpace(item.Title) : !string.IsNullOrWhiteSpace(item.TitleBn))
+                        {
+                            <div class="text-muted" lang="@(IsBangla ? "en" : "bn")">@(IsBangla ? item.Title : item.TitleBn)</div>
+                        }
+                    </td>
+                    <td><code>/@item.Slug</code></td>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(item.ContentBn))
+                        {
+                            <span class="badge badge-success">@L("settings.pages.bnReady")</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-warning">@L("settings.pages.bnMissing")</span>
+                        }
+                    </td>
+                    <td><span class="badge @(item.IsActive ? "badge-success" : "badge-neutral")">@(item.IsActive ? L("shared.active") : L("shared.inactive"))</span></td>
+                    <td class="actions">
+                        <div class="cluster gap-1">
+                            <a class="btn btn-ghost btn-icon btn-sm" asp-area="" asp-controller="Page" asp-action="Show" asp-route-slug="@item.Slug" target="_blank" rel="noopener" aria-label="@L("shared.view")"><i class="bi bi-eye"></i></a>
+                            @if (Can(Permissions.Pages.Edit))
+                            {
+                                <a class="btn btn-ghost btn-icon btn-sm" asp-area="Admin" asp-controller="Pages" asp-action="Edit" asp-route-id="@item.Id" aria-label="@L("shared.edit")"><i class="bi bi-pencil"></i></a>
+                            }
+                            @if (Can(Permissions.Pages.Delete))
+                            {
+                                <form method="post" asp-area="Admin" asp-controller="Pages" asp-action="Delete" asp-route-id="@item.Id" data-sc-confirm="@L("settings.pages.deleteConfirm")">
+                                    <button type="submit" class="btn btn-ghost btn-icon btn-sm" aria-label="@L("shared.delete")"><i class="bi bi-trash"></i></button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script src="~/js/modules/settings-cms.js" asp-append-version="true"></script>
+}

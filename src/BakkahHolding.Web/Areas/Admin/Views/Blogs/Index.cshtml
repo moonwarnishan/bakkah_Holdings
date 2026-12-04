@@ -1,0 +1,80 @@
+@model List<Blog>
+@{
+    ViewData["Title"] = L("legacy.blog-posts");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.blog-posts")</h4>
+        <p class="text-muted mb-0">@L("legacy.manage-blog-articles")</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary" asp-permission="@Permissions.Blogs.Create">
+        <i class="bi bi-plus-lg me-2"></i>@L("legacy.add-post")
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>@L("legacy.post")</th>
+                        <th>@L("legacy.category")</th>
+                        <th>@L("legacy.status")</th>
+                        <th>@L("legacy.published")</th>
+                        <th class="text-end">@L("legacy.actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var blog in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <img src="@(string.IsNullOrEmpty(blog.FeaturedImage) ? "/images/blog-placeholder.jpg" : blog.FeaturedImage)"
+                                             alt="@blog.Title"
+                                             class="rounded me-3"
+                                             style="width: 80px; height: 50px; object-fit: cover;">
+                                        <strong title="@blog.Title">@blog.Title</strong>
+                                    </div>
+                                </td>
+                                <td>@(blog.BlogCategory?.Name ?? "-")</td>
+                                <td>
+                                    <span class="badge @(blog.IsPublished ? "bg-success" : "bg-warning")">
+                                        @(blog.IsPublished ? "Published" : "Draft")
+                                    </span>
+                                </td>
+                                <td>@DateOrDash(blog.PublishedAt, "MMM dd, yyyy")</td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a asp-action="Edit" asp-route-id="@blog.Id" class="btn btn-sm btn-outline-primary" asp-permission="@Permissions.Blogs.Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form asp-action="Delete" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-post")" asp-permission="@Permissions.Blogs.Delete">
+                                            <input type="hidden" name="id" value="@blog.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5">
+                                <i class="bi bi-journal text-muted" style="font-size: 3rem;"></i>
+                                <p class="text-muted mt-2 mb-0">@L("legacy.no-blog-posts-found")</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

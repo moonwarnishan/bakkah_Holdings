@@ -1,0 +1,220 @@
+@model List<PropertyType>
+@{
+    ViewData["Title"] = L("legacy.property-types");
+    var mainTypes = (List<PropertyMainType>)ViewBag.MainTypes;
+    var propertyCounts = (Dictionary<int, int>)ViewBag.PropertyCounts;
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-settings")
+    </a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.property-types")</h4>
+        <p class="text-muted mb-0">@L("legacy.manage-property-groups-residential-commercial-land")</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4">
+        <!-- Property Groups (Main Types) -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-diagram-3 me-2"></i>@L("legacy.add-property-group")</h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddPropertyMainType" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.group-name") <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="@L("legacy.e-g-residential")" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("settings.f.nameBn")</label>
+                        <input type="text" name="nameBn" class="form-control" maxlength="200" />
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-plus-lg me-2"></i>@L("legacy.add-group")
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-list-ul me-2"></i>@L("legacy.groups-0", (object?)(mainTypes.Count))</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>@L("legacy.name")</th>
+                                <th>@L("legacy.sub-types")</th>
+                                <th class="text-end">@L("legacy.actions")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (mainTypes.Any())
+                            {
+                                @foreach (var group in mainTypes)
+                                {
+                                    <tr>
+                                        <td><strong>@group.Name</strong></td>
+                                        <td><span class="badge bg-secondary">@Model.Count(t => t.PropertyMainTypeId == group.Id)</span></td>
+                                        <td class="text-end">
+                                            <form asp-action="DeletePropertyMainType" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-group-sub-types-under-it-will-become-u")">
+                                                <input type="hidden" name="id" value="@group.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="3" class="text-center py-3">
+                                        <p class="text-muted mb-0">@L("legacy.no-groups-yet")</p>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sub Types -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-plus-lg me-2"></i>@L("legacy.add-sub-type")</h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddPropertyType" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.sub-type-name") <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="@L("legacy.e-g-apartment")" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("settings.f.nameBn")</label>
+                        <input type="text" name="nameBn" class="form-control" maxlength="200" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.group")</label>
+                        <select name="mainTypeId" class="form-select">
+                            <option value="">@L("legacy.ungrouped")</option>
+                            @foreach (var group in mainTypes)
+                            {
+                                <option value="@group.Id">@group.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-plus-lg me-2"></i>@L("legacy.add-sub-type")
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-list me-2"></i>@L("legacy.sub-types-0", (object?)(Model.Count))</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>@L("legacy.name")</th>
+                                <th>@L("legacy.slug")</th>
+                                <th>@L("legacy.group")</th>
+                                <th>@L("legacy.properties")</th>
+                                <th class="text-end">@L("legacy.actions")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Any())
+                            {
+                                @foreach (var group in mainTypes)
+                                {
+                                    foreach (var item in Model.Where(t => t.PropertyMainTypeId == group.Id).OrderBy(t => t.Name))
+                                    {
+                                        <tr>
+                                            <td><strong>@item.Name</strong></td>
+                                            <td><code>@item.Slug</code></td>
+                                            <td>
+                                                <form asp-action="AssignPropertyTypeGroup" method="post" class="d-flex align-items-center gap-1">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <select name="mainTypeId" class="form-select form-select-sm" style="width:auto" data-submit-on-change>
+                                                        <option value="">@L("legacy.ungrouped")</option>
+                                                        @foreach (var g in mainTypes)
+                                                        {
+                                                            <option value="@g.Id" selected="@(g.Id == item.PropertyMainTypeId)">@g.Name</option>
+                                                        }
+                                                    </select>
+                                                </form>
+                                            </td>
+                                            <td><span class="badge bg-primary">@(propertyCounts.GetValueOrDefault(item.Id))</span></td>
+                                            <td class="text-end">
+                                                <form asp-action="DeletePropertyType" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-property-type")">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                foreach (var item in Model.Where(t => t.PropertyMainTypeId == null).OrderBy(t => t.Name))
+                                {
+                                    <tr>
+                                        <td><strong>@item.Name</strong></td>
+                                        <td><code>@item.Slug</code></td>
+                                        <td>
+                                            <form asp-action="AssignPropertyTypeGroup" method="post" class="d-flex align-items-center gap-1">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <select name="mainTypeId" class="form-select form-select-sm" style="width:auto" data-submit-on-change>
+                                                    <option value="">@L("legacy.ungrouped")</option>
+                                                    @foreach (var g in mainTypes)
+                                                    {
+                                                        <option value="@g.Id">@g.Name</option>
+                                                    }
+                                                </select>
+                                            </form>
+                                        </td>
+                                        <td><span class="badge bg-primary">@(propertyCounts.GetValueOrDefault(item.Id))</span></td>
+                                        <td class="text-end">
+                                            <form asp-action="DeletePropertyType" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-property-type")">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">
+                                        <i class="bi bi-building text-muted" style="font-size: 2rem;"></i>
+                                        <p class="text-muted mt-2 mb-0">@L("legacy.no-property-types-found")</p>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

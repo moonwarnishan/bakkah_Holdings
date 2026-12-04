@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/bin/**)",
+      "Read(**/obj/**)",
+      "Read(**/logs/**)",
+      "Read(**/.vs/**)",
+      "Read(**/wwwroot/lib/**)",
+      "Read(**/wwwroot/uploads/**)",
+      "Read(**/wwwroot/assets/fonts/**)",
+      "Read(**/DataProtection-Keys/**)",
+      "Read(**/App_Data/**)",
+      "Read(**/Migrations/*.Designer.cs)",
+      "Read(**/Migrations/ApplicationDbContextModelSnapshot.cs)",
+      "Read(**/tests/BakkahHolding.UiTests/artifacts/**)",
+      "Read(**/*.min.js)",
+      "Read(**/*.min.css)",
+      "Read(**/*.map)",
+      "Read(**/package-lock.json)",
+      "Read(**/*.tgz)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/appsettings.Development.json)",
+      "Read(**/appsettings.*.json)",
+      "Read(../_backup/**)"
+    ],
+    "allow": [
+      "Bash(dotnet build BakkahHolding.slnx)",
+      "Bash(dotnet build src/BakkahHolding.Web)",
+      "Bash(dotnet test tests/BakkahHolding.Tests --filter *)",
+      "Bash(dotnet test tests/BakkahHolding.UiTests --filter *)",
+      "Bash(docker compose ps)",
+      "Bash(git status)",
+      "Bash(git diff *)"
+    ]
+  }
+}

@@ -1,0 +1,249 @@
+@model SmtpSettingsViewModel
+@{
+    ViewData["Title"] = L("legacy.smtp-configuration");
+    var isConfigured = ViewBag.IsConfigured as bool? ?? false;
+    var imap = ViewBag.Imap as BakkahHolding.Application.Interfaces.ImapSettingsDto ?? new();
+}
+
+<div class="mb-4">
+    <nav aria-label="@L("legacy.breadcrumb")">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a asp-controller="SiteSettings" asp-action="Index">@L("legacy.settings")</a></li>
+            <li class="breadcrumb-item active">@L("legacy.smtp-configuration")</li>
+        </ol>
+    </nav>
+    <h4 class="mb-1">@L("legacy.smtp-configuration")</h4>
+    <p class="text-muted mb-0">@L("legacy.configure-email-settings-for-password-reset-and-no")</p>
+</div>
+
+<partial name="_SmtpWarning" />
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-envelope-gear me-2"></i>@L("legacy.email-server-settings")</h6>
+                @if (isConfigured)
+                {
+                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>@L("legacy.configured")</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i>@L("legacy.not-configured")</span>
+                }
+            </div>
+            <div class="card-body">
+                <form asp-action="Smtp" method="post">
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">@L("legacy.smtp-host") <span class="text-danger">*</span></label>
+                            <input type="text" asp-for="Host" class="form-control" placeholder="smtp.gmail.com" />
+                            <small class="text-muted">e.g., smtp.gmail.com, smtp.office365.com, smtp.mailgun.org</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.port") <span class="text-danger">*</span></label>
+                            <input type="number" asp-for="Port" class="form-control" placeholder="587" />
+                            <small class="text-muted">Common: 587 (TLS), 465 (SSL), 25</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.username") <span class="text-danger">*</span></label>
+                            <input type="text" asp-for="Username" class="form-control" placeholder="your-email@gmail.com" />
+                            <small class="text-muted">@L("legacy.usually-your-email-address")</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.password") <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="password" asp-for="Password" class="form-control" id="smtpPassword" value="" autocomplete="new-password"
+                                       placeholder="@(Model.HasPassword ? L("gaps.smtp.password.set") : L("legacy.app-password-or-smtp-password"))" />
+                                <button type="button" class="btn btn-outline-secondary" id="togglePassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <small class="text-muted">@L("legacy.for-gmail-use-an-app-password")@(Model.HasPassword ? " " + L("gaps.smtp.password.keep") : "")</small>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+                    <h6 class="mb-3">@L("legacy.sender-information")</h6>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.from-email") <span class="text-danger">*</span></label>
+                            <input type="email" asp-for="FromEmail" class="form-control" placeholder="noreply@example.com" />
+                            <small class="text-muted">@L("legacy.email-address-that-appears-in-the-from-field")</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.from-name")</label>
+                            <input type="text" asp-for="FromName" class="form-control" placeholder="@L("legacy.bakkah-holding-ltd")" />
+                            <small class="text-muted">@L("legacy.display-name-for-outgoing-emails")</small>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" asp-for="EnableSsl" id="enableSsl">
+                            <label class="form-check-label" for="enableSsl">@L("legacy.enable-ssl-tls")</label>
+                        </div>
+                        <small class="text-muted">@L("legacy.recommended-keep-enabled-for-secure-email-transmis")</small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-2"></i>@L("legacy.save-settings")
+                        </button>
+                        <a asp-controller="SiteSettings" asp-action="Index" class="btn btn-outline-secondary">@L("legacy.cancel")</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-envelope-arrow-down me-2"></i>@L("legacy.incoming-mail-imap-email-replies")</h6>
+                @if (imap.Enabled)
+                {
+                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>@L("legacy.enabled")</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">@L("legacy.off")</span>
+                }
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    @L("legacy.when-a-visitor-answers-a-reply-you-sent-from") <strong>@L("legacy.contact-messages")</strong>@L("legacy.their-email-lands-in-the-mailbox-of-the") <em>@L("legacy.from-email")</em> @L("legacy.above-with-imap-enabled-the-site-checks-that-mailb")
+                </p>
+                <form asp-action="Imap" method="post">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="Enabled" value="true" id="imapEnabled" @(imap.Enabled ? "checked" : "") />
+                        <input type="hidden" name="Enabled" value="false" />
+                        <label class="form-check-label" for="imapEnabled">@L("legacy.read-email-replies-from-the-mailbox")</label>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">@L("legacy.imap-host")</label>
+                            <input type="text" name="Host" value="@imap.Host" class="form-control" placeholder="@L("legacy.leave-blank-to-use-the-smtp-host-e-g-mail-example")" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.port")</label>
+                            <input type="number" name="Port" value="@imap.Port" class="form-control" />
+                            <small class="text-muted">993 (SSL) or 143</small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.username")</label>
+                            <input type="text" name="Username" value="@imap.Username" class="form-control" placeholder="Blank = same as SMTP username" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.password")</label>
+                            <input type="password" name="Password" class="form-control" autocomplete="new-password"
+                                   placeholder="@(imap.HasPassword ? L("gaps.smtp.password.set") : L("gaps.imap.password.sameAsSmtp"))" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.folder")</label>
+                            <input type="text" name="Folder" value="@imap.Folder" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.look-back-days")</label>
+                            <input type="number" name="LookbackDays" value="@imap.LookbackDays" min="1" max="365" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="UseSsl" value="true" id="imapSsl" @(imap.UseSsl ? "checked" : "") />
+                        <input type="hidden" name="UseSsl" value="false" />
+                        <label class="form-check-label" for="imapSsl">@L("legacy.use-ssl-tls")</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-2"></i>@L("legacy.save-imap-settings")</button>
+                </form>
+                <form asp-action="TestImap" method="post" class="mt-2">
+                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-plug me-2"></i>@L("legacy.test-check-mailbox-now")</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-send me-2"></i>@L("legacy.test-connection")</h6>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">@L("legacy.send-a-test-email-to-verify-your-smtp-configuratio")</p>
+                @if (isConfigured)
+                {
+                    <form asp-action="TestSmtp" method="post">
+                        <button type="submit" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-send me-2"></i>@L("legacy.send-test-email")
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <button class="btn btn-outline-secondary w-100" disabled>
+                        <i class="bi bi-send me-2"></i>@L("legacy.configure-smtp-first")
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>@L("legacy.gmail-setup-guide")</h6>
+            </div>
+            <div class="card-body">
+                <ol class="small text-muted ps-3 mb-0">
+                    <li class="mb-2">@L("legacy.enable-2-factor-authentication-in-your-google-acco")</li>
+                    <li class="mb-2">@L("legacy.go-to-google-account-security-app-passwords")</li>
+                    <li class="mb-2">@L("legacy.generate-a-new-app-password-for-mail")</li>
+                    <li class="mb-2">@L("legacy.use-the-16-character-password-in-the-password-fiel")</li>
+                </ol>
+                <hr>
+                <p class="small mb-1"><strong>@L("legacy.gmail-settings")</strong></p>
+                <ul class="small text-muted ps-3 mb-0">
+                    <li>Host: smtp.gmail.com</li>
+                    <li>Port: 587</li>
+                    <li>SSL: Enabled</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-envelope-check me-2"></i>@L("legacy.email-features")</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-2">@L("legacy.when-smtp-is-configured-the-following-features-are")</p>
+                <ul class="small mb-0">
+                    <li class="mb-1"><i class="bi bi-check-circle text-success me-1"></i>@L("legacy.password-reset-emails")</li>
+                    <li class="mb-1"><i class="bi bi-check-circle text-success me-1"></i>@L("legacy.welcome-emails")</li>
+                    <li class="mb-1"><i class="bi bi-check-circle text-success me-1"></i>@L("legacy.contact-form-notifications")</li>
+                    <li><i class="bi bi-check-circle text-success me-1"></i>@L("legacy.property-inquiry-alerts")</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script asp-add-nonce="true">
+    document.getElementById('togglePassword')?.addEventListener('click', function() {
+        var passwordInput = document.getElementById('smtpPassword');
+        var icon = this.querySelector('i');
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+        } else {
+            passwordInput.type = 'password';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+        }
+    });
+</script>
+}

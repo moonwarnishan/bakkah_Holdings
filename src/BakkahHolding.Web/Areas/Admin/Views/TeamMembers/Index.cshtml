@@ -1,0 +1,143 @@
+@model IReadOnlyList<BakkahHolding.Domain.Entities.TeamMember>
+@{
+    ViewData["Title"] = L("team.admin.members.title");
+    var groups = (IReadOnlyList<TeamGroup>)ViewBag.Groups;
+    int? groupId = ViewBag.GroupId as int?;
+    var canManage = Can(Permissions.Team.Manage);
+}
+<link rel="stylesheet" href="~/css/modules/team.css" asp-append-version="true" />
+
+<div class="page-header between center-y">
+    <div>
+        <h1 class="h3">@L("team.admin.members.title")</h1>
+        <p class="text-muted">@L("team.admin.members.subtitle")</p>
+    </div>
+    @if (canManage)
+    {
+        <a asp-action="Create" asp-route-groupId="@groupId" class="btn btn-primary"><i class="bi bi-plus-lg"></i> @L("team.admin.members.add")</a>
+    }
+</div>
+
+@if (groups.Count == 0)
+{
+    <div class="alert alert-info">
+        @L("team.admin.members.needGroup")
+        @if (canManage)
+        {
+            <a asp-controller="TeamGroups" asp-action="Create">@L("team.admin.groups.add")</a>
+        }
+    </div>
+}
+else
+{
+    <form method="get" class="cluster gap-2 mb-2">
+        <select name="groupId" class="select" aria-label="@L("team.admin.field.group")">
+            <option value="">@L("team.admin.members.filterAll")</option>
+            @foreach (var g in groups)
+            {
+                <option value="@g.Id" selected="@(groupId == g.Id)">@g.Name(Lang)</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">@L("team.admin.members.filter")</button>
+    </form>
+}
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>@L("team.admin.field.photo")</th>
+                    <th>@L("team.admin.field.name")</th>
+                    <th>@L("team.admin.field.role")</th>
+                    <th>@L("team.admin.field.group")</th>
+                    <th>@L("team.admin.field.sortOrder")</th>
+                    <th>@L("team.admin.field.status")</th>
+                    <th class="actions">@L("team.admin.action.actions")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="table-empty">@L("team.admin.members.empty")</td></tr>
+                }
+                @for (var i = 0; i < Model.Count; i++)
+                {
+                    var m = Model[i];
+                    var name = m.Name(Lang);
+                    <tr>
+                        <td>
+                            @if (!string.IsNullOrEmpty(m.Photo))
+                            {
+                                <img class="team-admin-thumb" src="@m.Photo" alt="@L("team.public.photoAlt", name)" />
+                            }
+                            else
+                            {
+                                <span class="team-admin-thumb team-admin-thumb-empty" aria-hidden="true"><i class="bi bi-person"></i></span>
+                            }
+                        </td>
+                        <td><strong>@name</strong><div class="text-muted">@m.Slug</div></td>
+                        <td>@m.Role(Lang)</td>
+                        <td>@m.Group?.Name(Lang)</td>
+                        <td>@m.SortOrder</td>
+                        <td>
+                            @if (m.IsActive)
+                            {
+                                <span class="badge badge-success">@L("team.admin.status.active")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-neutral">@L("team.admin.status.hidden")</span>
+                            }
+                        </td>
+                        <td class="actions">
+                            @if (canManage)
+                            {
+                                if (groupId.HasValue)
+                                {
+                                    <form asp-action="Reorder" method="post" class="team-inline-form">
+                                        <input type="hidden" name="groupId" value="@m.TeamGroupId" />
+                                        <input type="hidden" name="id" value="@m.Id" />
+                                        <button type="submit" name="direction" value="up" class="btn btn-ghost btn-sm btn-icon" title="@L("team.admin.action.up")" aria-label="@L("team.admin.action.up")" disabled="@(i == 0)"><i class="bi bi-arrow-up"></i></button>
+                                        <button type="submit" name="direction" value="down" class="btn btn-ghost btn-sm btn-icon" title="@L("team.admin.action.down")" aria-label="@L("team.admin.action.down")" disabled="@(i == Model.Count - 1)"><i class="bi bi-arrow-down"></i></button>
+                                    </form>
+                                }
+                                <form asp-action="ToggleActive" asp-route-id="@m.Id" method="post" class="team-inline-form">
+                                    <button type="submit" class="btn btn-ghost btn-sm btn-icon" title="@L("team.admin.action.toggle")" aria-label="@L("team.admin.action.toggle")"><i class="bi @(m.IsActive ? "bi-eye" : "bi-eye-slash")"></i></button>
+                                </form>
+                                <a asp-action="Edit" asp-route-id="@m.Id" class="btn btn-outline btn-sm">@L("team.admin.action.edit")</a>
+                                <button type="button" class="btn btn-danger btn-sm" data-modal-open="del-@m.Id">@L("team.admin.action.delete")</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (canManage)
+{
+    foreach (var m in Model)
+    {
+        <div class="modal" id="del-@m.Id" role="dialog" aria-modal="true" aria-labelledby="del-title-@m.Id">
+            <div class="modal-backdrop" data-modal-close></div>
+            <div class="modal-dialog">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="del-title-@m.Id">@L("team.admin.action.delete")</h2>
+                    <button type="button" class="modal-close" data-modal-close aria-label="@L("team.admin.action.cancel")">&times;</button>
+                </div>
+                <form asp-action="Delete" asp-route-id="@m.Id" method="post">
+                    <div class="modal-body">
+                        <p>@L("team.admin.members.deleteConfirm")</p>
+                        <p><strong>@m.Name(Lang)</strong></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" data-modal-close>@L("team.admin.action.cancel")</button>
+                        <button type="submit" class="btn btn-danger">@L("team.admin.action.delete")</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}

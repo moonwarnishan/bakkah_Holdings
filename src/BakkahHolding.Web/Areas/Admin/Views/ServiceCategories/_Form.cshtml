@@ -1,0 +1,87 @@
+@using BakkahHolding.Web.ViewModels.Marketplace
+@model ServiceCategoryForm
+@* Shared create/edit form. Fields are plain inputs (no prefix) so POST binding and ModelState keys stay simple. *@
+@{
+    var isNew = Model.Id == 0;
+}
+<form method="post" enctype="multipart/form-data" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id.ToString())">
+    @Html.ValidationSummary(true, "", new { @class = "validation-summary-errors" })
+    <div class="svc-two-col">
+        <div class="card">
+            <div class="card-body">
+                <div class="svc-form-grid">
+                    <div class="form-group">
+                        <label class="label" for="NameEn">@L("services.admin.field.nameEn")</label>
+                        <input class="input" id="NameEn" name="NameEn" value="@Model.NameEn" maxlength="200" required />
+                        @Html.ValidationMessage("NameEn", new { @class = "form-error" })
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="NameBn">@L("services.admin.field.nameBn")</label>
+                        <input class="input" id="NameBn" name="NameBn" value="@Model.NameBn" maxlength="200" />
+                        @Html.ValidationMessage("NameBn", new { @class = "form-error" })
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="DescriptionEn">@L("services.admin.field.descriptionEn")</label>
+                        <textarea class="textarea" id="DescriptionEn" name="DescriptionEn" rows="3" maxlength="1000">@Model.DescriptionEn</textarea>
+                        @Html.ValidationMessage("DescriptionEn", new { @class = "form-error" })
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="DescriptionBn">@L("services.admin.field.descriptionBn")</label>
+                        <textarea class="textarea" id="DescriptionBn" name="DescriptionBn" rows="3" maxlength="1000">@Model.DescriptionBn</textarea>
+                        @Html.ValidationMessage("DescriptionBn", new { @class = "form-error" })
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="Slug">@L("services.admin.field.slug")</label>
+                        <input class="input" id="Slug" name="Slug" value="@Model.Slug" maxlength="150" />
+                        <span class="form-hint">@L("services.admin.field.slugHint")</span>
+                        @Html.ValidationMessage("Slug", new { @class = "form-error" })
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="Icon">@L("services.admin.field.icon")</label>
+                        <input class="input" id="Icon" name="Icon" value="@Model.Icon" maxlength="100" />
+                        <span class="form-hint">@L("services.admin.field.iconHint")</span>
+                        @Html.ValidationMessage("Icon", new { @class = "form-error" })
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="stack">
+            <div class="card">
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="label" for="image">@L("services.admin.field.image")</label>
+                        @if (!string.IsNullOrEmpty(Model.Image))
+                        {
+                            <img class="svc-detail-image mb-2" src="@Model.Image" alt="" />
+                            <label class="check"><input type="checkbox" name="removeImage" value="true" /> @L("services.admin.field.removeImage")</label>
+                        }
+                        <input class="input" id="image" type="file" name="image" accept="image/*" />
+                        <span class="form-hint">@L("services.admin.field.imageHint")</span>
+                        @Html.ValidationMessage("Image", new { @class = "form-error" })
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="label" for="SortOrder">@L("services.admin.field.order")</label>
+                        <input class="input" id="SortOrder" name="SortOrder" type="number" value="@Model.SortOrder" />
+                        @Html.ValidationMessage("SortOrder", new { @class = "form-error" })
+                    </div>
+                    <div class="cluster">
+                        <label class="switch">
+                            <input type="checkbox" name="IsActive" value="true" checked="@Model.IsActive" />
+                            <span class="slider"></span>
+                        </label>
+                        <input type="hidden" name="IsActive" value="false" />
+                        <span>@L("shared.active")</span>
+                    </div>
+                </div>
+            </div>
+            <div class="stack-row">
+                <button type="submit" class="btn btn-primary">@L("shared.save")</button>
+                <a class="btn btn-ghost" asp-action="Index">@L("shared.cancel")</a>
+            </div>
+        </div>
+    </div>
+</form>

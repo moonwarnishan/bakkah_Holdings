@@ -1,0 +1,20 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@model string
+@{
+    var fb = Config.GetSection("Firebase:Web");
+    var apiKey = fb["ApiKey"]; var projectId = fb["ProjectId"];
+    var configured = !string.IsNullOrWhiteSpace(apiKey) && !string.IsNullOrWhiteSpace(projectId);
+}
+@if (configured)
+{
+    <div class="social-auth" data-social-auth
+         data-sdk-app="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"
+         data-sdk-auth="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"
+         data-api-key="@apiKey" data-auth-domain="@fb["AuthDomain"]" data-project-id="@projectId"
+         data-storage-bucket="@fb["StorageBucket"]" data-sender-id="@fb["MessagingSenderId"]" data-app-id="@fb["AppId"]"
+         data-return-url="@Model">
+        <div class="divider-text"><span>@L("public.auth.or")</span></div>
+        <button type="button" class="btn btn-google" data-google-btn><i class="bi bi-google" aria-hidden="true"></i> @L("public.auth.google")</button>
+        <div class="alert alert-danger social-error" data-social-error role="alert" hidden></div>
+    </div>
+}

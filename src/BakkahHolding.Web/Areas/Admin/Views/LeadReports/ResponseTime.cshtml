@@ -1,0 +1,69 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadReportResponseModel
+@using BakkahHolding.Web.Models.Leads.Insights
+@{
+    ViewData["Title"] = L("leads.insights.response.title");
+    var s = Model.Summary;
+    string AgentLabel(BakkahHolding.Application.Interfaces.LeadConversionRow r) => string.IsNullOrEmpty(r.Key) ? L("leads.insights.dim.none.agent") : r.LabelEn;
+    // For this report the service stores the agent average (minutes) in WinRate and the median (minutes) in WonValue.
+    string Minutes(double m) => m < 60 ? L("leads.insights.fmt.minutes", Num((decimal)Math.Round(m, 0)))
+        : m < 1440 ? L("leads.insights.fmt.hours", Num((decimal)Math.Round(m / 60d, 1), 1))
+        : L("leads.insights.fmt.days", Num((decimal)Math.Round(m / 1440d, 1), 1));
+    var chart = s.ByAgent.Where(r => r.Total > 0).Take(15)
+        .Select(r => new LeadChartItem(AgentLabel(r), r.WinRate, Minutes((double)r.WinRate), "info")).ToList();
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header"><h1>@L("leads.insights.reports.title")</h1></div>
+
+<partial name="~/Views/Shared/Leads/_ReportTabs.cshtml" model="Model" />
+<partial name="~/Views/Shared/Leads/_ReportFilter.cshtml" model="Model" />
+
+<div class="lr-kpis">
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.response.measured")</span><span class="lr-kpi-value">@Num(s.Measured)</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.response.average")</span><span class="lr-kpi-value">@(s.Measured == 0 ? "-" : Minutes(s.AverageMinutes))</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.response.median")</span><span class="lr-kpi-value">@(s.Measured == 0 ? "-" : Minutes(s.MedianMinutes))</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.response.within")</span><span class="lr-kpi-value is-good">@Num(s.WithinSla)</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.response.breached")</span><span class="lr-kpi-value @(s.BreachedSla > 0 ? "is-bad" : "")">@Num(s.BreachedSla)</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.response.slaOff")</span><span class="lr-kpi-value">@Num(s.SlaOff)</span><span class="lr-kpi-sub">@L("leads.insights.response.slaOffHint")</span></div>
+</div>
+
+<div class="lr-grid">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="lr-card-title">@L("leads.insights.response.byAgent")</h2>
+            <partial name="~/Views/Shared/Leads/_BarChart.cshtml" model='new LeadBarChartModel(L("leads.insights.response.byAgent"), chart)' />
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="sr-only">@L("leads.insights.response.byAgent")</caption>
+            <thead>
+                <tr>
+                    <th scope="col">@L("leads.insights.dim.agent")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.response.measured")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.response.average")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.response.median")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.response.within")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.response.breached")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in s.ByAgent)
+                {
+                    <tr>
+                        <td>@AgentLabel(r)</td>
+                        <td class="lr-num">@Num(r.Total)</td>
+                        <td class="lr-num">@(r.Total == 0 ? "-" : Minutes((double)r.WinRate))</td>
+                        <td class="lr-num">@(r.Total == 0 ? "-" : Minutes((double)r.WonValue))</td>
+                        <td class="lr-num">@Num(r.Won)</td>
+                        <td class="lr-num">@Num(r.Lost)</td>
+                    </tr>
+                }
+                @if (!s.ByAgent.Any())
+                {
+                    <tr><td colspan="6" class="table-empty">@L("leads.insights.noData")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

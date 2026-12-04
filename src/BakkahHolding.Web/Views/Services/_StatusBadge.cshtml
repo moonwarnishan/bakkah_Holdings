@@ -1,0 +1,15 @@
+@model BakkahHolding.Domain.Enums.ServiceRequestStatus
+@{
+    var css = Model switch
+    {
+        BakkahHolding.Domain.Enums.ServiceRequestStatus.New => "badge-info",
+        BakkahHolding.Domain.Enums.ServiceRequestStatus.Quoted => "badge-warning",
+        BakkahHolding.Domain.Enums.ServiceRequestStatus.Confirmed => "badge-primary",
+        BakkahHolding.Domain.Enums.ServiceRequestStatus.Assigned => "badge-primary",
+        BakkahHolding.Domain.Enums.ServiceRequestStatus.InProgress => "badge-warning",
+        BakkahHolding.Domain.Enums.ServiceRequestStatus.Completed => "badge-success",
+        BakkahHolding.Domain.Enums.ServiceRequestStatus.Rejected => "badge-danger",
+        _ => "badge-neutral"
+    };
+}
+<span class="badge @css">@L("services.status." + Model)</span>

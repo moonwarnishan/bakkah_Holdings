@@ -1,0 +1,74 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadConvertPageModel<BakkahHolding.Web.Models.Leads.Insights.LeadConvertLeaseForm>
+@using System.Globalization
+@using BakkahHolding.Application.Interfaces
+@using BakkahHolding.Web.Models.Leads.Insights
+@{
+    ViewData["Title"] = L("leads.insights.convert.lease");
+    var f = Model.Form;
+    var inv = CultureInfo.InvariantCulture;
+    var canSubmit = Model.Account.State is LeadAccountState.Linked or LeadAccountState.Matched or LeadAccountState.CanCreate;
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header"><h1>@L("leads.insights.convert.lease")</h1></div>
+
+<form method="post" class="card" asp-action="Lease" asp-route-id="@Model.Lead.Id">
+    <div class="card-body stack">
+        <partial name="~/Views/Shared/Leads/_ConvertHeader.cshtml" model="new LeadConvertHeaderModel(Model.Lead, Model.Account, Model.Error)" />
+        <p class="text-muted">@L("leads.insights.convert.leaseHint")</p>
+
+        <div class="grid grid-2 gap-3">
+            <div class="form-group">
+                <label class="label" for="PropertyId">@L("leads.insights.filter.property")</label>
+                <select class="select" id="PropertyId" name="PropertyId" required data-lead-rent-source>
+                    <option value="">@L("shared.select")</option>
+                    @foreach (var p in Model.Options)
+                    {
+                        <option value="@p.Id" data-amount="@(p.Amount?.ToString("0.##", inv))" selected="@(p.Id == f.PropertyId)">@Pick(p.NameEn, p.NameBn)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="MonthlyRent">@L("leads.insights.convert.monthlyRent") (@Site.Currency.Code)</label>
+                <input class="input" id="MonthlyRent" name="MonthlyRent" type="number" step="0.01" min="0.01" value="@(f.MonthlyRent > 0 ? f.MonthlyRent.ToString("0.00", inv) : "")" required data-lead-rent-target />
+            </div>
+            <div class="form-group">
+                <label class="label" for="StartDate">@L("leads.insights.convert.start")</label>
+                <input class="input" id="StartDate" name="StartDate" type="date" value="@f.StartDate.ToString("yyyy-MM-dd", inv)" required />
+            </div>
+            <div class="form-group">
+                <label class="label" for="EndDate">@L("leads.insights.convert.end") (@L("shared.optional"))</label>
+                <input class="input" id="EndDate" name="EndDate" type="date" value="@(f.EndDate?.ToString("yyyy-MM-dd", inv))" />
+            </div>
+            <div class="form-group">
+                <label class="label" for="SecurityDeposit">@L("leads.insights.convert.deposit") (@Site.Currency.Code)</label>
+                <input class="input" id="SecurityDeposit" name="SecurityDeposit" type="number" step="0.01" min="0" value="@f.SecurityDeposit.ToString("0.00", inv)" required />
+            </div>
+            <div class="form-group">
+                <label class="label" for="DueDay">@L("leads.insights.convert.dueDay")</label>
+                <input class="input" id="DueDay" name="DueDay" type="number" min="1" max="28" value="@f.DueDay" required />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="label" for="Notes">@L("shared.notes") (@L("shared.optional"))</label>
+            <textarea class="textarea" id="Notes" name="Notes" rows="3" maxlength="900">@f.Notes</textarea>
+        </div>
+
+        <div class="cluster">
+            @if (canSubmit)
+            {
+                <button type="submit" class="btn btn-primary">@L("leads.insights.convert.submit")</button>
+            }
+            else
+            {
+                <button type="submit" class="btn btn-primary" disabled>@L("leads.insights.convert.submit")</button>
+            }
+            <a class="btn btn-ghost" href="/Admin/Leads/Details/@Model.Lead.Id">@L("shared.cancel")</a>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/modules/leads-insights.js" asp-append-version="true"></script>
+}

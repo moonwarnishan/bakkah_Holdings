@@ -1,0 +1,73 @@
+@model BakkahHolding.Web.Models.Bookings.PlanListViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("booking.installments.title");
+}
+<link rel="stylesheet" href="~/css/modules/booking.css" asp-append-version="true" />
+
+<div class="page-header">
+    <h1 class="h2">@L("booking.installments.title")</h1>
+</div>
+
+@if (Model.Plans.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-calendar2-range"></i>
+        <p>@L("booking.installments.empty")</p>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L("booking.col.reference")</th>
+                        <th>@L("booking.col.property")</th>
+                        <th class="text-end">@L("booking.col.total")</th>
+                        <th>@L("booking.col.progress")</th>
+                        <th>@L("booking.col.nextDue")</th>
+                        <th>@L("shared.status")</th>
+                        <th class="actions">@L("shared.actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var plan in Model.Plans)
+                    {
+                        var lines = plan.Installments.Where(i => i.Status != InstallmentStatus.Cancelled).ToList();
+                        var paidCount = lines.Count(i => i.Status == InstallmentStatus.Paid);
+                        var pct = lines.Count == 0 ? 0 : (int)Math.Round(paidCount * 100.0 / lines.Count);
+                        var next = lines.Where(i => i.Status != InstallmentStatus.Paid).OrderBy(i => i.Number).FirstOrDefault();
+                        <tr>
+                            <td class="nowrap">@plan.Booking?.ReferenceNo</td>
+                            <td>@(plan.Booking?.Property == null ? "-" : Pick(plan.Booking.Property.Title, plan.Booking.Property.TitleBn))</td>
+                            <td class="text-end nowrap">@Money(plan.Booking?.TotalPrice ?? plan.TotalAmount, plan.Currency)</td>
+                            <td>
+                                <div class="booking-progress">
+                                    <progress class="booking-bar" max="100" value="@pct">@pct%</progress>
+                                    <small class="text-muted">@L("booking.installments.progress", paidCount, lines.Count)</small>
+                                </div>
+                            </td>
+                            <td class="nowrap">
+                                @if (next != null && plan.Status == InstallmentPlanStatus.Active)
+                                {
+                                    @(next.Number == 0 ? L("booking.downPayment") : next.DueDate.ToString("d", System.Globalization.CultureInfo.CurrentCulture))
+                                    <br /><small class="text-muted">@Money(next.OutstandingAmount, plan.Currency)</small>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
+                            <td><partial name="~/Views/Booking/_PlanStatusBadge.cshtml" model="plan.Status" /></td>
+                            <td class="actions">
+                                <a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@plan.Id">@L("booking.details.schedule")</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

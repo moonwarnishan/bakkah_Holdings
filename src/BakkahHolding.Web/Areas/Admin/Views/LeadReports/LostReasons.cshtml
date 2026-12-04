@@ -1,0 +1,50 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadReportLostModel
+@using BakkahHolding.Web.Models.Leads.Insights
+@{
+    ViewData["Title"] = L("leads.insights.lost.title");
+    string ReasonLabel(BakkahHolding.Application.Interfaces.LeadLostReasonRow r) => r.ReasonId == null ? L("leads.insights.lost.unspecified") : Pick(r.NameEn, r.NameBn);
+    var total = Model.Rows.Sum(r => r.Count);
+    var slices = Model.Rows.Select((r, i) => new LeadDonutSlice(ReasonLabel(r), r.Count, Num(r.Count), LeadChartTones.ByIndex(i))).ToList();
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header"><h1>@L("leads.insights.reports.title")</h1></div>
+
+<partial name="~/Views/Shared/Leads/_ReportTabs.cshtml" model="Model" />
+<partial name="~/Views/Shared/Leads/_ReportFilter.cshtml" model="Model" />
+
+<div class="lr-grid">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="lr-card-title">@L("leads.insights.lost.title")</h2>
+            <partial name="~/Views/Shared/Leads/_DonutChart.cshtml" model='new LeadDonutChartModel(L("leads.insights.lost.title"), Num(total), slices)' />
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="sr-only">@L("leads.insights.lost.title")</caption>
+            <thead>
+                <tr>
+                    <th scope="col">@L("leads.insights.col.reason")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.count")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.share")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Rows.Count; i++)
+                {
+                    var r = Model.Rows[i];
+                    <tr>
+                        <td><span class="lr-dot lc-bg-@LeadChartTones.ByIndex(i)" aria-hidden="true"></span> @ReasonLabel(r)</td>
+                        <td class="lr-num">@Num(r.Count)</td>
+                        <td class="lr-num">@Num(r.Share, 1)%</td>
+                    </tr>
+                }
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="3" class="table-empty">@L("leads.insights.noData")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

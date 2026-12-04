@@ -1,0 +1,240 @@
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.ViewModels.Ai
+@model AiSettingsPage
+@functions {
+    static string Camel(string name) => string.IsNullOrEmpty(name) ? name : char.ToLowerInvariant(name[0]) + name[1..];
+}
+@{
+    ViewData["Title"] = L("ai.ui.settings.title");
+    var form = Model.Form;
+    var usage = Model.Usage;
+    var needsBaseUrl = new[] { AiProviderKind.AzureOpenAi, AiProviderKind.CustomOpenAiCompatible };
+}
+
+<link rel="stylesheet" href="~/css/modules/ai.css" asp-append-version="true" />
+
+@if (TempData["AiSuccess"] is string okMessage && okMessage.Length > 0)
+{
+    <div class="alert alert-success" role="status">@Flash(okMessage)</div>
+}
+
+<div class="page-header">
+    <div>
+        <h1>@L("ai.ui.settings.title")</h1>
+        <p class="text-muted">@L("ai.ui.settings.subtitle")</p>
+    </div>
+    <div class="cluster">
+        @if (Model.Ready)
+        {
+            <span class="badge badge-success"><i class="bi bi-check-circle"></i> @L("ai.ui.settings.ready")</span>
+        }
+        else
+        {
+            <span class="badge badge-warning"><i class="bi bi-exclamation-circle"></i> @L("ai.ui.settings.notReady")</span>
+        }
+        <a asp-action="Runs" class="btn btn-outline btn-sm"><i class="bi bi-clock-history"></i> @L("ai.ui.settings.runLog")</a>
+    </div>
+</div>
+
+<form asp-action="Save" method="post" autocomplete="off" class="stack" data-ai-settings>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="ai-section-title">@L("ai.ui.settings.general")</h2>
+            <p class="ai-note">@L("ai.ui.settings.generalHelp")</p>
+
+            <label class="check"><input type="checkbox" name="Enabled" value="true" checked="@form.Enabled" /> <span>@L("ai.ui.settings.enabled")</span></label>
+
+            <div class="ai-grid">
+                <div class="form-group">
+                    <label class="label" for="ai-active">@L("ai.ui.settings.activeProvider")</label>
+                    <select class="select" id="ai-active" name="ActiveProvider">
+                        @foreach (var kind in Enum.GetValues<AiProviderKind>())
+                        {
+                            <option value="@((int)kind)" selected="@(form.ActiveProvider == kind)">@L("ai.provider." + Camel(kind.ToString()))</option>
+                        }
+                    </select>
+                    <span class="form-hint">@L("ai.ui.settings.activeHelp")</span>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="ai-temp">@L("ai.ui.settings.temperature")</label>
+                    <input class="input" id="ai-temp" name="Temperature" value="@form.Temperature" inputmode="decimal" maxlength="10" />
+                    @Html.ValidationMessage("Temperature", new { @class = "form-error" })
+                </div>
+                <div class="form-group">
+                    <label class="label" for="ai-max">@L("ai.ui.settings.maxTokens")</label>
+                    <input class="input" id="ai-max" name="MaxTokens" value="@form.MaxTokens" inputmode="numeric" />
+                    @Html.ValidationMessage("MaxTokens", new { @class = "form-error" })
+                </div>
+                <div class="form-group">
+                    <label class="label" for="ai-timeout">@L("ai.ui.settings.timeout")</label>
+                    <input class="input" id="ai-timeout" name="TimeoutSeconds" value="@form.TimeoutSeconds" inputmode="numeric" />
+                    @Html.ValidationMessage("TimeoutSeconds", new { @class = "form-error" })
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="ai-section-title">@L("ai.ui.settings.providers")</h2>
+            <p class="ai-note">@L("ai.ui.settings.providersHelp")</p>
+
+            @for (var i = 0; i < form.Providers.Count; i++)
+            {
+                var p = form.Providers[i];
+                var hasKey = Model.HasKey.TryGetValue(p.Kind, out var saved) && saved;
+                var isActive = form.ActiveProvider == p.Kind;
+                var kindName = L("ai.provider." + Camel(p.Kind.ToString()));
+                <fieldset class="ai-provider @(isActive ? "ai-provider--active" : "")" data-ai-provider="@p.Kind">
+                    <legend class="ai-provider__title">
+                        @kindName
+                        @if (isActive) { <span class="badge badge-primary">@L("ai.ui.settings.active")</span> }
+                        @if (hasKey) { <span class="badge badge-success"><i class="bi bi-shield-lock"></i> @L("ai.ui.settings.keySaved")</span> }
+                        else { <span class="badge badge-neutral">@L("ai.ui.settings.keyMissing")</span> }
+                    </legend>
+                    <input type="hidden" name="Providers[@i].Kind" value="@((int)p.Kind)" />
+
+                    <div class="ai-grid">
+                        <div class="form-group">
+                            <label class="label" for="ai-model-@i">@(p.Kind == AiProviderKind.AzureOpenAi ? L("ai.ui.settings.modelAzure") : L("ai.ui.settings.model"))</label>
+                            <input class="input" id="ai-model-@i" name="Providers[@i].Model" value="@p.Model" maxlength="150" autocomplete="off" />
+                        </div>
+
+                        @if (needsBaseUrl.Contains(p.Kind))
+                        {
+                            <div class="form-group">
+                                <label class="label" for="ai-url-@i">@L("ai.ui.settings.baseUrl")</label>
+                                <input class="input" id="ai-url-@i" name="Providers[@i].BaseUrl" value="@p.BaseUrl" maxlength="500" inputmode="url" autocomplete="off"
+                                       placeholder="https://" />
+                                @Html.ValidationMessage("Providers[" + i + "].BaseUrl", new { @class = "form-error" })
+                                <span class="form-hint">@L("ai.ui.settings.baseUrlHelp")</span>
+                            </div>
+                        }
+                        else if (p.Kind != AiProviderKind.OpenRouter)
+                        {
+                            <div class="form-group">
+                                <label class="label" for="ai-url-@i">@L("ai.ui.settings.baseUrlOptional")</label>
+                                <input class="input" id="ai-url-@i" name="Providers[@i].BaseUrl" value="@p.BaseUrl" maxlength="500" inputmode="url" autocomplete="off" placeholder="https://" />
+                                @Html.ValidationMessage("Providers[" + i + "].BaseUrl", new { @class = "form-error" })
+                            </div>
+                        }
+
+                        @if (p.Kind == AiProviderKind.AzureOpenAi)
+                        {
+                            <div class="form-group">
+                                <label class="label" for="ai-dep-@i">@L("ai.ui.settings.deployment")</label>
+                                <input class="input" id="ai-dep-@i" name="Providers[@i].Deployment" value="@p.Deployment" maxlength="150" autocomplete="off" />
+                            </div>
+                            <div class="form-group">
+                                <label class="label" for="ai-ver-@i">@L("ai.ui.settings.apiVersion")</label>
+                                <input class="input" id="ai-ver-@i" name="Providers[@i].ApiVersion" value="@p.ApiVersion" maxlength="40" autocomplete="off" placeholder="2024-10-21" />
+                            </div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label class="label" for="ai-key-@i">@L("ai.ui.settings.apiKey")</label>
+                        <input class="input" id="ai-key-@i" name="Providers[@i].NewApiKey" type="password" value="" maxlength="600"
+                               autocomplete="new-password" spellcheck="false" placeholder="@(hasKey ? L("ai.ui.settings.keyKeep") : "")" />
+                        @Html.ValidationMessage("Providers[" + i + "].NewApiKey", new { @class = "form-error" })
+                        <span class="form-hint">@L("ai.ui.settings.apiKeyHelp")</span>
+                        @if (hasKey)
+                        {
+                            <label class="check mt-1"><input type="checkbox" name="Providers[@i].ClearKey" value="true" /> <span>@L("ai.ui.settings.keyRemove")</span></label>
+                        }
+                    </div>
+
+                    @if (hasKey)
+                    {
+                        <div class="cluster">
+                            <button type="button" class="btn btn-outline btn-sm" data-ai-test="@((int)p.Kind)" data-ai-test-url="@Url.Action("TestConnection", "AiSettings", new { area = "Admin" })">
+                                <i class="bi bi-plug"></i> @L("ai.ui.settings.test")
+                            </button>
+                            <span class="ai-test-result" data-ai-test-result="@((int)p.Kind)" role="status" aria-live="polite"></span>
+                        </div>
+                    }
+                </fieldset>
+            }
+            <p class="ai-note"><i class="bi bi-info-circle"></i> @L("ai.ui.settings.testHelp")</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="ai-section-title">@L("ai.ui.settings.features")</h2>
+            <p class="ai-note">@L("ai.ui.settings.featuresHelp")</p>
+            <div class="ai-grid">
+                @for (var i = 0; i < form.Features.Count; i++)
+                {
+                    var f = form.Features[i];
+                    <div>
+                        <input type="hidden" name="Features[@i].Feature" value="@((int)f.Feature)" />
+                        <label class="check"><input type="checkbox" name="Features[@i].Enabled" value="true" checked="@f.Enabled" /> <span>@L("ai.feature." + Camel(f.Feature.ToString()))</span></label>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="ai-section-title">@L("ai.ui.settings.privacy")</h2>
+            <label class="check"><input type="checkbox" name="MaskPii" value="true" checked="@form.MaskPii" /> <span>@L("ai.ui.settings.maskPii")</span></label>
+            <p class="ai-note">@L("ai.ui.settings.maskPiiHelp")</p>
+            <label class="check"><input type="checkbox" name="StorePrompts" value="true" checked="@form.StorePrompts" /> <span>@L("ai.ui.settings.storePrompts")</span></label>
+            <p class="ai-note">@L("ai.ui.settings.storePromptsHelp")</p>
+            <p class="ai-note"><i class="bi bi-shield-check"></i> @L("ai.ui.settings.safetyNote")</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="ai-section-title">@L("ai.ui.settings.limits")</h2>
+            <p class="ai-note">@L("ai.ui.settings.limitsHelp")</p>
+            <div class="ai-grid">
+                <div class="form-group">
+                    <label class="label" for="ai-cap-runs">@L("ai.ui.settings.capRuns")</label>
+                    <input class="input" id="ai-cap-runs" name="MonthlyRunCap" value="@form.MonthlyRunCap" inputmode="numeric" />
+                    @Html.ValidationMessage("MonthlyRunCap", new { @class = "form-error" })
+                </div>
+                <div class="form-group">
+                    <label class="label" for="ai-cap-tokens">@L("ai.ui.settings.capTokens")</label>
+                    <input class="input" id="ai-cap-tokens" name="MonthlyTokenCap" value="@form.MonthlyTokenCap" inputmode="numeric" />
+                    @Html.ValidationMessage("MonthlyTokenCap", new { @class = "form-error" })
+                </div>
+                <div class="form-group">
+                    <label class="label" for="ai-cap-cost">@L("ai.ui.settings.capCost")</label>
+                    <input class="input" id="ai-cap-cost" name="MonthlyCostCap" value="@form.MonthlyCostCap" inputmode="decimal" />
+                    @Html.ValidationMessage("MonthlyCostCap", new { @class = "form-error" })
+                </div>
+                <div class="form-group">
+                    <label class="label" for="ai-price-in">@L("ai.ui.settings.priceIn")</label>
+                    <input class="input" id="ai-price-in" name="InputCostPerMillionTokens" value="@form.InputCostPerMillionTokens" inputmode="decimal" />
+                    @Html.ValidationMessage("InputCostPerMillionTokens", new { @class = "form-error" })
+                </div>
+                <div class="form-group">
+                    <label class="label" for="ai-price-out">@L("ai.ui.settings.priceOut")</label>
+                    <input class="input" id="ai-price-out" name="OutputCostPerMillionTokens" value="@form.OutputCostPerMillionTokens" inputmode="decimal" />
+                    @Html.ValidationMessage("OutputCostPerMillionTokens", new { @class = "form-error" })
+                </div>
+            </div>
+
+            <h3 class="ai-sub-title">@L("ai.ui.settings.usage") (@usage.Period)</h3>
+            <dl class="kv">
+                <dt>@L("ai.ui.settings.usageRuns")</dt><dd>@Num(usage.Runs)@(usage.RunCap > 0 ? " / " + Num(usage.RunCap) : "")</dd>
+                <dt>@L("ai.ui.settings.usageTokens")</dt><dd>@Num(usage.InputTokens + usage.OutputTokens)@(usage.TokenCap > 0 ? " / " + Num(usage.TokenCap) : "")</dd>
+                <dt>@L("ai.ui.settings.usageCost")</dt><dd>@Num(usage.EstimatedCost, 4)@(usage.CostCap > 0 ? " / " + Num(usage.CostCap, 2) : "")</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="cluster">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L("shared.saveChanges")</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/modules/ai-assist.js" asp-append-version="true"></script>
+}

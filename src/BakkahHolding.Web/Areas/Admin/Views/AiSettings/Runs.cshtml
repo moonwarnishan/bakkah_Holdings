@@ -1,0 +1,167 @@
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.ViewModels.Ai
+@model AiRunsPage
+@functions {
+    static string Camel(string name) => string.IsNullOrEmpty(name) ? name : char.ToLowerInvariant(name[0]) + name[1..];
+
+    static string StatusBadge(AiRunStatus s) => s switch
+    {
+        AiRunStatus.Success => "badge-success",
+        AiRunStatus.Failed => "badge-danger",
+        AiRunStatus.CapReached => "badge-warning",
+        _ => "badge-neutral"
+    };
+}
+@{
+    ViewData["Title"] = L("ai.ui.runs.title");
+    var f = Model.Filter;
+    var result = Model.Result;
+    // Same hierarchy as the server (team and all include own). Stored prompt / response text holds lead PII: only for holders of leads.view.all.
+    var canViewLeads = Can(Permissions.Leads.ViewOwn) || Can(Permissions.Leads.ViewTeam) || Can(Permissions.Leads.ViewAll);
+    var canViewStored = Can(Permissions.Leads.ViewAll);
+    object PageRoute(int page) => new
+    {
+        feature = f.Feature, status = f.Status, provider = f.Provider, user = f.User,
+        from = f.From?.ToString("yyyy-MM-dd"), to = f.To?.ToString("yyyy-MM-dd"), page
+    };
+}
+
+<link rel="stylesheet" href="~/css/modules/ai.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <h1>@L("ai.ui.runs.title")</h1>
+        <p class="text-muted">@L("ai.ui.runs.subtitle")</p>
+    </div>
+    <div class="cluster">
+        <a asp-action="Index" class="btn btn-outline btn-sm"><i class="bi bi-gear"></i> @L("ai.ui.settings.title")</a>
+    </div>
+</div>
+
+<form method="get" asp-action="Runs" class="card ai-filter">
+    <div class="card-body ai-grid">
+        <div class="form-group">
+            <label class="label" for="f-feature">@L("ai.ui.runs.feature")</label>
+            <select class="select" id="f-feature" name="feature">
+                <option value="">@L("shared.all")</option>
+                @foreach (var x in Enum.GetValues<AiFeature>())
+                {
+                    <option value="@((int)x)" selected="@(f.Feature == x)">@L("ai.feature." + Camel(x.ToString()))</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="label" for="f-status">@L("shared.status")</label>
+            <select class="select" id="f-status" name="status">
+                <option value="">@L("shared.all")</option>
+                @foreach (var x in Enum.GetValues<AiRunStatus>())
+                {
+                    <option value="@((int)x)" selected="@(f.Status == x)">@L("ai.status." + Camel(x.ToString()))</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="label" for="f-provider">@L("ai.ui.runs.provider")</label>
+            <select class="select" id="f-provider" name="provider">
+                <option value="">@L("shared.all")</option>
+                @foreach (var x in Enum.GetValues<AiProviderKind>())
+                {
+                    <option value="@((int)x)" selected="@(f.Provider == x)">@L("ai.provider." + Camel(x.ToString()))</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="label" for="f-user">@L("ai.ui.runs.user")</label>
+            <input class="input" id="f-user" name="user" value="@f.User" maxlength="100" />
+        </div>
+        <div class="form-group">
+            <label class="label" for="f-from">@L("ai.ui.runs.from")</label>
+            <input class="input" id="f-from" name="from" type="date" value="@(f.From?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="form-group">
+            <label class="label" for="f-to">@L("ai.ui.runs.to")</label>
+            <input class="input" id="f-to" name="to" type="date" value="@(f.To?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="cluster ai-filter__actions">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-funnel"></i> @L("shared.filter")</button>
+            <a asp-action="Runs" class="btn btn-outline btn-sm">@L("shared.reset")</a>
+        </div>
+    </div>
+</form>
+
+<p class="ai-note">@L("ai.ui.runs.privacyNote")</p>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("shared.date")</th>
+                <th>@L("ai.ui.runs.user")</th>
+                <th>@L("ai.ui.runs.feature")</th>
+                <th>@L("ai.ui.runs.provider")</th>
+                <th>@L("ai.ui.runs.lead")</th>
+                <th>@L("ai.ui.runs.tokens")</th>
+                <th>@L("ai.ui.runs.cost")</th>
+                <th>@L("ai.ui.runs.duration")</th>
+                <th>@L("shared.status")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (result.Items.Count == 0)
+            {
+                <tr><td colspan="9" class="table-empty">@L("ai.ui.runs.empty")</td></tr>
+            }
+            @foreach (var r in result.Items)
+            {
+                <tr>
+                    <td>@LocalDateTime(r.CreatedAt)</td>
+                    <td>@(r.UserName ?? "-")</td>
+                    <td>@L("ai.feature." + Camel(r.Feature.ToString()))</td>
+                    <td>
+                        @L("ai.provider." + Camel(r.Provider.ToString()))
+                        @if (!string.IsNullOrEmpty(r.Model)) { <div class="text-muted ai-mono">@r.Model</div> }
+                    </td>
+                    <td>
+                        @if (r.LeadId.HasValue && canViewLeads)
+                        {
+                            <a href="/Admin/Leads/Details/@r.LeadId.Value">#@r.LeadId.Value</a>
+                        }
+                        else if (r.LeadId.HasValue) { <span>-</span> }
+                        else { <span>-</span> }
+                    </td>
+                    <td>@Num(r.InputTokens) / @Num(r.OutputTokens)</td>
+                    <td>@Num(r.EstimatedCost, 4)</td>
+                    <td>@Num(r.DurationMs) @L("ai.ui.runs.ms")</td>
+                    <td>
+                        <span class="badge @StatusBadge(r.Status)">@L("ai.status." + Camel(r.Status.ToString()))</span>
+                        @if (r.PiiMasked) { <span class="badge badge-info" title="@L("ai.ui.runs.maskedHint")"><i class="bi bi-eye-slash"></i></span> }
+                        @if (!string.IsNullOrEmpty(r.ErrorCode)) { <div class="text-muted">@L(HasKey("ai.ui.test.fail." + r.ErrorCode) ? "ai.ui.test.fail." + r.ErrorCode : "ai.ui.test.fail.generic")</div> }
+                        @if (canViewStored && (!string.IsNullOrEmpty(r.PromptText) || !string.IsNullOrEmpty(r.ResponseText)))
+                        {
+                            <details class="ai-stored">
+                                <summary>@L("ai.ui.runs.storedText")</summary>
+                                @if (!string.IsNullOrEmpty(r.PromptText)) { <pre class="ai-pre">@r.PromptText</pre> }
+                                @if (!string.IsNullOrEmpty(r.ResponseText)) { <pre class="ai-pre">@r.ResponseText</pre> }
+                            </details>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (result.TotalPages > 1)
+{
+    <nav aria-label="@L("shared.page")">
+        <ul class="pagination">
+            <li class="page-item @(result.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@Url.Action("Runs", PageRoute(Math.Max(1, result.Page - 1)))">@L("shared.previous")</a>
+            </li>
+            <li class="page-item active"><span class="page-link">@L("shared.pageOf", Num(result.Page), Num(result.TotalPages))</span></li>
+            <li class="page-item @(result.Page >= result.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="@Url.Action("Runs", PageRoute(Math.Min(result.TotalPages, result.Page + 1)))">@L("shared.next")</a>
+            </li>
+        </ul>
+    </nav>
+}

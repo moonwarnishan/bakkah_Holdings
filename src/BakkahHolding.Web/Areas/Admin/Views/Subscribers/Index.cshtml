@@ -1,0 +1,273 @@
+@model List<NewsletterSubscriber>
+@{
+    ViewData["Title"] = L("legacy.subscribers");
+    var totalActive = ViewBag.TotalActive as int? ?? 0;
+    var totalUnsubscribed = ViewBag.TotalUnsubscribed as int? ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.newsletter-subscribers")</h4>
+        <p class="text-muted mb-0">@L("legacy.manage-your-newsletter-subscribers")</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" class="btn btn-outline-success" asp-permission="@Permissions.Newsletter.Manage">
+            <i class="bi bi-download me-2"></i>@L("legacy.export-csv")
+        </a>
+        <a asp-action="BulkEmail" class="btn btn-primary" asp-permission="@Permissions.Newsletter.Manage">
+            <i class="bi bi-send me-2"></i>@L("legacy.send-bulk-email")
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">@L("legacy.total-subscribers")</h6>
+                        <h2 class="mb-0">@ViewBag.TotalItems</h2>
+                    </div>
+                    <i class="bi bi-people-fill fs-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">@L("legacy.active")</h6>
+                        <h2 class="mb-0">@totalActive</h2>
+                    </div>
+                    <i class="bi bi-check-circle-fill fs-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-dark-50">@L("legacy.unsubscribed")</h6>
+                        <h2 class="mb-0">@totalUnsubscribed</h2>
+                    </div>
+                    <i class="bi bi-x-circle-fill fs-1 text-dark-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="@L("legacy.search-by-email")" value="@ViewBag.Search">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select">
+                    <option value="">@L("legacy.all-status")</option>
+                    <option value="active" selected="@(ViewBag.Status == "active")">@L("legacy.active")</option>
+                    <option value="unsubscribed" selected="@(ViewBag.Status == "unsubscribed")">@L("legacy.unsubscribed")</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-filter me-1"></i>@L("legacy.filter")
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Subscribers Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-list me-2"></i>@L("legacy.subscribers-list")</h6>
+        <button type="button" class="btn btn-danger btn-sm d-none" id="deleteSelectedBtn" asp-permission="@Permissions.Newsletter.Manage">
+            <i class="bi bi-trash me-1"></i>@L("legacy.delete-selected")<span id="selectedCount">0</span>)
+        </button>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-3">@L("legacy.no-subscribers-found")</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="40">
+                                <input type="checkbox" class="form-check-input" id="selectAll">
+                            </th>
+                            <th>@L("legacy.email")</th>
+                            <th>@L("legacy.source")</th>
+                            <th>@L("legacy.subscribed")</th>
+                            <th>@L("legacy.status")</th>
+                            <th width="120" class="text-end">@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var subscriber in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <input type="checkbox" class="form-check-input subscriber-checkbox" value="@subscriber.Id">
+                                </td>
+                                <td>
+                                    <a href="mailto:@subscriber.Email" class="text-decoration-none">@subscriber.Email</a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark">@(subscriber.Source ?? "Unknown")</span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">@Date(subscriber.CreatedAt, "MMM dd, yyyy")</small>
+                                </td>
+                                <td>
+                                    @if (subscriber.IsActive)
+                                    {
+                                        <span class="badge bg-success">@L("legacy.active")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@L("legacy.unsubscribed")</span>
+                                        @if (subscriber.UnsubscribedAt.HasValue)
+                                        {
+                                            <br><small class="text-muted">@Date(subscriber.UnsubscribedAt, "MMM dd, yyyy")</small>
+                                        }
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <form asp-action="ToggleStatus" asp-route-id="@subscriber.Id" method="post" class="d-inline" asp-permission="@Permissions.Newsletter.Manage">
+                                        <button type="submit" class="btn btn-sm btn-outline-@(subscriber.IsActive ? "warning" : "success")" title="@(subscriber.IsActive ? "Deactivate" : "Activate")">
+                                            <i class="bi bi-@(subscriber.IsActive ? "pause" : "play")"></i>
+                                        </button>
+                                    </form>
+                                    <form asp-action="Delete" asp-route-id="@subscriber.Id" method="post" class="d-inline" data-confirm="@L("legacy.are-you-sure-you-want-to-delete-this-subscriber")" asp-permission="@Permissions.Newsletter.Manage">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    @if (ViewBag.TotalPages > 1)
+    {
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination pagination-sm mb-0 justify-content-center">
+                    @{
+                        int curPage = (int)ViewBag.CurrentPage;
+                        int totalPages = (int)ViewBag.TotalPages;
+                        int startPage = Math.Max(1, curPage - 2);
+                        int endPage = Math.Min(totalPages, curPage + 2);
+                    }
+                    <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(curPage - 1)" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @if (startPage > 1)
+                    {
+                        <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="1" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status">1</a></li>
+                        if (startPage > 2) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                    }
+                    @for (int i = startPage; i <= endPage; i++)
+                    {
+                        <li class="page-item @(i == curPage ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status">@i</a>
+                        </li>
+                    }
+                    @if (endPage < totalPages)
+                    {
+                        if (endPage < totalPages - 1) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                        <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@totalPages" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status">@totalPages</a></li>
+                    }
+                    <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(curPage + 1)" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script asp-add-nonce="true">
+    // Select all functionality
+    document.getElementById('selectAll')?.addEventListener('change', function() {
+        var checkboxes = document.querySelectorAll('.subscriber-checkbox');
+        checkboxes.forEach(function(checkbox) {
+            checkbox.checked = this.checked;
+        }.bind(this));
+        updateDeleteButton();
+    });
+
+    // Individual checkbox change
+    document.querySelectorAll('.subscriber-checkbox').forEach(function(checkbox) {
+        checkbox.addEventListener('change', updateDeleteButton);
+    });
+
+    function updateDeleteButton() {
+        var selected = document.querySelectorAll('.subscriber-checkbox:checked');
+        var deleteBtn = document.getElementById('deleteSelectedBtn');
+        var countSpan = document.getElementById('selectedCount');
+
+        if (selected.length > 0) {
+            deleteBtn.classList.remove('d-none');
+            countSpan.textContent = selected.length;
+        } else {
+            deleteBtn.classList.add('d-none');
+        }
+    }
+
+    // Delete selected
+    document.getElementById('deleteSelectedBtn')?.addEventListener('click', async function() {
+        if (!confirm('Are you sure you want to delete the selected subscribers?')) {
+            return;
+        }
+
+        var selected = document.querySelectorAll('.subscriber-checkbox:checked');
+        var ids = Array.from(selected).map(function(checkbox) {
+            return parseInt(checkbox.value);
+        });
+
+        try {
+            var response = await fetch('@Url.Action("DeleteSelected")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                },
+                body: JSON.stringify(ids)
+            });
+
+            var result = await response.json();
+            if (result.success) {
+                window.location.reload();
+            } else {
+                alert(result.message);
+            }
+        } catch (error) {
+            alert('An error occurred. Please try again.');
+        }
+    });
+</script>
+}

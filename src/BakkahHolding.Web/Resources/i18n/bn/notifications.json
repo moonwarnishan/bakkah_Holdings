@@ -1,0 +1,14 @@
+{
+  "notif.agentApplication.submitted.title": "এজেন্ট আবেদন জমা হয়েছে",
+  "notif.agentApplication.submitted.message": "আপনার এজেন্ট আবেদন সফলভাবে জমা হয়েছে। আমরা এটি পর্যালোচনা করে শীঘ্রই আপনার সাথে যোগাযোগ করব।",
+  "notif.agentApplication.approved.title": "এজেন্ট আবেদন অনুমোদিত হয়েছে",
+  "notif.agentApplication.approved.message": "অভিনন্দন! আপনার এজেন্ট আবেদন অনুমোদিত হয়েছে। এখন আপনি প্রপার্টি তালিকাভুক্ত ও পরিচালনা করতে পারবেন।",
+  "notif.agentApplication.rejected.title": "এজেন্ট আবেদনের হালনাগাদ",
+  "notif.agentApplication.rejected.message": "আপনার এজেন্ট আবেদন পর্যালোচনা করা হয়েছে। দুঃখিত, এটি অনুমোদিত হয়নি। কারণ: {0}। সংশোধিত তথ্যসহ আপনি আবার আবেদন করতে পারেন।",
+  "notif.property.approved.title": "প্রপার্টি অনুমোদিত হয়েছে",
+  "notif.property.approved.message": "আপনার প্রপার্টি \"{0}\" অনুমোদিত হয়েছে এবং এখন ওয়েবসাইটে প্রদর্শিত হচ্ছে।",
+  "notif.property.feedback.title": "প্রপার্টি পর্যালোচনার মতামত",
+  "notif.property.feedback.message": "অ্যাডমিন আপনার প্রপার্টি \"{0}\" সম্পর্কে মতামত দিয়েছেন। অনুগ্রহ করে দেখে সেই অনুযায়ী হালনাগাদ করুন।",
+  "notif.property.rejected.title": "প্রপার্টি প্রত্যাখ্যাত হয়েছে",
+  "notif.property.rejected.message": "আপনার প্রপার্টি \"{0}\" অনুমোদিত হয়নি। কারণ: {1}"
+}

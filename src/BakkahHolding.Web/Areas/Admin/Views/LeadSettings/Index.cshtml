@@ -1,0 +1,56 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadSettingsHubViewModel
+@{
+    ViewData["Title"] = L("leads.pipeline.hub.title");
+    var cards = new (string Icon, string Key, string Url, string Permission)[]
+    {
+        ("bi-signpost-split", "stages", "/Admin/LeadStages", Permissions.Leads.Settings),
+        ("bi-funnel", "sources", "/Admin/LeadSources", Permissions.Leads.Settings),
+        ("bi-x-octagon", "lostReasons", "/Admin/LeadLostReasons", Permissions.Leads.Settings),
+        ("bi-tags", "tags", "/Admin/LeadTags", Permissions.Leads.Settings),
+        ("bi-people", "teams", "/Admin/LeadTeams", Permissions.Leads.Settings),
+        ("bi-shuffle", "rules", "/Admin/LeadAssignmentRules", Permissions.Leads.Settings),
+        ("bi-speedometer2", "scoring", "/Admin/LeadScoringRules", Permissions.Leads.Settings),
+        ("bi-alarm", "sla", "/Admin/LeadSlaSettings", Permissions.Leads.Settings),
+        ("bi-shield-check", "capture", "/Admin/LeadCaptureSettings", Permissions.Leads.Settings),
+        ("bi-upload", "import", "/Admin/LeadImport", Permissions.Leads.Import),
+        ("bi-stars", "ai", "/Admin/AiSettings", Permissions.Ai.Settings)
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/leads-pipeline.css" asp-append-version="true" />
+}
+
+<div class="page-header">
+    <div>
+        <h1>@L("leads.pipeline.hub.title")</h1>
+        <p class="text-muted">@L("leads.pipeline.hub.subtitle")</p>
+    </div>
+    <a class="btn btn-outline btn-sm" asp-controller="Leads" asp-action="Index"><i class="bi bi-list-ul" aria-hidden="true"></i> @L("leads.title")</a>
+</div>
+
+<div class="lead-hub-grid">
+    @foreach (var c in cards)
+    {
+        if (!Can(c.Permission)) { continue; }
+        <a class="lead-hub-card" href="@c.Url">
+            <span class="lead-hub-icon"><i class="bi @c.Icon" aria-hidden="true"></i></span>
+            <h2 class="lead-hub-title">@L("leads.pipeline.hub." + c.Key)</h2>
+            <p class="lead-hub-text">@L("leads.pipeline.hub." + c.Key + ".text")</p>
+        </a>
+    }
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <h2 class="lead-section-title">@L("leads.pipeline.hub.board")</h2>
+        <form asp-action="Save" method="post" class="lead-form">
+            <div class="form-group">
+                <label class="label" for="boardCardsPerColumn">@L("leads.pipeline.hub.cardsPerColumn")</label>
+                <input class="input" type="number" min="10" max="100" id="boardCardsPerColumn" name="boardCardsPerColumn" value="@Model.BoardCardsPerColumn" />
+                <p class="form-hint">@L("leads.pipeline.hub.cardsPerColumnHint")</p>
+            </div>
+            <div><button type="submit" class="btn btn-primary btn-sm">@L("shared.save")</button></div>
+        </form>
+    </div>
+</section>

@@ -1,0 +1,106 @@
+@model Campaign
+@{
+    ViewData["Title"] = L("legacy.create-campaign");
+}
+
+<div class="mb-4">
+    <nav aria-label="@L("legacy.breadcrumb")">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a asp-action="Index">@L("legacy.campaigns")</a></li>
+            <li class="breadcrumb-item active">@L("legacy.create")</li>
+        </ol>
+    </nav>
+    <h4 class="mb-1">@L("legacy.create-campaign")</h4>
+    <p class="text-muted mb-0">@L("legacy.set-up-a-new-marketing-campaign")</p>
+</div>
+
+<form asp-action="Create" method="post">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-megaphone me-2"></i>@L("legacy.campaign-details")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.campaign-name") <span class="text-danger">*</span></label>
+                        <input type="text" asp-for="Name" class="form-control" placeholder="@L("legacy.e-g-spring-property-sale")" required>
+                        <label class="form-label mt-2">@L("legacy.name-bangla")</label>
+                        <input type="text" asp-for="NameBn" class="form-control" lang="bn">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.description")</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="@L("legacy.brief-description-of-the-campaign")"></textarea>
+                        <label class="form-label mt-2">@L("legacy.description-bangla")</label>
+                        <textarea asp-for="DescriptionBn" class="form-control" rows="4" lang="bn"></textarea>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.campaign-type")</label>
+                            <select asp-for="Type" class="form-select">
+                                <option value="Email">@L("legacy.email")</option>
+                                <option value="SMS">SMS</option>
+                                <option value="Social">@L("legacy.social-media")</option>
+                                <option value="Display">@L("legacy.display-ads")</option>
+                                <option value="Mixed">@L("legacy.mixed")</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.start-date") <span class="text-danger">*</span></label>
+                            <input type="date" asp-for="StartDate" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.end-date") <span class="text-danger">*</span></label>
+                            <input type="date" asp-for="EndDate" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">@L("legacy.target-audience-estimated")</label>
+                            <input type="number" asp-for="TargetAudience" class="form-control" placeholder="e.g., 1000">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">@L("legacy.status")</label>
+                            <select asp-for="Status" class="form-select">
+                                <option value="Draft">@L("legacy.draft")</option>
+                                <option value="Scheduled">@L("legacy.scheduled")</option>
+                                <option value="Running">@L("legacy.running")</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" asp-for="IsActive" class="form-check-input" checked>
+                        <label asp-for="IsActive" class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-lightbulb me-2"></i>@L("legacy.tips")</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="small text-muted mb-0 ps-3">
+                        <li class="mb-2">@L("legacy.set-clear-campaign-objectives")</li>
+                        <li class="mb-2">@L("legacy.choose-appropriate-duration")</li>
+                        <li class="mb-2">@L("legacy.target-the-right-audience")</li>
+                        <li>@L("legacy.monitor-performance-regularly")</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-2"></i>@L("legacy.create-campaign")
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">@L("legacy.cancel")</a>
+            </div>
+        </div>
+    </div>
+</form>

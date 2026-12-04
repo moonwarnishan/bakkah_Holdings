@@ -1,0 +1,86 @@
+@model BakkahHolding.Web.Models.Rent.LeaseDetailsViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    var l = Model.Lease;
+    ViewData["Title"] = L("rent.lease.title", l.Id);
+    var title = l.Property == null ? "-" : Pick(l.Property.Title, l.Property.TitleBn);
+}
+<div class="page-header">
+    <h1>@L("rent.lease.title", l.Id) <partial name="~/Views/Shared/Rent/_LeaseBadge.cshtml" model="l" /></h1>
+    <div class="cluster">
+        <a class="btn btn-outline" asp-action="Index">@L("shared.back")</a>
+        @if (Can(Permissions.Leases.Manage))
+        {
+            if (l.Status == LeaseStatus.Draft)
+            {
+                <a class="btn btn-outline" asp-action="Edit" asp-route-id="@l.Id">@L("shared.edit")</a>
+                <form method="post" asp-action="Activate" asp-route-id="@l.Id">
+                    <button type="submit" class="btn btn-primary">@L("rent.lease.activate")</button>
+                </form>
+            }
+            if (l.Status == LeaseStatus.Active)
+            {
+                <form method="post" asp-action="End" asp-route-id="@l.Id">
+                    <input type="hidden" name="terminate" value="false" />
+                    <button type="submit" class="btn btn-outline">@L("rent.lease.end")</button>
+                </form>
+                <form method="post" asp-action="End" asp-route-id="@l.Id">
+                    <input type="hidden" name="terminate" value="true" />
+                    <button type="submit" class="btn btn-danger">@L("rent.lease.terminate")</button>
+                </form>
+            }
+        }
+    </div>
+</div>
+
+<div class="grid grid-2 gap-3">
+    <div class="card"><div class="card-body">
+        <dl class="kv">
+            <dt>@L("rent.field.property")</dt><dd>@title</dd>
+            <dt>@L("rent.field.tenant")</dt><dd>@(Model.Tenant?.Name ?? "-") @if (!string.IsNullOrEmpty(Model.Tenant?.Email)) { <span class="text-muted">(@Model.Tenant!.Email)</span> }</dd>
+            <dt>@L("rent.field.start")</dt><dd>@Date(l.StartDate, "dd MMM yyyy")</dd>
+            <dt>@L("rent.field.end")</dt><dd>@DateOrDash(l.EndDate, "dd MMM yyyy")</dd>
+            <dt>@L("rent.field.monthlyRent")</dt><dd>@Money(l.MonthlyRent, l.Currency)</dd>
+            <dt>@L("rent.field.deposit")</dt><dd>@Money(l.SecurityDeposit, l.Currency)</dd>
+            <dt>@L("rent.field.dueDay")</dt><dd>@l.DueDay</dd>
+        </dl>
+    </div></div>
+    <div class="card"><div class="card-body">
+        <dl class="kv">
+            <dt>@L("rent.field.graceDays")</dt><dd>@(l.GraceDaysOverride.HasValue ? l.GraceDaysOverride.Value.ToString() : L("rent.lease.siteDefault", Site.Payment.GraceDays))</dd>
+            <dt>@L("rent.field.lateFeeFixed")</dt><dd>@(l.LateFeeFixedOverride.HasValue ? Money(l.LateFeeFixedOverride.Value, l.Currency) : L("rent.lease.siteDefault", Money(Site.Payment.LateFeeFixed)))</dd>
+            <dt>@L("rent.field.lateFeePercent")</dt><dd>@(l.LateFeePercentOverride.HasValue ? l.LateFeePercentOverride.Value + "%" : L("rent.lease.siteDefault", Site.Payment.LateFeePercent + "%"))</dd>
+            <dt>@L("shared.notes")</dt><dd>@(string.IsNullOrWhiteSpace(l.Notes) ? "-" : l.Notes)</dd>
+        </dl>
+    </div></div>
+</div>
+
+<h2 class="h3 mt-3">@L("rent.invoices.title")</h2>
+<div class="table-wrap">
+    <table class="table">
+        <thead><tr><th>@L("rent.field.invoiceNo")</th><th>@L("rent.field.period")</th><th>@L("rent.field.dueDate")</th><th>@L("shared.total")</th><th>@L("rent.field.paid")</th><th>@L("shared.status")</th><th class="actions">@L("shared.actions")</th></tr></thead>
+        <tbody>
+            @foreach (var i in Model.Invoices)
+            {
+                <tr>
+                    <td>@i.InvoiceNo</td>
+                    <td>@Date(i.PeriodStart, "MMM yyyy")</td>
+                    <td>@Date(i.DueDate, "dd MMM yyyy")</td>
+                    <td>@Money(i.Amount + i.LateFee, i.Currency)</td>
+                    <td>@Money(i.PaidAmount, i.Currency)</td>
+                    <td><partial name="~/Views/Shared/Rent/_InvoiceBadge.cshtml" model="i" /></td>
+                    <td class="actions">
+                        @if (Can(Permissions.Rent.Invoices))
+                        {
+                            <a class="btn btn-outline btn-sm" asp-controller="RentInvoices" asp-action="Details" asp-route-id="@i.Id">@L("shared.details")</a>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (!Model.Invoices.Any())
+            {
+                <tr><td colspan="7" class="table-empty">@L("rent.invoices.empty")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

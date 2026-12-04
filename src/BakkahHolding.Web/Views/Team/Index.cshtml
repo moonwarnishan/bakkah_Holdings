@@ -1,0 +1,106 @@
+@model IReadOnlyList<BakkahHolding.Application.Interfaces.TeamGroupWithMembers>
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/team.css" asp-append-version="true" />
+}
+
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow">@L("team.public.eyebrow")</span>
+        <h1>@L("team.public.heading")</h1>
+        <p class="lead">@L("team.public.lead")</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">
+                <p>@L("team.public.empty")</p>
+            </div>
+        }
+        else
+        {
+            foreach (var entry in Model)
+            {
+                <div class="team-group" id="@entry.Group.Slug">
+                    <div class="section-head team-group-head">
+                        <h2>@entry.Group.Name(Lang)</h2>
+                    </div>
+                    <div class="team-grid">
+                        @foreach (var m in entry.Members)
+                        {
+                            var name = m.Name(Lang);
+                            var role = m.Role(Lang);
+                            var bullets = (m.BioBullets(Lang) ?? string.Empty)
+                                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                            var paragraphs = (m.BioParagraphs(Lang) ?? string.Empty)
+                                .Replace("\r\n", "\n")
+                                .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                            var hasBio = bullets.Length > 0 || paragraphs.Length > 0;
+                            var bioId = "bio-" + m.Id;
+                            <article class="team-card">
+                                <a class="team-photo-wrap" asp-controller="Team" asp-action="Profile" asp-route-slug="@m.Slug" aria-label="@name">
+                                    @if (!string.IsNullOrEmpty(m.Photo))
+                                    {
+                                        <img class="team-photo" src="@m.Photo" alt="@L("team.public.photoAlt", name)" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="team-photo-fallback" aria-hidden="true"><i class="bi bi-person"></i></span>
+                                    }
+                                </a>
+                                <div class="team-body">
+                                    <h3 class="team-name">
+                                        <a asp-controller="Team" asp-action="Profile" asp-route-slug="@m.Slug">@name</a>
+                                    </h3>
+                                    @if (!string.IsNullOrWhiteSpace(role))
+                                    {
+                                        <p class="team-role">@role</p>
+                                    }
+                                    @if (hasBio)
+                                    {
+                                        <div class="bio" id="@bioId">
+                                            @if (paragraphs.Length > 0)
+                                            {
+                                                foreach (var p in paragraphs)
+                                                {
+                                                    <p>@p</p>
+                                                }
+                                            }
+                                            @if (bullets.Length > 0)
+                                            {
+                                                <ul>
+                                                    @foreach (var b in bullets)
+                                                    {
+                                                        <li>@b</li>
+                                                    }
+                                                </ul>
+                                            }
+                                        </div>
+                                        <button type="button" class="bio-toggle" data-bio-toggle="@bioId" aria-expanded="false"
+                                                data-more="@L("team.public.readMore")" data-less="@L("team.public.readLess")">@L("team.public.readMore")</button>
+                                    }
+                                    <a class="team-profile-link" asp-controller="Team" asp-action="Profile" asp-route-slug="@m.Slug">@L("team.public.viewProfile") <i class="bi bi-arrow-right"></i></a>
+                                    @if (!string.IsNullOrWhiteSpace(m.LinkedIn) || !string.IsNullOrWhiteSpace(m.Email))
+                                    {
+                                        <div class="team-links">
+                                            @if (!string.IsNullOrWhiteSpace(m.LinkedIn))
+                                            {
+                                                <a href="@m.LinkedIn" target="_blank" rel="noopener noreferrer" aria-label="@L("team.public.linkedin")"><i class="bi bi-linkedin"></i></a>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(m.Email))
+                                            {
+                                                <a href="mailto:@m.Email" aria-label="@L("team.public.email")"><i class="bi bi-envelope"></i></a>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</section>

@@ -1,0 +1,85 @@
+@using BakkahHolding.Application.Navigation
+@inject IDashboardStatsService DashStats
+@*
+    Permission-driven sidebar (module M2). The entries come from AdminMenuCatalog filtered by the signed-in user's
+    permissions: an item without permission is not rendered at all and a group without visible items disappears.
+    The sidebar is for UI convenience only; every action is still protected by [HasPermission].
+*@
+@{
+    var routeArea = ViewContext.RouteData.Values["area"] as string;
+    var area = string.IsNullOrWhiteSpace(routeArea) ? AdminMenuCatalog.AreaUser : routeArea!;
+    var routeController = ViewContext.RouteData.Values["controller"] as string ?? "";
+    var routeAction = ViewContext.RouteData.Values["action"] as string ?? "Index";
+
+    var groups = AdminMenuCatalog.For(area, p => Can(p));
+
+    // Active item: exact controller+action first, otherwise the Index entry of the same controller.
+    var allVisible = groups.SelectMany(g => g.Items).ToList();
+    var active = allVisible.FirstOrDefault(i => i.Controller.Equals(routeController, StringComparison.OrdinalIgnoreCase)
+                                                && i.Action.Equals(routeAction, StringComparison.OrdinalIgnoreCase))
+                 ?? allVisible.FirstOrDefault(i => i.Controller.Equals(routeController, StringComparison.OrdinalIgnoreCase)
+                                                   && i.Action.Equals("Index", StringComparison.OrdinalIgnoreCase));
+
+    IReadOnlyDictionary<string, int> badges = new Dictionary<string, int>();
+    if (area.Equals(AdminMenuCatalog.AreaAdmin, StringComparison.OrdinalIgnoreCase) && allVisible.Count > 0)
+    {
+        try { badges = await DashStats.GetMenuBadgesAsync(); }
+        catch { /* badges are decoration only; never break a page because a counter failed */ }
+    }
+
+    var siteName = Pick(Site.Branding.SiteName);
+    var areaTitleKey = area.Equals(AdminMenuCatalog.AreaAdmin, StringComparison.OrdinalIgnoreCase) ? "dashboards.area.admin"
+        : area.Equals(AdminMenuCatalog.AreaAgent, StringComparison.OrdinalIgnoreCase) ? "dashboards.area.agent"
+        : "dashboards.area.user";
+}
+<aside class="dash-sidebar" id="dashboardSidebar" aria-label="@L("dashboards.nav.label")">
+    <a class="brand dash-brand" href="/" title="@siteName">
+        @if (!string.IsNullOrWhiteSpace(Site.Branding.LogoDark))
+        {
+            <img class="dash-logo" src="@Site.Branding.LogoDark" alt="@siteName" />
+        }
+        else
+        {
+            <span class="dash-brand-text">@siteName</span>
+        }
+    </a>
+    <div class="dash-area-label">@L(areaTitleKey)</div>
+
+    <nav class="dash-nav" id="dashNav">
+        @foreach (var (group, items) in groups)
+        {
+            var hasActive = active != null && items.Any(i => i.Key == active.Key);
+            <details class="dash-group" data-dash-group="@group.Key" open="@hasActive" data-has-active="@(hasActive ? "1" : "0")">
+                <summary class="dash-group-title">
+                    <span>@group.Label(Lang)</span>
+                    <i class="bi bi-chevron-down dash-group-caret" aria-hidden="true"></i>
+                </summary>
+                <ul class="dash-group-list">
+                    @foreach (var item in items)
+                    {
+                        var isActive = active != null && item.Key == active.Key;
+                        badges.TryGetValue(item.Key, out var badgeCount);
+                        <li>
+                            <a class="dash-sidebar-link @(isActive ? "active" : "")" href="@item.Url" aria-current="@(isActive ? "page" : null)">
+                                <i class="bi bi-@item.Icon" aria-hidden="true"></i>
+                                <span class="dash-link-text">@item.Label(Lang)</span>
+                                @if (badgeCount > 0)
+                                {
+                                    <span class="dash-link-badge">@(badgeCount > 99 ? "99+" : badgeCount.ToString())</span>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
+        @if (groups.Count == 0)
+        {
+            <p class="dash-nav-empty">@L("dashboards.nav.empty")</p>
+        }
+    </nav>
+
+    <div class="dash-sidebar-foot">
+        <a class="dash-sidebar-link" href="/"><i class="bi bi-house" aria-hidden="true"></i><span class="dash-link-text">@L("dashboards.nav.viewSite")</span></a>
+    </div>
+</aside>

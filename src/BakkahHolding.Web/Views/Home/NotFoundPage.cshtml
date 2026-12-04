@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = L("public.status.notFoundTitle");
+}
+<section class="status-page">
+    <div class="container container-narrow">
+        <div class="status-code">404</div>
+        <h1 class="h2">@L("public.status.notFoundHeading")</h1>
+        <p class="text-muted">@L("public.status.notFoundText")</p>
+        <form asp-controller="Property" asp-action="Index" method="get" class="input-group mt-3" role="search">
+            <input type="text" name="keyword" class="input" placeholder="@L("public.status.searchPlaceholder")" aria-label="@L("shared.search")" maxlength="100" />
+            <button type="submit" class="btn btn-primary">@L("shared.search")</button>
+        </form>
+        <div class="stack-row">
+            <a class="btn btn-outline" href="/">@L("public.nav.home")</a>
+            <a class="btn btn-outline" asp-controller="Property" asp-action="Index">@L("public.nav.properties")</a>
+            <a class="btn btn-outline" asp-controller="Contact" asp-action="Index">@L("shared.contactUs")</a>
+        </div>
+    </div>
+</section>

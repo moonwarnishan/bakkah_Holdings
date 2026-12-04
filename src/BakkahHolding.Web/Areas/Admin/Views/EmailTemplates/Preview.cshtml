@@ -1,0 +1,87 @@
+@model EmailTemplate
+@{
+    ViewData["Title"] = L("legacy.preview-template");
+}
+
+<div class="mb-4">
+    <nav aria-label="@L("legacy.breadcrumb")">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a asp-action="Index">@L("legacy.email-templates")</a></li>
+            <li class="breadcrumb-item active">@L("legacy.preview")</li>
+        </ol>
+    </nav>
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="mb-1">@L("legacy.preview-0", (object?)(Model.Name))</h4>
+            <p class="text-muted mb-0">@L("legacy.see-how-the-email-will-look-to-recipients")</p>
+        </div>
+        <div>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                <i class="bi bi-pencil me-2"></i>@L("legacy.edit")
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary">@L("legacy.back")</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-light">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-envelope-fill text-primary me-2"></i>
+                    <div>
+                        <strong>@L("legacy.subject-47a0")</strong> @Model.Subject
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <iframe id="emailPreview" class="email-preview-frame" sandbox="" referrerpolicy="no-referrer" srcdoc="@Model.Body"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>@L("legacy.template-info")</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">@L("legacy.name-4e14")</span>
+                    <strong>@Model.Name</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">@L("legacy.type-e659")</span>
+                    <span class="badge bg-info">@Model.TemplateType</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">@L("legacy.status-24a2")</span>
+                    @if (Model.IsActive)
+                    {
+                        <span class="badge bg-success">@L("legacy.active")</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">@L("legacy.inactive")</span>
+                    }
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">@L("legacy.created")</span>
+                    <span>@Date(Model.CreatedAt, "MMM dd, yyyy")</span>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Description))
+                {
+                    <hr>
+                    <p class="text-muted small mb-0">@Model.Description</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style asp-add-nonce="true">
+    .email-preview-frame { width: 100%; min-height: 500px; border: none; }
+</style>
+}

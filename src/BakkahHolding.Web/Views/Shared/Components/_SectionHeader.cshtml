@@ -1,0 +1,6 @@
+@model SectionHeaderModel
+<div class="section-head @(Model.Center ? "center" : "")" data-reveal>
+    <span class="eyebrow">@Model.Eyebrow</span>
+    <h2>@Model.Title</h2>
+    @if (!string.IsNullOrWhiteSpace(Model.Lead)) { <p class="lead">@Model.Lead</p> }
+</div>

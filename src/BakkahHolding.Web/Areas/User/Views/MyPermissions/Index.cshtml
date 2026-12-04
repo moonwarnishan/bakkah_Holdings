@@ -1,0 +1,11 @@
+@model EffectivePermissions
+@{
+    ViewData["Title"] = L("roles.my.title");
+}
+
+<div class="page-header">
+    <p class="text-muted">@L("roles.my.subtitle")</p>
+    <a asp-area="User" asp-controller="Dashboard" asp-action="Profile" class="btn btn-outline btn-sm"><i class="bi bi-person"></i> @L("roles.my.backToProfile")</a>
+</div>
+
+@await Html.PartialAsync("~/Areas/Admin/Views/Roles/_EffectivePermissions.cshtml", Model)

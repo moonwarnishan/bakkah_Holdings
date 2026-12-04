@@ -1,0 +1,50 @@
+@model string
+@{
+    ViewData["Title"] = L("public.auth.verifyTitle");
+    Layout = "_Layout";
+    var isSuccess = Model == "success";
+    var isResent = Model == "resent";
+    var isEmailFailed = Model == "emailfailed";
+    var isExpired = Model != null && Model.StartsWith("expired:", StringComparison.Ordinal);
+    var expiredEmail = isExpired ? Model!.Substring("expired:".Length) : "";
+    var icon = isSuccess || isResent ? "check-circle" : isEmailFailed ? "exclamation-triangle" : "x-circle";
+    var heading = isSuccess ? "public.auth.verifyOk" : isResent ? "public.auth.verifySent" : isEmailFailed ? "public.auth.verifyEmailFailed" : "public.auth.verifyFailed";
+}
+
+<section class="section">
+    <div class="container">
+        <div class="auth-card auth-card-inline text-center">
+            <i class="bi bi-@icon empty-icon" aria-hidden="true"></i>
+            <h1>@L(heading)</h1>
+            @if (isSuccess)
+            {
+                <p class="auth-sub">@L("public.auth.verifyOkText")</p>
+                <a href="/User/Dashboard" class="btn btn-primary btn-block btn-lg">@L("public.auth.goDashboard")</a>
+            }
+            else if (isResent)
+            {
+                <p class="auth-sub">@L("public.auth.verifySentText")</p>
+                <a href="/" class="btn btn-outline btn-block btn-lg">@L("public.auth.backHome")</a>
+            }
+            else if (isExpired)
+            {
+                <p class="auth-sub">@L("public.auth.verifyExpiredText")</p>
+                <form asp-action="ResendVerification" asp-controller="Account" method="post">
+                    <input type="hidden" name="email" value="@expiredEmail" />
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">@L("public.auth.verifySend")</button>
+                </form>
+                <p class="auth-foot"><a href="/">@L("public.auth.backHome")</a></p>
+            }
+            else if (isEmailFailed)
+            {
+                <p class="auth-sub">@L("public.auth.verifyEmailFailedText")</p>
+                <a href="/" class="btn btn-outline btn-block btn-lg">@L("public.auth.backHome")</a>
+            }
+            else
+            {
+                <p class="auth-sub">@L("public.auth.verifyFailedText")</p>
+                <a href="/" class="btn btn-outline btn-block btn-lg">@L("public.auth.backHome")</a>
+            }
+        </div>
+    </div>
+</section>

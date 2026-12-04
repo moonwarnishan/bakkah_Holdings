@@ -1,0 +1,25 @@
+@model IEnumerable<Agent>
+@{
+    ViewData["Title"] = L("public.agents.title");
+    var agents = Model.ToList();
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(L("public.agents.title"),
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(L("public.nav.agents")) }, null, L("public.agents.lead")))
+
+<section class="section">
+    <div class="container">
+        @if (agents.Count == 0)
+        {
+            <div class="empty-state card"><i class="bi bi-people empty-icon" aria-hidden="true"></i><p>@L("public.agents.empty")</p></div>
+        }
+        else
+        {
+            <div class="grid grid-4">
+                @foreach (var agent in agents) { <div data-reveal>@await Html.PartialAsync("Components/_AgentCard", agent)</div> }
+            </div>
+        }
+    </div>
+</section>
+
+@await Html.PartialAsync("Components/_CtaSection", new CtaModel(L("public.agents.ctaTitle"), L("public.agents.ctaText"), L("shared.contactUs"), "/Contact", "bi-envelope"))

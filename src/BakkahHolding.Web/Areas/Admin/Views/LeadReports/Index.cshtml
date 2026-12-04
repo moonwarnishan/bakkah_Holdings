@@ -1,0 +1,81 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadReportOverviewModel
+@using BakkahHolding.Web.Models.Leads.Insights
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("leads.insights.reports.title");
+    var k = Model.Kpis;
+    var funnel = Model.Funnel.Select(r => new LeadFunnelChartItem(Pick(r.NameEn, r.NameBn), r.Reached,
+        Num(r.Reached) + (r.Type == LeadStageType.Lost ? "" : " (" + Num(r.ConversionFromPrevious, 1) + "%)"), r.ColorToken)).ToList();
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header">
+    <h1>@L("leads.insights.reports.title")</h1>
+</div>
+
+<partial name="~/Views/Shared/Leads/_ReportTabs.cshtml" model="Model" />
+<partial name="~/Views/Shared/Leads/_ReportFilter.cshtml" model="Model" />
+
+<div class="lr-kpis">
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.kpi.total")</span><span class="lr-kpi-value">@Num(k.Total)</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.kpi.open")</span><span class="lr-kpi-value">@Num(k.Open)</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.kpi.won")</span><span class="lr-kpi-value is-good">@Num(k.Won)</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.kpi.lost")</span><span class="lr-kpi-value is-bad">@Num(k.Lost)</span></div>
+    <div class="lr-kpi">
+        <span class="lr-kpi-label">@L("leads.insights.kpi.winRate")</span>
+        <span class="lr-kpi-value">@Num(k.WinRate, 1)%</span>
+        <span class="lr-kpi-sub">@L("leads.insights.kpi.winRateHint")</span>
+    </div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.kpi.wonValue")</span><span class="lr-kpi-value">@Money(k.WonValue)</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.kpi.newInPeriod")</span><span class="lr-kpi-value">@Num(k.NewInPeriod)</span>
+        @if (!Model.Filter.From.HasValue && !Model.Filter.To.HasValue)
+        {
+            <span class="lr-kpi-sub">@L("leads.insights.kpi.last30")</span>
+        }
+    </div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.kpi.overdue")</span><span class="lr-kpi-value @(k.Overdue > 0 ? "is-warn" : "")">@Num(k.Overdue)</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.kpi.unassigned")</span><span class="lr-kpi-value @(k.Unassigned > 0 ? "is-warn" : "")">@Num(k.Unassigned)</span></div>
+    <div class="lr-kpi">
+        <span class="lr-kpi-label">@L("leads.insights.kpi.firstResponse")</span>
+        <span class="lr-kpi-value">
+            @if (k.AverageFirstResponseMinutes > 0) { <partial name="~/Views/Shared/Leads/_Duration.cshtml" model="k.AverageFirstResponseMinutes" /> } else { <text>-</text> }
+        </span>
+    </div>
+</div>
+
+<div class="lr-grid">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="lr-card-title">@L("leads.insights.funnel.title")</h2>
+            <partial name="~/Views/Shared/Leads/_FunnelChart.cshtml" model='new LeadFunnelChartModel(L("leads.insights.funnel.title"), funnel)' />
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="sr-only">@L("leads.insights.funnel.title")</caption>
+            <thead>
+                <tr>
+                    <th scope="col">@L("leads.insights.col.stage")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.now")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.reached")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.fromPrevious")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Funnel)
+                {
+                    <tr>
+                        <td><span class="badge badge-@LeadChartTones.Safe(r.ColorToken)">@Pick(r.NameEn, r.NameBn)</span></td>
+                        <td class="lr-num">@Num(r.Count)</td>
+                        <td class="lr-num">@Num(r.Reached)</td>
+                        <td class="lr-num">@(r.Type == LeadStageType.Lost ? Num(r.ConversionFromPrevious, 1) + "% " + L("leads.insights.col.ofTotal") : Num(r.ConversionFromPrevious, 1) + "%")</td>
+                    </tr>
+                }
+                @if (!Model.Funnel.Any())
+                {
+                    <tr><td colspan="4" class="table-empty">@L("leads.insights.noData")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

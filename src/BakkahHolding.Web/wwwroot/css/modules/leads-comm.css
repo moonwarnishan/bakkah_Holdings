@@ -1,0 +1,29 @@
+/* Leads: communication panel, assignment panel, assignment rules and teams screens (LM4).
+   Design tokens only (bakkah.css), logical properties, dark mode follows the tokens. */
+
+.lcomm-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.lcomm-head .h5 { margin: 0; }
+.lcomm-hint { font-size: .85rem; margin: 0; }
+
+.lcomm-box { border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.lcomm-box > summary { cursor: pointer; padding: .75rem 1rem; font-weight: 600; list-style-position: inside; }
+.lcomm-box > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius); }
+.lcomm-box[open] > summary { border-block-end: 1px solid var(--border); }
+.lcomm-box > p { padding: 1rem; margin: 0; }
+.lcomm-form { padding: 1rem; }
+
+.lcomm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.lcomm-item { padding: .7rem .9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-alt); }
+.lcomm-item-top { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .8rem; }
+.lcomm-item-title { margin-block-start: .35rem; font-weight: 600; overflow-wrap: anywhere; }
+.lcomm-item-body { margin-block-start: .25rem; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 8rem; overflow: hidden; }
+
+.lcomm-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.lcomm-people { border: 0; padding: 0; margin: 0 0 1.1rem; display: grid; gap: .5rem; max-block-size: 18rem; overflow: auto; }
+.lcomm-people > legend { padding: 0; }
+.lcomm-switches { margin-block-end: 1rem; }
+
+.lassign-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; }
+.lassign-facts dt { font-size: .8rem; }
+.lassign-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .lassign-facts { grid-template-columns: minmax(0, 1fr); } }

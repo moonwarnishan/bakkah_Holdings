@@ -1,0 +1,66 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadCaptureSettingsForm
+@{
+    ViewData["Title"] = L("leads.capture.settings.title");
+    string Err(string field) => ViewData.ModelState.TryGetValue(field, out var entry) && entry!.Errors.Count > 0 ? Flash(entry.Errors[0].ErrorMessage) : string.Empty;
+}
+<link rel="stylesheet" href="~/css/modules/leads-capture.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("leads.title")</p>
+        <h1 class="h2">@L("leads.capture.settings.title")</h1>
+        <p class="text-muted">@L("leads.capture.settings.desc")</p>
+    </div>
+</div>
+
+<form asp-area="Admin" asp-controller="LeadCaptureSettings" asp-action="Save" method="post" class="card">
+    <div class="card-body stack">
+        <div class="grid grid-2">
+            <div class="form-group">
+                <label class="label" for="lsWindow">@L("leads.capture.settings.reopenWindow")</label>
+                <input class="input" id="lsWindow" type="number" name="ReopenWindowDays" min="0" max="3650" value="@Model.ReopenWindowDays" />
+                <span class="text-muted">@L("leads.capture.settings.reopenWindowHelp")</span>
+                @if (Err("ReopenWindowDays") is { Length: > 0 } e1) { <span class="form-error">@e1</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="lsBump">@L("leads.capture.settings.scoreBump")</label>
+                <input class="input" id="lsBump" type="number" name="DuplicateScoreBump" min="0" max="100" value="@Model.DuplicateScoreBump" />
+                <span class="text-muted">@L("leads.capture.settings.scoreBumpHelp")</span>
+                @if (Err("DuplicateScoreBump") is { Length: > 0 } e2) { <span class="form-error">@e2</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="lsRows">@L("leads.capture.settings.importMaxRows")</label>
+                <input class="input" id="lsRows" type="number" name="ImportMaxRows" min="1" max="50000" value="@Model.ImportMaxRows" />
+                @if (Err("ImportMaxRows") is { Length: > 0 } e3) { <span class="form-error">@e3</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="lsVersion">@L("leads.capture.settings.consentVersion")</label>
+                <input class="input" id="lsVersion" name="ConsentVersion" maxlength="20" value="@Model.ConsentVersion" />
+                <span class="text-muted">@L("leads.capture.settings.consentVersionHelp")</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="check" for="lsRequire">
+                <input type="checkbox" id="lsRequire" name="RequireConsent" value="true" checked="@Model.RequireConsent" />
+                <span>@L("leads.capture.settings.requireConsent")</span>
+            </label>
+            <input type="hidden" name="RequireConsent" value="false" />
+        </div>
+
+        <div class="form-group">
+            <label class="label" for="lsTextEn">@L("leads.capture.settings.consentTextEn")</label>
+            <textarea class="textarea" id="lsTextEn" name="ConsentTextEn" rows="3" maxlength="2000" required>@Model.ConsentTextEn</textarea>
+            @if (Err("ConsentTextEn") is { Length: > 0 } e4) { <span class="form-error">@e4</span> }
+        </div>
+        <div class="form-group">
+            <label class="label" for="lsTextBn">@L("leads.capture.settings.consentTextBn")</label>
+            <textarea class="textarea" id="lsTextBn" name="ConsentTextBn" rows="3" maxlength="2000" required>@Model.ConsentTextBn</textarea>
+            @if (Err("ConsentTextBn") is { Length: > 0 } e5) { <span class="form-error">@e5</span> }
+        </div>
+
+        <div class="cluster">
+            <button type="submit" class="btn btn-primary">@L("leads.capture.settings.save")</button>
+        </div>
+    </div>
+</form>

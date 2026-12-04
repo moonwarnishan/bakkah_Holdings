@@ -1,0 +1,80 @@
+@model BakkahHolding.Web.ViewComponents.Leads.LeadDuplicatesPanelModel
+@{
+    var canMerge = Can(Permissions.Leads.Merge);
+}
+<link rel="stylesheet" href="~/css/modules/leads-capture.css" asp-append-version="true" />
+
+<section class="lc-panel stack" id="duplicates" aria-labelledby="lc-dup-title-@Model.LeadId">
+    <h2 class="lc-section-title" id="lc-dup-title-@Model.LeadId">@L("leads.capture.dup.title")</h2>
+
+    @if (Model.Candidates.Count == 0)
+    {
+        <p class="text-muted">@L("leads.capture.dup.none")</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L("leads.capture.dup.reference")</th>
+                        <th>@L("leads.capture.field.name")</th>
+                        <th>@L("leads.capture.dup.matchedBy")</th>
+                        <th>@L("leads.capture.dup.stage")</th>
+                        @if (canMerge) { <th></th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Candidates)
+                    {
+                        <tr>
+                            <td><a href="/Admin/Leads/Details/@c.LeadId">@c.ReferenceNo</a></td>
+                            <td>@c.Name</td>
+                            <td>
+                                @if (c.SamePhone) { <span class="badge badge-warning">@L("leads.capture.field.phone")</span> }
+                                @if (c.SameEmail) { <span class="badge badge-warning">@L("leads.capture.field.email")</span> }
+                            </td>
+                            <td><span class="badge @(c.IsClosed ? "badge-neutral" : "badge-info")">@Pick(c.StageNameEn, c.StageNameBn)</span></td>
+                            @if (canMerge)
+                            {
+                                <td>
+                                    <form asp-area="Admin" asp-controller="LeadMerge" asp-action="Merge" method="post" class="lc-inline"
+                                          data-confirm="@L("leads.capture.dup.confirmMerge")">
+                                        <input type="hidden" name="primaryId" value="@Model.LeadId" />
+                                        <input type="hidden" name="secondaryId" value="@c.LeadId" />
+                                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                                        <button type="submit" class="btn btn-outline btn-sm">@L("leads.capture.dup.mergeInto")</button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (Model.Merged.Count > 0)
+    {
+        <h3 class="lc-sub-title">@L("leads.capture.dup.mergedTitle")</h3>
+        <ul class="lc-list">
+            @foreach (var m in Model.Merged)
+            {
+                <li class="cluster">
+                    <a href="/Admin/Leads/Details/@m.LeadId">@m.ReferenceNo</a>
+                    <span>@m.Name</span>
+                    @if (m.MergedAt.HasValue) { <span class="text-muted">@LocalDateTime(m.MergedAt.Value)</span> }
+                    @if (canMerge && !m.IsAnonymized)
+                    {
+                        <form asp-area="Admin" asp-controller="LeadMerge" asp-action="Unmerge" method="post" class="lc-inline"
+                              data-confirm="@L("leads.capture.dup.confirmUnmerge")">
+                            <input type="hidden" name="secondaryId" value="@m.LeadId" />
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                            <button type="submit" class="btn btn-outline btn-sm">@L("leads.capture.dup.unmerge")</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>

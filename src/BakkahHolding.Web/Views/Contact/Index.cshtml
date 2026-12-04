@@ -1,0 +1,115 @@
+@model ContactViewModel
+@using BakkahHolding.Application.Common
+@using BakkahHolding.Web.Helpers
+@{
+    ViewData["Title"] = L("public.contact.title");
+    var faqs = (ViewBag.FAQs as IEnumerable<FAQ> ?? new List<FAQ>()).Take(6).ToList();
+    var c = Site.Contact;
+    var mapUrl = SafeUrl.HttpOrNull(c.MapEmbedUrl);
+    if (mapUrl != null && !mapUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) mapUrl = null;
+    var wa = c.WhatsAppDigits;
+    string? E(string field) => ViewData.FieldError(field, L);
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(L("public.contact.title"),
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(L("public.nav.contact")) }, null, L("public.contact.lead")))
+
+<section class="section">
+    <div class="container">
+        <div class="contact-layout">
+            <div>
+                <span class="eyebrow">@L("public.contact.getInTouch")</span>
+                <h2>@L("public.contact.weLove")</h2>
+                <ul class="info-list mt-3">
+                    @if (!string.IsNullOrWhiteSpace(Pick(c.Address)))
+                    {
+                        <li><span class="info-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><div><small>@L("shared.address")</small>@Pick(c.Address)</div></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(c.Phone))
+                    {
+                        <li><span class="info-icon"><i class="bi bi-telephone" aria-hidden="true"></i></span><div><small>@L("shared.phone")</small><a href="tel:@c.PhoneDigits">@c.Phone</a></div></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(c.Email))
+                    {
+                        <li><span class="info-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span><div><small>@L("shared.email")</small><a href="mailto:@c.Email">@c.Email</a></div></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(wa))
+                    {
+                        <li><span class="info-icon"><i class="bi bi-whatsapp" aria-hidden="true"></i></span><div><small>WhatsApp</small><a href="https://wa.me/@wa" target="_blank" rel="noopener noreferrer">@c.WhatsApp</a></div></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Pick(c.OfficeHours)))
+                    {
+                        <li><span class="info-icon"><i class="bi bi-clock" aria-hidden="true"></i></span><div><small>@L("public.contact.hours")</small>@Pick(c.OfficeHours)</div></li>
+                    }
+                </ul>
+            </div>
+
+            <div class="card card-body">
+                @if (Model.IsSuccess)
+                {
+                    <div class="alert alert-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i> @L("public.contact.sent")</div>
+                    <a class="btn btn-outline" asp-action="Index">@L("public.contact.sendAnother")</a>
+                }
+                else
+                {
+                    <h2 class="h3">@L("public.contact.formTitle")</h2>
+                    <form method="post" asp-controller="Contact" asp-action="Index" novalidate>
+                        <input type="hidden" asp-for="PropertyId" />
+                        <partial name="_LeadHoneypot" />
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="label" for="cName">@L("public.contact.name")</label>
+                                <input class="input @(E("Name") != null ? "is-invalid" : "")" id="cName" name="Name" value="@Model.Name" required maxlength="100" autocomplete="name" />
+                                @if (E("Name") is { } en) { <span class="form-error">@en</span> }
+                            </div>
+                            <div class="form-group">
+                                <label class="label" for="cEmail">@L("shared.email")</label>
+                                <input class="input @(E("Email") != null ? "is-invalid" : "")" id="cEmail" type="email" name="Email" value="@Model.Email" required maxlength="200" autocomplete="email" />
+                                @if (E("Email") is { } ee) { <span class="form-error">@ee</span> }
+                            </div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="label" for="cPhone">@L("shared.phone")</label>
+                                <input class="input @(E("Phone") != null ? "is-invalid" : "")" id="cPhone" type="tel" name="Phone" value="@Model.Phone" maxlength="30" autocomplete="tel" />
+                                @if (E("Phone") is { } ep) { <span class="form-error">@ep</span> }
+                            </div>
+                            <div class="form-group">
+                                <label class="label" for="cSubject">@L("public.contact.subject")</label>
+                                <input class="input" id="cSubject" name="Subject" value="@Model.Subject" maxlength="200" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="cMessage">@L("public.contact.message")</label>
+                            <textarea class="textarea @(E("Message") != null ? "is-invalid" : "")" id="cMessage" name="Message" rows="5" required maxlength="2000">@Model.Message</textarea>
+                            @if (E("Message") is { } em) { <span class="form-error">@em</span> }
+                        </div>
+                        <partial name="_LeadConsent" model="@("c")" />
+                        @if (E("Consent") is { } econ) { <span class="form-error">@econ</span> }
+                        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-send" aria-hidden="true"></i> @L("shared.send")</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (mapUrl != null)
+{
+    <section class="section-sm">
+        <div class="container">
+            <div class="map-frame"><iframe src="@mapUrl" title="@L("public.contact.map")" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+        </div>
+    </section>
+}
+
+@if (faqs.Count > 0)
+{
+    <section class="section section-alt">
+        <div class="container container-narrow">
+            @await Html.PartialAsync("Components/_SectionHeader", new SectionHeaderModel(L("public.nav.faq"), L("public.faq.title"), null, true))
+            @await Html.PartialAsync("_FaqAccordion", faqs)
+            <p class="text-center mt-3"><a class="link-arrow" asp-controller="FAQ" asp-action="Index">@L("shared.viewAll") <i class="bi bi-arrow-right" aria-hidden="true"></i></a></p>
+        </div>
+    </section>
+}

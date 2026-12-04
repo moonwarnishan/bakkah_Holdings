@@ -1,0 +1,16 @@
+@inject IEmailService SmtpEmail
+@* Admin warning shown on the dashboard and the SMTP page while outgoing email is not configured. *@
+@if (!await SmtpEmail.IsSmtpConfiguredAsync())
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+        <div>
+            <strong>@L("gaps.smtp.warn.title")</strong>
+            <div>@L("gaps.smtp.warn.body")</div>
+            @if (Can(Permissions.Settings.Email))
+            {
+                <a class="btn btn-sm btn-warning mt-2" href="/Admin/Settings/Smtp">@L("gaps.smtp.warn.action")</a>
+            }
+        </div>
+    </div>
+}

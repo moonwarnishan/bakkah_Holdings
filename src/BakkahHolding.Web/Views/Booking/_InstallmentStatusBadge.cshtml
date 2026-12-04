@@ -1,0 +1,12 @@
+@model BakkahHolding.Domain.Enums.InstallmentStatus
+@{
+    var css = Model switch
+    {
+        BakkahHolding.Domain.Enums.InstallmentStatus.Pending => "badge-warning",
+        BakkahHolding.Domain.Enums.InstallmentStatus.PartiallyPaid => "badge-info",
+        BakkahHolding.Domain.Enums.InstallmentStatus.Paid => "badge-success",
+        BakkahHolding.Domain.Enums.InstallmentStatus.Overdue => "badge-danger",
+        _ => "badge-neutral"
+    };
+}
+<span class="badge @css">@L("booking.installment.status." + Model)</span>

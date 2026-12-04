@@ -1,0 +1,92 @@
+@model BakkahHolding.Web.ViewModels.Payments.BankTransferForm
+@{
+    ViewData["Title"] = L("payments.bank.title");
+    var bank = Site.Payment.Bank;
+}
+
+<link rel="stylesheet" href="~/css/modules/payments.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <h1>@L("payments.bank.title")</h1>
+        <p class="text-muted">@L("payments.bank.subtitle")</p>
+    </div>
+    <a class="btn btn-outline btn-sm" asp-action="Index">@L("shared.back")</a>
+</div>
+
+@if (!bank.Enabled)
+{
+    <div class="alert alert-warning" role="alert">@L("payments.error.bankOff")</div>
+}
+else
+{
+    <div class="pay-two">
+        <div class="card">
+            <div class="card-body stack">
+                <h2 class="pay-section-title">@L("payments.bank.accountDetails")</h2>
+                <div class="pay-bank">
+                    <dl class="kv">
+                        @if (!string.IsNullOrWhiteSpace(bank.BankName)) { <dt>@L("payments.bank.bankName")</dt><dd class="pay-wrap">@bank.BankName</dd> }
+                        <dt>@L("payments.bank.accountName")</dt><dd class="pay-wrap">@bank.AccountName</dd>
+                        @if (!string.IsNullOrWhiteSpace(bank.AccountNumber)) { <dt>@L("payments.bank.accountNumber")</dt><dd class="pay-mono">@bank.AccountNumber</dd> }
+                        @if (!string.IsNullOrWhiteSpace(bank.Branch)) { <dt>@L("payments.bank.branch")</dt><dd class="pay-wrap">@bank.Branch</dd> }
+                        @if (!string.IsNullOrWhiteSpace(bank.Routing)) { <dt>@L("payments.bank.routing")</dt><dd class="pay-mono">@bank.Routing</dd> }
+                        @if (!string.IsNullOrWhiteSpace(bank.Swift)) { <dt>@L("payments.bank.swift")</dt><dd class="pay-mono">@bank.Swift</dd> }
+                    </dl>
+                </div>
+                <p class="pay-note pay-wrap">@Pick(bank.Instructions)</p>
+                <dl class="kv">
+                    <dt>@L("payments.bank.paying")</dt><dd class="pay-wrap">@L("payments.purpose." + Model.Purpose.ToString().ToLowerInvariant()) - @Model.TargetReference</dd>
+                    <dt>@L("payments.bank.outstanding")</dt><dd class="pay-amount">@Money(Model.Outstanding, Model.Currency)</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="BankTransfer" method="post" enctype="multipart/form-data" class="stack">
+                    <div asp-validation-summary="All" class="alert alert-danger"></div>
+                    <input type="hidden" asp-for="Purpose" />
+                    <input type="hidden" asp-for="RefId" />
+
+                    <div class="form-group">
+                        <label class="label" asp-for="Amount">@L("payments.bank.amountSent") (@Model.Currency)</label>
+                        <input class="input" asp-for="Amount" type="number" step="0.01" min="0.01" max="@Model.Outstanding.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" required />
+                        <span asp-validation-for="Amount" class="form-error"></span>
+                        <span class="form-hint">@L("payments.bank.amountHelp")</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" asp-for="ReferenceNo">@L("payments.bank.reference")</label>
+                        <input class="input" asp-for="ReferenceNo" maxlength="100" required />
+                        <span asp-validation-for="ReferenceNo" class="form-error"></span>
+                        <span class="form-hint">@L("payments.bank.referenceHelp")</span>
+                    </div>
+                    <div class="pay-two">
+                        <div class="form-group">
+                            <label class="label" asp-for="BankName">@L("payments.bank.yourBank")</label>
+                            <input class="input" asp-for="BankName" maxlength="200" />
+                        </div>
+                        <div class="form-group">
+                            <label class="label" asp-for="SenderName">@L("payments.bank.sender")</label>
+                            <input class="input" asp-for="SenderName" maxlength="200" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" asp-for="TransferDate">@L("payments.bank.transferDate")</label>
+                        <input class="input" asp-for="TransferDate" type="date" />
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="receipt">@L("payments.bank.proof")</label>
+                        <input class="input" id="receipt" name="receipt" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" required />
+                        <span class="form-hint">@L("payments.bank.proofHelp")</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" asp-for="Notes">@L("shared.notes")</label>
+                        <textarea class="textarea" asp-for="Notes" maxlength="1000"></textarea>
+                    </div>
+                    <div><button type="submit" class="btn btn-primary">@L("payments.bank.submit")</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,83 @@
+@model Agent
+@using BakkahHolding.Web.Helpers
+@using BakkahHolding.Application.Common
+@{
+    ViewData["Title"] = Model.Name;
+    var properties = (ViewBag.Properties as IEnumerable<Property> ?? new List<Property>()).ToList();
+    var about = Pick(Model.Bio, Model.BioBn);
+    var summary = Pick(Model.Description, Model.DescriptionBn);
+    var social = new[]
+    {
+        (Url: SafeUrl.HttpOrNull(Model.FacebookUrl), Icon: "facebook", Label: "Facebook"),
+        (Url: SafeUrl.HttpOrNull(Model.TwitterUrl), Icon: "twitter-x", Label: "X"),
+        (Url: SafeUrl.HttpOrNull(Model.LinkedInUrl), Icon: "linkedin", Label: "LinkedIn"),
+        (Url: SafeUrl.HttpOrNull(Model.InstagramUrl), Icon: "instagram", Label: "Instagram")
+    }.Where(s => s.Url != null).ToList();
+    var wa = PropertyDisplay.Digits(Model.WhatsApp);
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(Model.Name,
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(L("public.nav.agents"), "/Agents"), new Crumb(Model.Name) },
+    Model.Specialization))
+
+<section class="section">
+    <div class="container">
+        <div class="contact-layout">
+            <aside class="card card-body stack agent-card">
+                <img class="ac-photo" src="@(string.IsNullOrEmpty(Model.Photo) ? "/images/agent-placeholder.jpg" : Model.Photo)" alt="@Model.Name" width="112" height="112" />
+                <h2 class="h3">@Model.Name</h2>
+                @if (!string.IsNullOrWhiteSpace(Model.LicenseNumber)) { <p class="text-muted">@L("public.agents.license"): @Model.LicenseNumber</p> }
+                <ul class="info-list text-start">
+                    @if (!string.IsNullOrEmpty(Model.Phone)) { <li><span class="info-icon"><i class="bi bi-telephone" aria-hidden="true"></i></span><a href="tel:@PropertyDisplay.Digits(Model.Phone, true)">@Model.Phone</a></li> }
+                    @if (!string.IsNullOrEmpty(Model.Email)) { <li><span class="info-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span><a href="mailto:@Model.Email">@Model.Email</a></li> }
+                    @if (!string.IsNullOrEmpty(wa)) { <li><span class="info-icon"><i class="bi bi-whatsapp" aria-hidden="true"></i></span><a href="https://wa.me/@wa" target="_blank" rel="noopener noreferrer">WhatsApp</a></li> }
+                    @if (!string.IsNullOrEmpty(Model.Address)) { <li><span class="info-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><span>@Model.Address</span></li> }
+                </ul>
+                @if (social.Count > 0)
+                {
+                    <div class="cluster center-row">
+                        @foreach (var s in social) { <a class="btn btn-outline btn-icon" href="@s.Url" target="_blank" rel="noopener noreferrer" aria-label="@s.Label"><i class="bi bi-@s.Icon" aria-hidden="true"></i></a> }
+                    </div>
+                }
+            </aside>
+
+            <div>
+                @if (!string.IsNullOrWhiteSpace(summary) || !string.IsNullOrWhiteSpace(about))
+                {
+                    <div class="pd-block">
+                        <span class="eyebrow">@L("public.agents.about")</span>
+                        <h2>@L("public.agents.aboutName", Model.Name)</h2>
+                        @if (!string.IsNullOrWhiteSpace(summary)) { <p class="lead">@summary</p> }
+                        @if (!string.IsNullOrWhiteSpace(about)) { <div class="pd-desc">@about</div> }
+                    </div>
+                }
+                <div class="card card-body">
+                    <h2 class="h4">@L("public.agents.contactName", Model.Name)</h2>
+                    <form asp-controller="Contact" asp-action="SendAjax" method="post" data-ajax-form>
+                        <input type="hidden" name="Subject" value="@L("public.agents.subject", Model.Name)" />
+                        <partial name="_LeadHoneypot" />
+                        <div class="form-grid-2">
+                            <div class="form-group"><label class="label" for="agName">@L("public.contact.name")</label><input class="input" id="agName" name="Name" required maxlength="100" autocomplete="name" /></div>
+                            <div class="form-group"><label class="label" for="agEmail">@L("shared.email")</label><input class="input" id="agEmail" type="email" name="Email" required maxlength="200" autocomplete="email" /></div>
+                        </div>
+                        <div class="form-group"><label class="label" for="agPhone">@L("shared.phone")</label><input class="input" id="agPhone" type="tel" name="Phone" maxlength="30" autocomplete="tel" /></div>
+                        <div class="form-group"><label class="label" for="agMsg">@L("public.contact.message")</label><textarea class="textarea" id="agMsg" name="Message" rows="4" required maxlength="2000"></textarea></div>
+                        <partial name="_LeadConsent" model="@("ag")" />
+                        <button type="submit" class="btn btn-primary">@L("shared.send")</button>
+                        <p class="form-hint" data-form-status role="status" aria-live="polite"></p>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        @if (properties.Count > 0)
+        {
+            <div class="mt-4">
+                @await Html.PartialAsync("Components/_SectionHeader", new SectionHeaderModel(L("public.nav.properties"), L("public.agents.listings", Model.Name)))
+                <div class="grid grid-3">
+                    @foreach (var property in properties) { <div>@await Html.PartialAsync("Components/_PropertyCard", property)</div> }
+                </div>
+            </div>
+        }
+    </div>
+</section>

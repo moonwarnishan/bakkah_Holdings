@@ -1,0 +1,83 @@
+@model BakkahHolding.Web.ViewModels.LeadTasks.LeadSlaSettingsViewModel
+@{
+    ViewData["Title"] = L("leads.tasks.sla.title");
+    var f = Model.Form;
+}
+
+<link rel="stylesheet" href="~/css/modules/leads-tasks.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <h1>@L("leads.tasks.sla.title")</h1>
+        <p class="text-muted">@L("leads.tasks.sla.subtitle")</p>
+    </div>
+    <a class="btn btn-outline btn-sm" href="/Admin/LeadSettings">@L("shared.back")</a>
+</div>
+
+<form asp-action="Save" method="post" class="stack" autocomplete="off">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="lt-section-title">@L("leads.tasks.sla.responseHeading")</h2>
+            <p class="lt-note">@L("leads.tasks.sla.responseHelp")</p>
+            <div class="lt-grid">
+                <div class="form-group">
+                    <label class="label" for="SlaMinutes">@L("leads.tasks.sla.minutes")</label>
+                    <input class="input" type="number" min="0" max="525600" id="SlaMinutes" name="SlaMinutes" value="@f.SlaMinutes" />
+                    <span class="form-hint">@L("leads.tasks.sla.offHint")</span>
+                    <span class="form-error" data-valmsg-for="SlaMinutes"></span>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="SlaEscalationMinutes">@L("leads.tasks.sla.escalationMinutes")</label>
+                    <input class="input" type="number" min="0" max="525600" id="SlaEscalationMinutes" name="SlaEscalationMinutes" value="@f.SlaEscalationMinutes" />
+                    <span class="form-hint">@L("leads.tasks.sla.escalationHint")</span>
+                    <span class="form-error" data-valmsg-for="SlaEscalationMinutes"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="label" for="EscalationUserId">@L("leads.tasks.sla.escalationUser")</label>
+                <select class="select" id="EscalationUserId" name="EscalationUserId">
+                    <option value="" selected="@(string.IsNullOrEmpty(f.EscalationUserId))">@L("shared.none")</option>
+                    @foreach (var u in Model.Users)
+                    {
+                        <option value="@u.UserId" selected="@(f.EscalationUserId == u.UserId)">@u.DisplayName</option>
+                    }
+                </select>
+                <span class="form-hint">@L("leads.tasks.sla.escalationUserHint")</span>
+                <span class="form-error" data-valmsg-for="EscalationUserId"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="lt-section-title">@L("leads.tasks.sla.staleHeading")</h2>
+            <div class="form-group">
+                <label class="label" for="StaleDays">@L("leads.tasks.sla.staleDays")</label>
+                <input class="input" type="number" min="0" max="3650" id="StaleDays" name="StaleDays" value="@f.StaleDays" />
+                <span class="form-hint">@L("leads.tasks.sla.staleHint")</span>
+                <span class="form-error" data-valmsg-for="StaleDays"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="lt-section-title">@L("leads.tasks.sla.notifyHeading")</h2>
+            <label class="check">
+                <input type="checkbox" name="EmailNotificationsEnabled" value="true" checked="@f.EmailNotificationsEnabled" />
+                <input type="hidden" name="EmailNotificationsEnabled" value="false" />
+                <span>@L("leads.tasks.sla.emailEnabled")</span>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="NotifyManagersOnUnassigned" value="true" checked="@f.NotifyManagersOnUnassigned" />
+                <input type="hidden" name="NotifyManagersOnUnassigned" value="false" />
+                <span>@L("leads.tasks.sla.notifyManagers")</span>
+            </label>
+        </div>
+        <div class="card-footer cluster">
+            <button type="submit" class="btn btn-primary">@L("shared.saveChanges")</button>
+        </div>
+    </div>
+</form>

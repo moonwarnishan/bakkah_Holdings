@@ -1,0 +1,102 @@
+@model BakkahHolding.Web.Models.Bookings.PlanDetailsViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.Models.Bookings
+@{
+    var plan = Model.Plan;
+    var booking = plan.Booking;
+    ViewData["Title"] = L("booking.installments.scheduleTitle");
+    var paid = plan.Installments.Sum(i => i.PaidAmount);
+    var payable = plan.Installments.Where(i => i.Status != InstallmentStatus.Cancelled).Sum(i => i.Amount + i.LateFee);
+}
+<link rel="stylesheet" href="~/css/modules/booking.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <a class="text-muted" asp-action="Index"><i class="bi bi-arrow-left"></i> @L("booking.installments.title")</a>
+        <h1 class="h2">@L("booking.installments.scheduleTitle") <partial name="~/Views/Booking/_PlanStatusBadge.cshtml" model="plan.Status" /></h1>
+    </div>
+    @if (booking != null)
+    {
+        <a class="btn btn-outline" asp-controller="Bookings" asp-action="Details" asp-route-id="@booking.Id">@booking.ReferenceNo</a>
+    }
+</div>
+
+@if (Model.Next != null)
+{
+    <div class="booking-due mb-3">
+        <div>
+            <div class="text-muted">@L("booking.details.dueNow")</div>
+            <div class="booking-due-amount">@Money(Model.Next.Amount, plan.Currency)</div>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <dl class="kv">
+            <dt>@L("booking.col.property")</dt>
+            <dd>@(booking?.Property == null ? "-" : Pick(booking.Property.Title, booking.Property.TitleBn))</dd>
+            <dt>@L("booking.plan.propertyPrice")</dt>
+            <dd>@Money(plan.TotalAmount, plan.Currency)</dd>
+            <dt>@L("booking.downPayment")</dt>
+            <dd>@Money(plan.DownPayment, plan.Currency)</dd>
+            <dt>@L("booking.plan.financed")</dt>
+            <dd>@Money(plan.FinancedAmount, plan.Currency)</dd>
+            @if (plan.InterestPercent > 0)
+            {
+                <dt>@L("booking.plan.interest")</dt>
+                <dd>@plan.InterestPercent.ToString("0.##")%</dd>
+            }
+            <dt>@L("booking.plan.tenure")</dt>
+            <dd>@L("booking.create.months", plan.TenureMonths)</dd>
+            <dt>@L("booking.col.paid")</dt>
+            <dd>@Money(paid, plan.Currency) / @Money(payable, plan.Currency)</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header"><h2 class="h4">@L("booking.details.schedule")</h2></div>
+    <div class="card-body">
+        <partial name="~/Views/Booking/_InstallmentSchedule.cshtml"
+                 model="new ScheduleViewModel { Plan = plan, AllowPay = true, GatewayCap = Model.GatewayCap, GatewayAvailable = Model.GatewayAvailable, BankTransferEnabled = Model.BankTransferEnabled }" />
+        @if (Model.GatewayCap > 0)
+        {
+            <p class="form-hint">@L("booking.details.bankHint", Money(Model.GatewayCap, plan.Currency))</p>
+        }
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header"><h2 class="h4">@L("booking.details.payments")</h2></div>
+    @if (Model.Payments.Count == 0)
+    {
+        <div class="card-body"><p class="text-muted">@L("booking.details.noPayments")</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L("booking.col.reference")</th>
+                        <th>@L("shared.date")</th>
+                        <th class="text-end">@L("booking.col.amount")</th>
+                        <th>@L("shared.status")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Payments)
+                    {
+                        <tr>
+                            <td class="nowrap">@p.TranId</td>
+                            <td>@LocalDateTime(p.CreatedAt)</td>
+                            <td class="text-end nowrap">@Money(p.Amount, p.Currency)</td>
+                            <td>@L("booking.payment.status." + p.Status)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

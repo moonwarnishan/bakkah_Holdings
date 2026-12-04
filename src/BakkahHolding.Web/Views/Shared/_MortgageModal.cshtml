@@ -1,0 +1,126 @@
+@* Mortgage calculator popup. Rendered once per page by the public layout; opened by any element with
+   data-modal-open="mortgageModal" (legacy data-bs-target="#mortgageModal" triggers are mapped by mortgage.js).
+   Formula: amortised principal and interest + 1%/yr estimated property tax + 0.4%/yr estimated insurance.
+   Currency symbol/position/grouping and the language come from the site settings (Admin > Settings > Language and currency). *@
+@{
+    var currency = Site.Currency;
+    var symbol = string.IsNullOrWhiteSpace(currency.Symbol) ? currency.Code : currency.Symbol;
+    var minPrice = PriceFormatter.Compact(500_000m, Site, Lang);
+    var maxPrice = PriceFormatter.Compact(100_000_000m, Site, Lang);
+}
+<link rel="stylesheet" href="~/css/modules/mortgage.css" asp-append-version="true" />
+<div class="modal mortgage-modal" id="mortgageModal" role="dialog" aria-modal="true" aria-labelledby="mortgageModalLabel"
+     data-symbol="@symbol" data-symbol-before="@(currency.SymbolBefore ? "true" : "false")"
+     data-grouping="@(currency.Grouping == BakkahHolding.Application.Settings.DigitGrouping.LakhCrore ? "lakhcrore" : "international")"
+     data-lang="@Lang" data-default-price="5000000"
+     data-unit-crore="@L("settings.mc.unitCrore")" data-unit-lakh="@L("settings.mc.unitLakh")"
+     data-unit-million="@L("settings.mc.unitMillion")" data-unit-thousand="@L("settings.mc.unitThousand")">
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-dialog">
+        <div class="modal-header mortgage-modal-header">
+            <div>
+                <span class="mc-eyebrow">@L("settings.mc.eyebrow")</span>
+                <h2 class="modal-title" id="mortgageModalLabel">@L("settings.mc.title")</h2>
+                <p>@L("settings.mc.subtitle")</p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="@L("shared.close")"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <div class="modal-body mc">
+            <!-- phones: the result stays in view while adjusting inputs -->
+            <div class="mc-sticky" aria-hidden="true">
+                <span>@L("settings.mc.estimatedMonthly")</span>
+                <strong><span data-mc-out="monthly">0</span></strong>
+            </div>
+
+            <div class="mc-grid">
+                <div class="mc-inputs">
+                    <div class="mc-field">
+                        <div class="mc-field-head">
+                            <label for="mcPrice">@L("settings.mc.price")</label>
+                            <span class="mc-words" data-mc-words="price"></span>
+                        </div>
+                        <div class="mc-amount">
+                            <span class="mc-prefix">@symbol</span>
+                            <input type="text" inputmode="numeric" id="mcPrice" autocomplete="off" />
+                        </div>
+                        <input type="range" class="mc-range" id="mcPriceRange" min="500000" max="100000000" step="100000" value="5000000" aria-label="@L("settings.mc.price")" />
+                        <div class="mc-scale"><span>@minPrice</span><span>@maxPrice</span></div>
+                    </div>
+
+                    <div class="mc-field">
+                        <div class="mc-field-head">
+                            <label for="mcDown">@L("settings.mc.down")</label>
+                            <span class="mc-badge"><span data-mc-out="downPct">20</span>%</span>
+                        </div>
+                        <div class="mc-amount">
+                            <span class="mc-prefix">@symbol</span>
+                            <input type="text" inputmode="numeric" id="mcDown" autocomplete="off" />
+                        </div>
+                        <div class="mc-chips" role="group" aria-label="@L("settings.mc.down")">
+                            @foreach (var pct in new[] { 10, 20, 30, 40 })
+                            {
+                                <button type="button" data-mc-down="@pct">@pct%</button>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mc-field">
+                        <div class="mc-field-head">
+                            <label for="mcRate">@L("settings.mc.rate")</label>
+                            <span class="mc-words">@L("settings.mc.perYear")</span>
+                        </div>
+                        <div class="mc-amount">
+                            <input type="text" inputmode="decimal" id="mcRate" value="9.0" autocomplete="off" />
+                            <span class="mc-suffix">%</span>
+                        </div>
+                        <input type="range" class="mc-range" id="mcRateRange" min="1" max="20" step="0.25" value="9" aria-label="@L("settings.mc.rate")" />
+                        <div class="mc-scale"><span>1%</span><span>20%</span></div>
+                    </div>
+
+                    <div class="mc-field">
+                        <div class="mc-field-head">
+                            <label>@L("settings.mc.term")</label>
+                            <span class="mc-words"><span data-mc-out="years">20</span> @L("settings.mc.years")</span>
+                        </div>
+                        <div class="mc-chips" role="group" aria-label="@L("settings.mc.term")">
+                            @foreach (var years in new[] { 5, 10, 15, 20, 25 })
+                            {
+                                <button type="button" data-mc-term="@years">@L("settings.mc.yearsShort", years)</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mc-result">
+                    <span class="mc-result-label">@L("settings.mc.estimatedMonthlyPayment")</span>
+                    <div class="mc-monthly"><span data-mc-out="monthly">0</span></div>
+                    <span class="mc-result-sub">@Html.Raw(L("settings.mc.forTerm", "<span data-mc-out=\"years\">20</span>", "<span data-mc-out=\"rate\">9</span>"))</span>
+
+                    <div class="mc-breakdown">
+                        <div class="mc-donut" data-mc-donut aria-hidden="true">
+                            <div><span>@L("settings.mc.loan")</span><strong data-mc-out="loanShort">0</strong></div>
+                        </div>
+                        <ul class="mc-legend">
+                            <li><i class="mc-dot mc-dot-pi"></i>@L("settings.mc.principalInterest")<strong data-mc-out="pi">0</strong></li>
+                            <li><i class="mc-dot mc-dot-tax"></i>@L("settings.mc.propertyTax") <em>@L("settings.mc.est")</em><strong data-mc-out="tax">0</strong></li>
+                            <li><i class="mc-dot mc-dot-ins"></i>@L("settings.mc.insurance") <em>@L("settings.mc.est")</em><strong data-mc-out="ins">0</strong></li>
+                        </ul>
+                    </div>
+
+                    <div class="mc-summary">
+                        <div><span>@L("settings.mc.loanAmount")</span><strong data-mc-out="loan">0</strong></div>
+                        <div><span>@L("settings.mc.totalInterest")</span><strong data-mc-out="interest">0</strong></div>
+                        <div><span>@L("settings.mc.totalPayable")</span><strong data-mc-out="total">0</strong></div>
+                    </div>
+
+                    <a asp-controller="Contact" asp-action="Index" asp-route-subject="@L("settings.mc.contactSubject")" class="mc-cta">
+                        <i class="bi bi-telephone"></i><span>@L("settings.mc.cta")</span><i class="bi bi-arrow-right"></i>
+                    </a>
+                    <p class="mc-note">@L("settings.mc.note")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="~/js/modules/mortgage.js" asp-append-version="true" defer></script>

@@ -1,0 +1,49 @@
+@model TeamGroupForm
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? L("team.admin.groups.edit") : L("team.admin.groups.new");
+}
+
+<div class="page-header">
+    <a asp-action="Index" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left"></i> @L("team.admin.groups.title")</a>
+    <h1 class="h3">@ViewData["Title"]</h1>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.Id : (int?)null)" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="form-group">
+                <label class="label" asp-for="NameEn">@L("team.admin.groups.nameEn")</label>
+                <input asp-for="NameEn" class="input" maxlength="200" required />
+                <span asp-validation-for="NameEn" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="NameBn">@L("team.admin.groups.nameBn")</label>
+                <input asp-for="NameBn" class="input" maxlength="200" />
+                <span asp-validation-for="NameBn" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="Slug">@L("team.admin.field.slug")</label>
+                <input asp-for="Slug" class="input" maxlength="100" />
+                <span class="form-hint">@L("team.admin.field.slugHint")</span>
+                <span asp-validation-for="Slug" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="label" asp-for="SortOrder">@L("team.admin.field.sortOrder")</label>
+                <input asp-for="SortOrder" class="input" type="number" min="0" max="100000" />
+                <span asp-validation-for="SortOrder" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="check">
+                    <input asp-for="IsActive" type="checkbox" />
+                    <span>@L("team.admin.field.active")</span>
+                </label>
+            </div>
+            <div class="cluster gap-2 mt-2">
+                <button type="submit" class="btn btn-primary">@L("team.admin.action.save")</button>
+                <a asp-action="Index" class="btn btn-outline">@L("team.admin.action.cancel")</a>
+            </div>
+        </form>
+    </div>
+</div>

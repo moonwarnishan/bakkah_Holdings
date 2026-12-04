@@ -1,0 +1,110 @@
+@model IReadOnlyList<LeadRuleRow>
+@{
+    ViewData["Title"] = L("leads.comm.rules.title");
+}
+
+<link rel="stylesheet" href="~/css/modules/leads-comm.css" asp-append-version="true" />
+
+<div class="page-header between center-y">
+    <div>
+        <h1 class="h3">@L("leads.comm.rules.title")</h1>
+        <p class="text-muted">@L("leads.comm.rules.subtitle")</p>
+    </div>
+    <div class="cluster gap-2">
+        <a asp-action="Settings" class="btn btn-outline"><i class="bi bi-sliders" aria-hidden="true"></i> @L("leads.comm.settings.title")</a>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("leads.comm.rules.add")</a>
+    </div>
+</div>
+
+<div class="card lcomm-switches">
+    <div class="card-body cluster gap-3">
+        <span class="badge @((bool)ViewBag.AutoAssignOnCreate ? "badge-success" : "badge-neutral")">@L("leads.comm.settings.autoOnCreate"): @L((bool)ViewBag.AutoAssignOnCreate ? "leads.comm.on" : "leads.comm.off")</span>
+        <span class="badge @((bool)ViewBag.RoundRobinEnabled ? "badge-success" : "badge-neutral")">@L("leads.comm.settings.roundRobin"): @L((bool)ViewBag.RoundRobinEnabled ? "leads.comm.on" : "leads.comm.off")</span>
+        <span class="text-muted">@L("leads.comm.rules.order")</span>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>@L("leads.comm.rule.priority")</th>
+                    <th>@L("leads.comm.rule.name")</th>
+                    <th>@L("leads.comm.rule.matches")</th>
+                    <th>@L("leads.comm.rule.strategy")</th>
+                    <th>@L("leads.comm.rule.target")</th>
+                    <th>@L("leads.comm.status")</th>
+                    <th class="actions">@L("leads.comm.actions")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="table-empty">@L("leads.comm.rules.empty")</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>@Num(r.Priority)</td>
+                        <td><strong>@r.Name</strong></td>
+                        <td>
+                            @if (r.IsCatchAll)
+                            {
+                                <span class="badge badge-info">@L("leads.comm.rule.catchAll")</span>
+                            }
+                            else
+                            {
+                                <ul class="lcomm-chips">
+                                    @foreach (var m in r.Matches)
+                                    {
+                                        <li class="badge badge-neutral">@m</li>
+                                    }
+                                </ul>
+                            }
+                        </td>
+                        <td>@r.StrategyLabel</td>
+                        <td>@r.Target</td>
+                        <td>
+                            @if (r.IsActive)
+                            {
+                                <span class="badge badge-success">@L("leads.comm.active")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-neutral">@L("leads.comm.inactive")</span>
+                            }
+                        </td>
+                        <td class="actions">
+                            <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-outline btn-sm">@L("leads.comm.edit")</a>
+                            <button type="button" class="btn btn-danger btn-sm" data-modal-open="del-@r.Id">@L("leads.comm.delete")</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@foreach (var r in Model)
+{
+    <div class="modal" id="del-@r.Id" role="dialog" aria-modal="true" aria-labelledby="del-title-@r.Id">
+        <div class="modal-backdrop" data-modal-close></div>
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 class="modal-title" id="del-title-@r.Id">@L("leads.comm.delete")</h2>
+                <button type="button" class="modal-close" data-modal-close aria-label="@L("leads.comm.cancel")">&times;</button>
+            </div>
+            <form asp-action="Delete" asp-route-id="@r.Id" method="post">
+                <div class="modal-body">
+                    <p>@L("leads.comm.rules.deleteConfirm")</p>
+                    <p><strong>@r.Name</strong></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-modal-close>@L("leads.comm.cancel")</button>
+                    <button type="submit" class="btn btn-danger">@L("leads.comm.delete")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

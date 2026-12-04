@@ -1,0 +1,31 @@
+@model BakkahHolding.Web.ViewModels.Payments.PagerModel
+@functions {
+    string PageUrl(int page)
+    {
+        var parts = Model.Query
+            .Where(kv => !string.IsNullOrEmpty(kv.Value) && !string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase))
+            .Select(kv => Uri.EscapeDataString(kv.Key) + "=" + Uri.EscapeDataString(kv.Value!))
+            .ToList();
+        parts.Add("page=" + page);
+        return Model.Path + "?" + string.Join("&", parts);
+    }
+}
+@if (Model.TotalPages > 1)
+{
+    var start = Math.Max(1, Model.Page - 2);
+    var end = Math.Min(Model.TotalPages, Model.Page + 2);
+    <nav aria-label="@L("shared.page")" class="mt-2">
+        <ul class="pagination">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@PageUrl(Math.Max(1, Model.Page - 1))">@L("shared.previous")</a>
+            </li>
+            @for (var i = start; i <= end; i++)
+            {
+                <li class="page-item @(i == Model.Page ? "active" : "")"><a class="page-link" href="@PageUrl(i)">@i</a></li>
+            }
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="@PageUrl(Math.Min(Model.TotalPages, Model.Page + 1))">@L("shared.next")</a>
+            </li>
+        </ul>
+    </nav>
+}

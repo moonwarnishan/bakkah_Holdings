@@ -1,0 +1,20 @@
+@model BakkahHolding.Domain.Entities.Blog
+@{
+    var title = Pick(Model.Title, Model.TitleBn);
+    var excerpt = Pick(Model.Excerpt, Model.ExcerptBn);
+    var culture = System.Globalization.CultureInfo.GetCultureInfo(IsBangla ? "bn-BD" : "en-US");
+}
+<article class="card card-lift media-card">
+    <a class="mc-image" asp-controller="Blog" asp-action="Details" asp-route-id="@Model.Slug" tabindex="-1" aria-hidden="true">
+        <img src="@(string.IsNullOrEmpty(Model.FeaturedImage) ? "/images/blog-placeholder.jpg" : Model.FeaturedImage)" alt="" loading="lazy" decoding="async" />
+    </a>
+    <div class="card-body">
+        <div class="mc-meta">
+            @if (Model.PublishedAt.HasValue) { <span><i class="bi bi-calendar3" aria-hidden="true"></i> @Date(Model.PublishedAt.Value, "d MMM yyyy")</span> }
+            @if (!string.IsNullOrWhiteSpace(Model.Author)) { <span><i class="bi bi-person" aria-hidden="true"></i> @Model.Author</span> }
+        </div>
+        <h3 class="card-title"><a asp-controller="Blog" asp-action="Details" asp-route-id="@Model.Slug">@title</a></h3>
+        @if (!string.IsNullOrWhiteSpace(excerpt)) { <p class="text-muted text-line-3">@excerpt</p> }
+        <a class="link-arrow mt-2" asp-controller="Blog" asp-action="Details" asp-route-id="@Model.Slug">@L("shared.readMore") <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+</article>

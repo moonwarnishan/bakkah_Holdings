@@ -1,0 +1,14 @@
+{
+  "notif.agentApplication.submitted.title": "Agent application submitted",
+  "notif.agentApplication.submitted.message": "Your agent application has been submitted successfully. We will review it and get back to you soon.",
+  "notif.agentApplication.approved.title": "Agent application approved",
+  "notif.agentApplication.approved.message": "Congratulations! Your agent application has been approved. You can now list and manage properties.",
+  "notif.agentApplication.rejected.title": "Agent application update",
+  "notif.agentApplication.rejected.message": "Your agent application has been reviewed. Unfortunately, it was not approved. Reason: {0}. You may resubmit with corrected information.",
+  "notif.property.approved.title": "Property approved",
+  "notif.property.approved.message": "Your property \"{0}\" has been approved and is now live on the website.",
+  "notif.property.feedback.title": "Property review feedback",
+  "notif.property.feedback.message": "Admin has provided feedback on your property \"{0}\". Please review and update accordingly.",
+  "notif.property.rejected.title": "Property rejected",
+  "notif.property.rejected.message": "Your property \"{0}\" was not approved. Reason: {1}"
+}

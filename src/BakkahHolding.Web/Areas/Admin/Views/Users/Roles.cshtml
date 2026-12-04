@@ -1,0 +1,86 @@
+@model EditUserRolesViewModel
+@{
+    ViewData["Title"] = L("roles.users.assignTitle");
+    var anyChangeable = Model.Roles.Any(r => r.CanChange);
+}
+
+<div class="page-header">
+    <a asp-action="Index" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left"></i> @L("roles.users.back")</a>
+    <a asp-permission="users.view" asp-action="EffectiveAccess" asp-route-id="@Model.UserId" class="btn btn-outline btn-sm"><i class="bi bi-key"></i> @L("roles.users.effective")</a>
+</div>
+
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-header">@Model.FirstName @Model.LastName</div>
+        <div class="card-body stack">
+            <div class="text-muted">@Model.Email</div>
+            @if (Model.Effective != null)
+            {
+                <div class="text-muted">@L("roles.effective.summary", Model.Effective.GrantedBy.Count, Permissions.AllKeys.Count)</div>
+            }
+            <p class="text-muted mb-0">@L("roles.users.assignHint")</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">@L("roles.users.rolesOfUser")</div>
+        <div class="card-body">
+            @if (!anyChangeable)
+            {
+                <div class="alert alert-warning">@L("roles.users.noneChangeable")</div>
+            }
+            <form asp-action="Roles" method="post" class="stack">
+                <input type="hidden" name="UserId" value="@Model.UserId" />
+                @for (var i = 0; i < Model.Roles.Count; i++)
+                {
+                    var role = Model.Roles[i];
+                    var desc = L("roles.desc." + role.RoleName);
+                    var hasDesc = desc != "roles.desc." + role.RoleName;
+                    <div>
+                        <input type="hidden" name="Roles[@i].RoleName" value="@role.RoleName" />
+                        <label class="check">
+                            @* A disabled box is not posted, so the hidden fallback keeps the current state for locked roles. *@
+                            @if (role.CanChange)
+                            {
+                                <input type="checkbox" name="Roles[@i].IsSelected" value="true" checked="@role.IsSelected" />
+                                <input type="hidden" name="Roles[@i].IsSelected" value="false" />
+                            }
+                            else
+                            {
+                                <input type="checkbox" checked="@role.IsSelected" disabled />
+                                <input type="hidden" name="Roles[@i].IsSelected" value="@(role.IsSelected ? "true" : "false")" />
+                            }
+                            <span>
+                                <span class="fw-semibold">@role.RoleName</span>
+                                @if (role.RoleName == RoleNames.SuperAdmin)
+                                {
+                                    <span class="badge badge-primary">@L("roles.type.protected")</span>
+                                }
+                                else if (role.IsSystem)
+                                {
+                                    <span class="badge badge-info">@L("roles.type.system")</span>
+                                }
+                                @if (!role.CanChange)
+                                {
+                                    <span class="badge badge-neutral"><i class="bi bi-lock"></i> @L("roles.users.locked")</span>
+                                }
+                                @if (hasDesc)
+                                {
+                                    <br /><small class="text-muted">@desc</small>
+                                }
+                            </span>
+                        </label>
+                    </div>
+                }
+                <div class="stack-row mt-2">
+                    <button type="submit" class="btn btn-primary" disabled="@(!anyChangeable)">@L("shared.saveChanges")</button>
+                    <a asp-action="Index" class="btn btn-outline">@L("shared.cancel")</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/modules/roles.js" asp-append-version="true"></script>
+}

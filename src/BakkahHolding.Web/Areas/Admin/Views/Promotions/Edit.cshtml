@@ -1,0 +1,147 @@
+@model Promotion
+@{
+    ViewData["Title"] = L("legacy.edit-promotion");
+}
+
+<div class="mb-4">
+    <nav aria-label="@L("legacy.breadcrumb")">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a asp-action="Index">@L("legacy.promotions")</a></li>
+            <li class="breadcrumb-item active">@L("legacy.edit")</li>
+        </ol>
+    </nav>
+    <h4 class="mb-1">@L("legacy.edit-promotion")</h4>
+    <p class="text-muted mb-0">@L("legacy.update-0", (object?)(Model.Title))</p>
+</div>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-percent me-2"></i>@L("legacy.promotion-details")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.title") <span class="text-danger">*</span></label>
+                        <input type="text" asp-for="Title" class="form-control" required>
+                        <label class="form-label mt-2">@L("legacy.title-bangla")</label>
+                        <input type="text" asp-for="TitleBn" class="form-control" lang="bn">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.description")</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <label class="form-label mt-2">@L("legacy.description-bangla")</label>
+                        <textarea asp-for="DescriptionBn" class="form-control" rows="4" lang="bn"></textarea>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.discount-type")</label>
+                            <select asp-for="DiscountType" class="form-select">
+                                <option value="Percentage">@L("legacy.percentage")</option>
+                                <option value="Fixed">@L("legacy.fixed-amount")</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.discount-value") <span class="text-danger">*</span></label>
+                            <input type="number" asp-for="DiscountValue" class="form-control" step="0.01" min="0" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.promo-code")</label>
+                            <input type="text" asp-for="Code" class="form-control text-uppercase">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.start-date") <span class="text-danger">*</span></label>
+                            <input type="date" asp-for="StartDate" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.end-date") <span class="text-danger">*</span></label>
+                            <input type="date" asp-for="EndDate" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.usage-limit")</label>
+                            <input type="number" asp-for="UsageLimit" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.terms-conditions")</label>
+                        <textarea asp-for="TermsAndConditions" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" asp-for="IsActive" class="form-check-input">
+                        <label asp-for="IsActive" class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-graph-up me-2"></i>@L("legacy.usage-stats")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">@L("legacy.times-used")</span>
+                        <strong>@Model.UsageCount</strong>
+                    </div>
+                    @if (Model.UsageLimit.HasValue)
+                    {
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">@L("legacy.limit")</span>
+                            <strong>@Model.UsageLimit</strong>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            @{
+                                var percentage = Model.UsageLimit > 0 ? (Model.UsageCount * 100.0 / Model.UsageLimit.Value) : 0;
+                            }
+                            <div class="progress-bar" style="width: @percentage%"></div>
+                        </div>
+                        <small class="text-muted">@L("legacy.0-used", (object?)(((int)percentage)))</small>
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">@L("legacy.limit")</span>
+                            <strong>@L("legacy.unlimited")</strong>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>@L("legacy.info")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">@L("legacy.created")</span>
+                        <span>@Date(Model.CreatedAt, "MMM dd, yyyy")</span>
+                    </div>
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">@L("legacy.updated")</span>
+                            <span>@Date(Model.UpdatedAt, "MMM dd, yyyy")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-2"></i>@L("legacy.save-changes")
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">@L("legacy.cancel")</a>
+            </div>
+        </div>
+    </div>
+</form>

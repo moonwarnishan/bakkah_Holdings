@@ -1,0 +1,85 @@
+@model Testimonial
+@{
+    ViewData["Title"] = L("legacy.edit-testimonial");
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-testimonials")
+    </a>
+</div>
+
+<form asp-action="Edit" method="post" enctype="multipart/form-data">
+    <input type="hidden" asp-for="Id" />
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.client-information")</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.client-name") <span class="text-danger">*</span></label>
+                            <input asp-for="Name" class="form-control" placeholder="@L("legacy.e-g-john-doe")" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.position-52f5")</label>
+                            <input asp-for="Position" class="form-control" placeholder="@L("legacy.e-g-ceo")" />
+                            <label class="form-label mt-2">@L("admin.field.positionBn")</label>
+                            <input asp-for="PositionBn" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.company")</label>
+                        <input asp-for="Company" class="form-control" placeholder="@L("legacy.e-g-abc-corporation")" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.testimonial-content") <span class="text-danger">*</span></label>
+                        <textarea asp-for="Content" class="form-control" rows="5" placeholder="@L("legacy.what-the-client-said-about-your-services")" required></textarea>
+                        <label class="form-label mt-2">@L("admin.field.contentBn")</label>
+                        <textarea asp-for="ContentBn" class="form-control" rows="4"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.rating") <span class="text-danger">*</span></label>
+                        <select asp-for="Rating" class="form-select">
+                            <option value="5">@L("legacy.5-stars-excellent")</option>
+                            <option value="4">@L("legacy.4-stars-very-good")</option>
+                            <option value="3">@L("legacy.3-stars-good")</option>
+                            <option value="2">@L("legacy.2-stars-fair")</option>
+                            <option value="1">@L("legacy.1-star-poor")</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.client-photo")</h6></div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.Photo))
+                    {
+                        <div class="text-center mb-3">
+                            <img src="@Model.Photo" alt="@Model.Name" class="rounded-circle" style="width: 100px; height: 100px; object-fit: cover;" />
+                        </div>
+                    }
+                    <input type="file" name="photo" class="form-control" accept="image/*" />
+                    <small class="text-muted">@L("legacy.leave-empty-to-keep-current-photo")</small>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.status")</h6></div>
+                <div class="card-body">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-check-lg me-2"></i>@L("legacy.update-testimonial")
+            </button>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,111 @@
+@model BakkahHolding.Domain.Entities.JobApplication
+@{
+    ViewData["Title"] = $"Application - {Model.FullName}";
+}
+
+<div class="mb-4">
+    <a asp-action="Applications" asp-route-id="@Model.CareerId" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-applications")
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-person-badge me-2"></i>@Model.FullName</h5>
+                @{
+                    var statusClass = Model.Status switch {
+                        "Shortlisted" => "bg-success",
+                        "Rejected" => "bg-danger",
+                        "Reviewed" => "bg-info",
+                        _ => "bg-warning text-dark"
+                    };
+                }
+                <span class="badge @statusClass fs-6">@Model.Status</span>
+            </div>
+            <div class="card-body">
+
+                <!-- Personal Info -->
+                <h6 class="section-divider">@L("legacy.personal-information")</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6"><label class="text-muted small">@L("legacy.full-name")</label><div class="fw-semibold">@Model.FullName</div></div>
+                    <div class="col-md-6"><label class="text-muted small">@L("legacy.gender")</label><div class="fw-semibold">@(Model.Gender ?? "—")</div></div>
+                    <div class="col-md-6"><label class="text-muted small">@L("legacy.date-of-birth")</label><div class="fw-semibold">@(Model.DateOfBirth.HasValue ? Date(Model.DateOfBirth, "dd MMM yyyy") : "—")</div></div>
+                    <div class="col-md-6"><label class="text-muted small">@L("legacy.phone")</label><div class="fw-semibold">@Model.Phone</div></div>
+                    <div class="col-md-6"><label class="text-muted small">@L("legacy.email")</label><div class="fw-semibold">@Model.Email</div></div>
+                </div>
+
+                <!-- Education -->
+                <h6 class="section-divider">@L("legacy.educational-qualification")</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6"><label class="text-muted small">@L("legacy.highest-degree")</label><div class="fw-semibold">@(Model.HighestDegree ?? "—")</div></div>
+                    <div class="col-md-6"><label class="text-muted small">@L("legacy.institution")</label><div class="fw-semibold">@(Model.Institution ?? "—")</div></div>
+                </div>
+
+                <!-- Experience -->
+                <h6 class="section-divider">@L("legacy.work-experience")</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4"><label class="text-muted small">@L("legacy.experience")</label><div class="fw-semibold">@(Model.ExperienceYears.HasValue ? $"{Model.ExperienceYears} Years" : "Fresher")</div></div>
+                    <div class="col-md-4"><label class="text-muted small">@L("legacy.current-last-employer")</label><div class="fw-semibold">@(Model.CurrentEmployer ?? "—")</div></div>
+                    <div class="col-md-4"><label class="text-muted small">@L("legacy.current-last-position")</label><div class="fw-semibold">@(Model.CurrentPosition ?? "—")</div></div>
+                </div>
+
+                <!-- Application Details -->
+                <h6 class="section-divider">@L("legacy.application-details")</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4"><label class="text-muted small">@L("legacy.expected-salary")</label><div class="fw-semibold">@(Model.ExpectedSalary ?? "—")</div></div>
+                    <div class="col-md-4"><label class="text-muted small">@L("legacy.notice-period")</label><div class="fw-semibold">@(Model.NoticePeriod ?? "—")</div></div>
+                    @if (!string.IsNullOrEmpty(Model.CvPath))
+                    {
+                        <div class="col-12">
+                            <label class="text-muted small">@L("legacy.cv-resume")</label>
+                            <div>
+                                <a href="@Model.CvPath" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-download me-1"></i>@L("legacy.download-cv")
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar: Status Update -->
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header"><h6 class="mb-0"><i class="bi bi-gear me-2"></i>@L("legacy.update-status")</h6></div>
+            <div class="card-body">
+                <form asp-action="UpdateApplicationStatus" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.status")</label>
+                        <select name="status" class="form-select">
+                            <option value="Pending" selected="@(Model.Status == "Pending")">@L("legacy.pending")</option>
+                            <option value="Reviewed" selected="@(Model.Status == "Reviewed")">@L("legacy.reviewed")</option>
+                            <option value="Shortlisted" selected="@(Model.Status == "Shortlisted")">@L("legacy.shortlisted")</option>
+                            <option value="Rejected" selected="@(Model.Status == "Rejected")">@L("legacy.rejected")</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.admin-notes")</label>
+                        <textarea name="adminNotes" class="form-control" rows="3" placeholder="@L("legacy.internal-notes")">@Model.AdminNotes</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">@L("legacy.save")</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>@L("legacy.job-info")</h6></div>
+            <div class="card-body">
+                <p class="mb-1"><strong>@L("legacy.position")</strong> @Model.Career?.Name</p>
+                <p class="mb-1"><strong>@L("legacy.applied-on")</strong> @Date(Model.CreatedAt, "dd MMM yyyy, hh:mm tt")</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="~/css/modules/careers-application.css" asp-append-version="true" />

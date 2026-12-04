@@ -1,0 +1,123 @@
+@page
+@inherits BakkahHolding.Web.Views.BakkahPage
+@model RegisterModel
+@{
+    ViewData["Title"] = L("public.auth.registerTitle");
+    string Tr(string m) => m.StartsWith("public.", StringComparison.Ordinal) ? L(m) : m;
+    string? E(string f) => ViewData.FieldError(f, Tr);
+    var summary = ViewData.ModelErrors(Tr);
+}
+
+<div class="auth-card wide">
+    <h1>@L("public.auth.registerHeading")</h1>
+    <p class="auth-sub">@L("public.auth.registerSub")</p>
+
+    <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" novalidate>
+        @foreach (var m in summary) { <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> @m</div> }
+
+        <fieldset class="fieldset">
+            <legend>@L("public.auth.sectionBasic")</legend>
+            <div class="form-grid-2">
+            <div class="form-group">
+                <label class="label" for="Input_FirstName">@L("public.auth.firstName")</label>
+                <input class="input @(E("Input.FirstName") != null ? "is-invalid" : "")" id="Input_FirstName" name="Input.FirstName" type="text" value="@Model.Input.FirstName" required autocomplete="given-name" maxlength="50" />
+                @if (E("Input.FirstName") is { } eFirstName) { <span class="form-error">@eFirstName</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="Input_LastName">@L("public.auth.lastName")</label>
+                <input class="input @(E("Input.LastName") != null ? "is-invalid" : "")" id="Input_LastName" name="Input.LastName" type="text" value="@Model.Input.LastName" required autocomplete="family-name" maxlength="50" />
+                @if (E("Input.LastName") is { } eLastName) { <span class="form-error">@eLastName</span> }
+            </div>
+            </div>
+            <div class="form-grid-2">
+            <div class="form-group">
+                <label class="label" for="Input_DateOfBirth">@L("public.auth.dob")</label>
+                <input class="input" id="Input_DateOfBirth" name="Input.DateOfBirth" type="date" value="@(Model.Input.DateOfBirth?.ToString("yyyy-MM-dd"))" autocomplete="bday" />
+            </div>
+            <div class="form-group">
+                <label class="label" for="Input_Gender">@L("public.auth.gender")</label>
+                <select class="select" id="Input_Gender" name="Input.Gender">
+                    <option value="">@L("public.auth.select")</option>
+                    <option value="Male" selected="@(Model.Input.Gender == "Male")">@L("public.auth.male")</option>
+                    <option value="Female" selected="@(Model.Input.Gender == "Female")">@L("public.auth.female")</option>
+                    <option value="Other" selected="@(Model.Input.Gender == "Other")">@L("public.auth.other")</option>
+                </select>
+            </div>
+            </div>
+            <div class="form-group">
+                <label class="label" for="Input_NationalId">@L("public.auth.nationalId")</label>
+                <input class="input @(E("Input.NationalId") != null ? "is-invalid" : "")" id="Input_NationalId" name="Input.NationalId" type="text" value="@Model.Input.NationalId" maxlength="50" />
+                @if (E("Input.NationalId") is { } eNationalId) { <span class="form-error">@eNationalId</span> }
+            </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+            <legend>@L("public.auth.sectionContact")</legend>
+            <div class="form-grid-2">
+            <div class="form-group">
+                <label class="label" for="Input_Email">@L("shared.email")</label>
+                <input class="input @(E("Input.Email") != null ? "is-invalid" : "")" id="Input_Email" name="Input.Email" type="email" value="@Model.Input.Email" required autocomplete="email" />
+                @if (E("Input.Email") is { } eEmail) { <span class="form-error">@eEmail</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="Input_PhoneNumber">@L("shared.phone")</label>
+                <input class="input @(E("Input.PhoneNumber") != null ? "is-invalid" : "")" id="Input_PhoneNumber" name="Input.PhoneNumber" type="tel" value="@Model.Input.PhoneNumber" required autocomplete="tel" />
+                @if (E("Input.PhoneNumber") is { } ePhoneNumber) { <span class="form-error">@ePhoneNumber</span> }
+            </div>
+            </div>
+            <div class="form-group">
+                <label class="label" for="Input_Address">@L("public.auth.address")</label>
+                <input class="input @(E("Input.Address") != null ? "is-invalid" : "")" id="Input_Address" name="Input.Address" type="text" value="@Model.Input.Address" autocomplete="street-address" maxlength="200" />
+                @if (E("Input.Address") is { } eAddress) { <span class="form-error">@eAddress</span> }
+            </div>
+            <div class="form-grid-2">
+            <div class="form-group">
+                <label class="label" for="Input_City">@L("public.auth.city")</label>
+                <input class="input @(E("Input.City") != null ? "is-invalid" : "")" id="Input_City" name="Input.City" type="text" value="@Model.Input.City" autocomplete="address-level2" maxlength="100" />
+                @if (E("Input.City") is { } eCity) { <span class="form-error">@eCity</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="Input_State">@L("public.auth.state")</label>
+                <input class="input @(E("Input.State") != null ? "is-invalid" : "")" id="Input_State" name="Input.State" type="text" value="@Model.Input.State" autocomplete="address-level1" maxlength="100" />
+                @if (E("Input.State") is { } eState) { <span class="form-error">@eState</span> }
+            </div>
+            </div>
+            <div class="form-grid-2">
+            <div class="form-group">
+                <label class="label" for="Input_ZipCode">@L("public.auth.zip")</label>
+                <input class="input @(E("Input.ZipCode") != null ? "is-invalid" : "")" id="Input_ZipCode" name="Input.ZipCode" type="text" value="@Model.Input.ZipCode" autocomplete="postal-code" maxlength="20" />
+                @if (E("Input.ZipCode") is { } eZipCode) { <span class="form-error">@eZipCode</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="Input_Country">@L("public.auth.country")</label>
+                <input class="input @(E("Input.Country") != null ? "is-invalid" : "")" id="Input_Country" name="Input.Country" type="text" value="@Model.Input.Country" autocomplete="country-name" maxlength="100" />
+                @if (E("Input.Country") is { } eCountry) { <span class="form-error">@eCountry</span> }
+            </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+            <legend>@L("public.auth.sectionSecurity")</legend>
+            <div class="form-grid-2">
+            <div class="form-group">
+                <label class="label" for="Input_Password">@L("public.auth.password")</label>
+                <input class="input @(E("Input.Password") != null ? "is-invalid" : "")" id="Input_Password" name="Input.Password" type="password" required autocomplete="new-password" />
+                @if (E("Input.Password") is { } epw) { <span class="form-error">@epw</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="Input_ConfirmPassword">@L("public.auth.confirmPassword")</label>
+                <input class="input @(E("Input.ConfirmPassword") != null ? "is-invalid" : "")" id="Input_ConfirmPassword" name="Input.ConfirmPassword" type="password" required autocomplete="new-password" />
+                @if (E("Input.ConfirmPassword") is { } ecp) { <span class="form-error">@ecp</span> }
+            </div>
+            </div>
+            <label class="check"><input type="checkbox" name="Input.AgreeToTerms" value="true" @(Model.Input.AgreeToTerms ? "checked" : "") /><input type="hidden" name="Input.AgreeToTerms" value="false" /> @L("public.auth.agree") <a href="/Home/Privacy" target="_blank" rel="noopener">@L("public.auth.terms")</a></label>
+            @if (E("Input.AgreeToTerms") is { } eat) { <span class="form-error">@eat</span> }
+        </fieldset>
+
+        <button id="registerSubmit" type="submit" class="btn btn-primary btn-block btn-lg mt-3">@L("public.auth.createAccount")</button>
+    </form>
+
+    <partial name="_Social" model="@(Model.ReturnUrl ?? string.Empty)" />
+
+    <p class="auth-foot">@L("public.auth.haveAccount") <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">@L("public.auth.signIn")</a></p>
+</div>

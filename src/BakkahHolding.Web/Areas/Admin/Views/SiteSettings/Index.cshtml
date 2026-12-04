@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = L("settings.hub.title");
+    var cards = new (string Controller, string Action, string Permission, string TitleKey, string DescKey, string Icon)[]
+    {
+        ("SiteSettings", "Branding", Permissions.Settings.Branding, "settings.nav.branding", "settings.hub.branding", "palette"),
+        ("SiteSettings", "Theme", Permissions.Settings.Theme, "settings.nav.theme", "settings.hub.theme", "brush"),
+        ("SiteSettings", "Contact", Permissions.Settings.Contact, "settings.nav.contact", "settings.hub.contact", "telephone"),
+        ("SiteSettings", "Social", Permissions.Settings.Social, "settings.nav.social", "settings.hub.social", "share"),
+        ("SiteSettings", "Footer", Permissions.Settings.Footer, "settings.nav.footer", "settings.hub.footer", "layout-text-window-reverse"),
+        ("SiteSettings", "Seo", Permissions.Settings.Seo, "settings.nav.seo", "settings.hub.seo", "search"),
+        ("SiteSettings", "Localization", Permissions.Settings.Localization, "settings.nav.localization", "settings.hub.localization", "translate"),
+        ("SiteSettings", "EmailBranding", Permissions.Settings.Email, "settings.nav.email", "settings.hub.email", "envelope-at"),
+        ("Menus", "Index", Permissions.Settings.Menus, "settings.nav.menus", "settings.hub.menus", "list-nested"),
+        ("Pages", "Index", Permissions.Pages.View, "settings.nav.pages", "settings.hub.pages", "file-earmark-text"),
+        ("Settings", "Index", Permissions.Settings.Lookups, "settings.nav.lookups", "settings.hub.lookups", "sliders")
+    };
+}
+<partial name="_Assets" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("settings.eyebrow")</p>
+        <h1 class="h2">@L("settings.hub.title")</h1>
+        <p class="text-muted">@L("settings.hub.desc")</p>
+    </div>
+</div>
+
+<div class="grid grid-3">
+    @foreach (var c in cards)
+    {
+        if (!Can(c.Permission)) { continue; }
+        <a class="card card-hover sc-hub-card" asp-area="Admin" asp-controller="@c.Controller" asp-action="@c.Action">
+            <div class="card-body">
+                <span class="sc-hub-icon"><i class="bi bi-@c.Icon"></i></span>
+                <h2 class="card-title h4">@L(c.TitleKey)</h2>
+                <p class="text-muted">@L(c.DescKey)</p>
+            </div>
+        </a>
+    }
+</div>

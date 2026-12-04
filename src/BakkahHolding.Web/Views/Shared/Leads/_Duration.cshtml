@@ -1,0 +1,14 @@
+@model double
+@* Minutes shown as minutes, hours or days in the page language. *@
+@if (Model < 60)
+{
+    @L("leads.insights.fmt.minutes", Num((decimal)Math.Round(Model, 0)))
+}
+else if (Model < 1440)
+{
+    @L("leads.insights.fmt.hours", Num((decimal)Math.Round(Model / 60d, 1), 1))
+}
+else
+{
+    @L("leads.insights.fmt.days", Num((decimal)Math.Round(Model / 1440d, 1), 1))
+}

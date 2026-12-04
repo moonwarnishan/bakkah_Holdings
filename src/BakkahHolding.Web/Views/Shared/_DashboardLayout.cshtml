@@ -1,0 +1,205 @@
+@using Microsoft.AspNetCore.Identity
+@using BakkahHolding.Infrastructure.Data
+@inject UserManager<ApplicationUser> UserManager
+@*
+    Shared layout of the Admin, Agent and User areas (module M2). Design system only: bakkah.css tokens, dark mode,
+    language switcher, permission-driven sidebar (_DashboardSidebar) and a topbar with the user menu.
+*@
+@{
+    var currentUser = await UserManager.GetUserAsync(User);
+    var userRoles = currentUser != null ? await UserManager.GetRolesAsync(currentUser) : new List<string>();
+    var fullName = currentUser == null ? "" : $"{currentUser.FirstName} {currentUser.LastName}".Trim();
+    if (string.IsNullOrWhiteSpace(fullName)) fullName = currentUser?.Email ?? L("dashboards.user.guest");
+    var firstName = string.IsNullOrWhiteSpace(currentUser?.FirstName) ? fullName : currentUser!.FirstName!;
+    var userPhoto = currentUser?.ProfilePhoto;
+    var userEmail = currentUser?.Email;
+    var siteName = Pick(Site.Branding.SiteName);
+    var pageTitle = ViewData["Title"] as string ?? "";
+    var favicon = string.IsNullOrWhiteSpace(Site.Branding.Favicon) ? "/favicon.ico" : Site.Branding.Favicon;
+    var otherLang = IsBangla ? "en" : "bn";
+    var isImpersonating = Context.Session.GetString("IsImpersonating") == "true";
+
+    string addPropertyUrl = "";
+    if (Can(Permissions.Properties.Create)) addPropertyUrl = "/Admin/Properties/Create";
+    else if (Can(Permissions.Agent.Properties)) addPropertyUrl = "/Agent/Properties/Create";
+    else if (Can(Permissions.Customer.Properties)) addPropertyUrl = "/User/Properties/Create";
+}
+<!DOCTYPE html>
+<html lang="@Lang" dir="ltr" data-theme="@ThemeAttribute">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@(string.IsNullOrWhiteSpace(pageTitle) ? siteName : pageTitle + " - " + siteName)</title>
+    <link rel="icon" href="@favicon" />
+    <link rel="stylesheet" href="~/css/bakkah-fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/bakkah.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/modules/dashboards.css" asp-append-version="true" />
+    @await Component.InvokeAsync("ThemeStyle")
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="dash-body" data-currency-symbol="@Site.Currency.Symbol">
+    <a class="skip-link" href="#dashMain">@L("shared.skipToContent")</a>
+
+    @if (isImpersonating)
+    {
+        <div class="dash-impersonation" role="status">
+            <span><i class="bi bi-person-badge" aria-hidden="true"></i>
+                @L("dashboards.impersonation.banner", UserManager.GetUserName(User) ?? "", Context.Session.GetString("OriginalUserEmail") ?? "")</span>
+            <form asp-area="Admin" asp-controller="Users" asp-action="StopImpersonating" method="post">
+                <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-left" aria-hidden="true"></i> @L("dashboards.impersonation.stop")</button>
+            </form>
+        </div>
+    }
+
+    <div class="dash-shell">
+        @await Html.PartialAsync("_DashboardSidebar")
+
+        <div class="dash-main">
+            <header class="dash-topbar">
+                <div class="dash-topbar-start">
+                    <button class="dash-toggle btn btn-ghost btn-icon" type="button" data-dash-toggle aria-label="@L("shared.menu")">
+                        <i class="bi bi-list" aria-hidden="true"></i>
+                    </button>
+                    <span class="dash-page-title">@pageTitle</span>
+                </div>
+
+                <div class="dash-topbar-end">
+                    @if (!string.IsNullOrEmpty(addPropertyUrl))
+                    {
+                        <a href="@addPropertyUrl" class="btn btn-primary btn-sm dash-add-btn">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                            <span class="hide-mobile">@L("dashboards.topbar.addProperty")</span>
+                        </a>
+                    }
+                    <a href="/" class="btn btn-outline btn-sm hide-mobile"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> @L("dashboards.nav.viewSite")</a>
+
+                    <div class="lang-switch" role="group" aria-label="@L("shared.language")">
+                        <a href="/Localization/Set?culture=en&amp;returnUrl=@LangReturnUrl" data-lang-switch="en" class="@(Lang == "en" ? "active" : "")" lang="en">EN</a>
+                        <a href="/Localization/Set?culture=bn&amp;returnUrl=@LangReturnUrl" data-lang-switch="bn" class="@(Lang == "bn" ? "active" : "")" lang="bn">বাং</a>
+                    </div>
+
+                    @if (Site.Localization.DarkModeEnabled)
+                    {
+                        <button type="button" class="theme-toggle" data-theme-toggle aria-label="@L("shared.theme.toggle")" title="@L("shared.theme.toggle")">
+                            <i class="bi bi-sun icon-sun" aria-hidden="true"></i>
+                            <i class="bi bi-moon-stars icon-moon" aria-hidden="true"></i>
+                        </button>
+                    }
+
+                    <details class="dash-user">
+                        <summary class="dash-user-btn" aria-label="@L("dashboards.user.menu")">
+                            <span class="dash-avatar">
+                                @if (!string.IsNullOrEmpty(userPhoto))
+                                {
+                                    <img src="@userPhoto" alt="" />
+                                }
+                                else
+                                {
+                                    <i class="bi bi-person" aria-hidden="true"></i>
+                                }
+                            </span>
+                            <span class="dash-user-name hide-mobile">@firstName</span>
+                            <i class="bi bi-chevron-down hide-mobile" aria-hidden="true"></i>
+                        </summary>
+                        <div class="dash-user-menu">
+                            <div class="dash-user-head">
+                                <strong>@fullName</strong>
+                                <small class="text-muted">@userEmail</small>
+                                <div class="dash-user-roles">
+                                    @foreach (var role in userRoles)
+                                    {
+                                        <span class="badge @(role == RoleNames.SuperAdmin ? "badge-danger" : role == RoleNames.Agent ? "badge-success" : "badge-neutral")">@role</span>
+                                    }
+                                </div>
+                            </div>
+                            <a class="dash-user-link" asp-permission="@Permissions.Customer.Dashboard" href="/User"><i class="bi bi-speedometer2" aria-hidden="true"></i>@L("dashboards.user.myDashboard")</a>
+                            <a class="dash-user-link" asp-permission="@Permissions.Customer.Profile" href="/User/Dashboard/Profile"><i class="bi bi-person-gear" aria-hidden="true"></i>@L("dashboards.user.myProfile")</a>
+                            <a class="dash-user-link" asp-permission="@Permissions.Agent.Dashboard" href="/Agent"><i class="bi bi-building" aria-hidden="true"></i>@L("dashboards.area.agent")</a>
+                            <a class="dash-user-link" asp-permission="@Permissions.Dashboard.View" href="/Admin"><i class="bi bi-shield-check" aria-hidden="true"></i>@L("dashboards.area.admin")</a>
+                            <a class="dash-user-link" asp-permission="@Permissions.Customer.Favorites" href="/User/Dashboard/SavedProperties"><i class="bi bi-heart" aria-hidden="true"></i>@L("dashboards.user.favorites")</a>
+                            <form asp-controller="Account" asp-action="Logout" asp-area="" method="post" class="dash-user-logout">
+                                <button type="submit" class="dash-user-link dash-user-danger"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>@L("shared.logout")</button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
+            </header>
+
+            <main class="dash-content" id="dashMain">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success dash-flash" role="status">
+                        <i class="bi bi-check-circle" aria-hidden="true"></i><span>@Flash(TempData["Success"])</span>
+                        <button type="button" class="dash-flash-close" data-dash-dismiss aria-label="@L("shared.close")"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger dash-flash" role="alert">
+                        <i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>@Flash(TempData["Error"])</span>
+                        <button type="button" class="dash-flash-close" data-dash-dismiss aria-label="@L("shared.close")"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </div>
+                }
+                @if (TempData["Warning"] != null)
+                {
+                    <div class="alert alert-warning dash-flash" role="alert">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>@Flash(TempData["Warning"])</span>
+                        <button type="button" class="dash-flash-close" data-dash-dismiss aria-label="@L("shared.close")"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </div>
+                }
+                @if (TempData["VerifyEmailRequired"] != null)
+                {
+                    <div class="alert alert-warning dash-flash" role="alert">
+                        <i class="bi bi-envelope-exclamation" aria-hidden="true"></i><span>@Flash(TempData["VerifyEmailRequired"])</span>
+                        <button type="button" class="btn btn-sm btn-outline" data-verify-open>@L("dashboards.verify.now")</button>
+                        <button type="button" class="dash-flash-close" data-dash-dismiss aria-label="@L("shared.close")"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </div>
+                }
+                @RenderBody()
+            </main>
+
+            <footer class="dash-footer">
+                <span>&copy; @DateTime.UtcNow.Year @siteName</span>
+            </footer>
+        </div>
+    </div>
+
+    <div class="dash-backdrop" data-dash-close></div>
+
+    @if (currentUser != null && !currentUser.EmailConfirmed)
+    {
+        <div class="modal" id="verifyEmailReminderModal" role="dialog" aria-modal="true" aria-labelledby="verifyEmailReminderLabel">
+            <div class="modal-backdrop"></div>
+            <div class="modal-dialog">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="verifyEmailReminderLabel"><i class="bi bi-envelope-exclamation text-primary" aria-hidden="true"></i> @L("dashboards.verify.title")</h2>
+                    <button type="button" class="modal-close" data-modal-close aria-label="@L("shared.close")">&times;</button>
+                </div>
+                <div class="modal-body text-center">
+                    <p class="fw-semibold">@L("dashboards.verify.heading")</p>
+                    <p class="text-muted">@L("dashboards.verify.body", currentUser.Email ?? "")</p>
+                    <div id="verifyReminderMsg" class="alert" hidden></div>
+                    <div class="stack">
+                        <button type="button" class="btn btn-primary btn-block" id="sendVerifyReminderBtn" data-error="@L("shared.error.generic")">
+                            <i class="bi bi-send" aria-hidden="true"></i> @L("dashboards.verify.send")
+                        </button>
+                        <button type="button" class="btn btn-outline btn-block" data-modal-close>@L("dashboards.verify.later")</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="toast-host" id="toastContainer" aria-live="polite"></div>
+
+    @Html.AntiForgeryToken()
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/bakkah.js" asp-append-version="true"></script>
+    <script src="~/js/modules/dashboards.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

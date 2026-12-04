@@ -1,0 +1,43 @@
+@model IEnumerable<Career>
+@{
+    ViewData["Title"] = L("public.careers.title");
+    var jobs = Model.ToList();
+    var culture = System.Globalization.CultureInfo.GetCultureInfo(IsBangla ? "bn-BD" : "en-US");
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(L("public.careers.title"),
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(L("public.nav.careers")) }, L("public.careers.eyebrow"), L("public.careers.lead", Pick(Site.Branding.SiteName))))
+
+<section class="section">
+    <div class="container container-narrow">
+        @if (jobs.Count == 0)
+        {
+            <div class="empty-state card">
+                <i class="bi bi-briefcase empty-icon" aria-hidden="true"></i>
+                <h2 class="h4 mt-1">@L("public.careers.emptyTitle")</h2>
+                <p>@L("public.careers.emptyText")</p>
+                <a class="btn btn-primary" asp-controller="Contact" asp-action="Index">@L("shared.contactUs")</a>
+            </div>
+        }
+        else
+        {
+            <div class="stack">
+                @foreach (var job in jobs)
+                {
+                    <article class="card card-lift job-card" data-reveal>
+                        <div>
+                            <h2><a asp-action="Details" asp-route-id="@job.Id">@Pick(job.Name, job.NameBn)</a></h2>
+                            <div class="mc-meta">
+                                @if (!string.IsNullOrWhiteSpace(job.Location)) { <span><i class="bi bi-geo-alt" aria-hidden="true"></i> @job.Location</span> }
+                                @if (!string.IsNullOrWhiteSpace(job.Salary)) { <span><i class="bi bi-cash-coin" aria-hidden="true"></i> @job.Salary</span> }
+                                <span><i class="bi bi-calendar3" aria-hidden="true"></i> @L("public.careers.posted", Date(job.CreatedAt, "d MMM yyyy"))</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(Pick(job.Description, job.DescriptionBn))) { <p class="text-muted text-line-2 mt-1 mb-0">@Pick(job.Description, job.DescriptionBn)</p> }
+                        </div>
+                        <a class="btn btn-outline" asp-action="Details" asp-route-id="@job.Id">@L("public.careers.viewApply")</a>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>

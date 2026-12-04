@@ -1,0 +1,100 @@
+@model List<Agent>
+@{
+    ViewData["Title"] = L("legacy.agents");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.agents")</h4>
+        <p class="text-muted mb-0">@L("legacy.manage-real-estate-agents")</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary" asp-permission="@Permissions.Agents.Create">
+        <i class="bi bi-plus-lg me-2"></i>@L("legacy.add-agent")
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="@L("legacy.search-agents")" value="@ViewBag.Search">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-search me-1"></i>@L("legacy.search")
+                </button>
+            </div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>@L("legacy.agent")</th>
+                        <th>@L("legacy.email")</th>
+                        <th>@L("legacy.phone")</th>
+                        <th>@L("legacy.properties")</th>
+                        <th>@L("legacy.status")</th>
+                        <th class="text-end">@L("legacy.actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var agent in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <img src="@(string.IsNullOrEmpty(agent.Photo) ? "/images/agent-placeholder.jpg" : agent.Photo)"
+                                             alt="@agent.Name"
+                                             class="rounded-circle me-3"
+                                             style="width: 45px; height: 45px; object-fit: cover;">
+                                        <div>
+                                            <strong>@agent.Name</strong>
+                                            @if (agent.IsFeatured)
+                                            {
+                                                <span class="badge bg-warning text-dark ms-1">@L("legacy.featured")</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>@agent.Email</td>
+                                <td>@agent.Phone</td>
+                                <td><span class="badge bg-primary">@agent.Properties?.Count</span></td>
+                                <td>
+                                    <span class="badge @(agent.IsActive ? "bg-success" : "bg-secondary")">
+                                        @(agent.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a asp-action="Edit" asp-route-id="@agent.Id" class="btn btn-sm btn-outline-primary" asp-permission="@Permissions.Agents.Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form asp-action="Delete" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-agent")" asp-permission="@Permissions.Agents.Delete">
+                                            <input type="hidden" name="id" value="@agent.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <i class="bi bi-people text-muted" style="font-size: 3rem;"></i>
+                                <p class="text-muted mt-2 mb-0">@L("legacy.no-agents-found")</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

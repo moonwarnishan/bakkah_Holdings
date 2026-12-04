@@ -1,0 +1,108 @@
+@model string
+@using Microsoft.AspNetCore.Identity
+@using BakkahHolding.Infrastructure.Data
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@{
+    // Header account area. Model: "desktop" (dropdown) or "drawer" (flat list inside the mobile drawer).
+    var drawer = Model == "drawer";
+    var returnUrl = Context.Request.Path.StartsWithSegments("/access-denied") ? "/" : Context.Request.Path + Context.Request.QueryString;
+    if (returnUrl.Length > 400 || !returnUrl.StartsWith('/')) { returnUrl = "/"; }
+}
+@if (SignInManager.IsSignedIn(User))
+{
+    // This partial is rendered twice per page (header + drawer): load the user once per request.
+    var user = Context.Items["CurrentUser"] as ApplicationUser;
+    if (user == null)
+    {
+        user = await UserManager.GetUserAsync(User);
+        if (user != null) Context.Items["CurrentUser"] = user;
+    }
+    var displayName = string.IsNullOrWhiteSpace(user?.FirstName) ? (user?.Email ?? "") : user!.FirstName;
+
+    string? dashboardUrl = null;
+    if (Can(Permissions.Dashboard.View)) dashboardUrl = AppConstants.Routes.AdminDashboard;
+    else if (Can(Permissions.Agent.Dashboard)) dashboardUrl = AppConstants.Routes.AgentDashboard;
+    else if (Can(Permissions.Customer.Dashboard)) dashboardUrl = AppConstants.Routes.UserDashboard;
+
+    string? addPropertyUrl = null;
+    if (Can(Permissions.Properties.Create)) addPropertyUrl = "/Admin/Properties/Create";
+    else if (Can(Permissions.Agent.Properties)) addPropertyUrl = "/Agent/Properties/Create";
+    else if (Can(Permissions.Customer.Properties)) addPropertyUrl = "/User/Properties/Create";
+
+    var links = new List<(string Url, string Icon, string Text, bool Show)>
+    {
+        (dashboardUrl ?? "#", "speedometer2", L("shared.dashboard"), dashboardUrl != null),
+        ("/User/Dashboard/Profile", "person-gear", L("public.menu.profile"), Can(Permissions.Customer.Profile)),
+        ("/User/Dashboard/SavedProperties", "heart", L("public.menu.favorites"), Can(Permissions.Customer.Favorites)),
+        ("/User/Bookings", "calendar-check", L("public.menu.bookings"), Can(Permissions.Customer.Bookings)),
+        ("/User/Payments", "credit-card", L("public.menu.payments"), Can(Permissions.Customer.Payments)),
+        ("/User/RentInvoices", "receipt", L("public.menu.rent"), Can(Permissions.Customer.RentInvoices)),
+        ("/User/ServiceRequests", "tools", L("public.menu.serviceRequests"), Can(Permissions.Customer.ServiceRequests)),
+        ("/User/ProviderRequests", "wrench-adjustable", L("public.menu.providerRequests"), Can(Permissions.Services.Handle)),
+    };
+
+    if (drawer)
+    {
+        <div class="stack">
+            <div class="fw-bold">@user?.FirstName @user?.LastName</div>
+            <div class="text-muted">@user?.Email</div>
+        </div>
+        @foreach (var l in links.Where(x => x.Show))
+        {
+            <a href="@l.Url"><i class="bi bi-@l.Icon" aria-hidden="true"></i> @l.Text</a>
+        }
+        @if (addPropertyUrl != null)
+        {
+            <a class="btn btn-primary btn-block" href="@addPropertyUrl"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("public.menu.addProperty")</a>
+        }
+        <form asp-controller="Account" asp-action="Logout" asp-area="" method="post">
+            <button type="submit" class="btn btn-outline btn-block"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> @L("shared.logout")</button>
+        </form>
+    }
+    else
+    {
+        @if (addPropertyUrl != null)
+        {
+            <a class="btn btn-primary btn-sm hide-mobile" href="@addPropertyUrl"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("public.menu.addProperty")</a>
+        }
+        <div class="user-menu">
+            <button type="button" class="user-menu-toggle" aria-haspopup="true">
+                @if (!string.IsNullOrEmpty(user?.ProfilePhoto))
+                {
+                    <img class="user-avatar" src="@user!.ProfilePhoto" alt="" loading="lazy" />
+                }
+                else
+                {
+                    <span class="user-avatar"><i class="bi bi-person" aria-hidden="true"></i></span>
+                }
+                <span>@displayName</span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="user-menu-panel">
+                <div class="user-menu-head"><strong>@user?.FirstName @user?.LastName</strong><small>@user?.Email</small></div>
+                @foreach (var l in links.Where(x => x.Show))
+                {
+                    <a href="@l.Url"><i class="bi bi-@l.Icon" aria-hidden="true"></i> @l.Text</a>
+                }
+                <form asp-controller="Account" asp-action="Logout" asp-area="" method="post">
+                    <button type="submit" class="danger"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> @L("shared.logout")</button>
+                </form>
+            </div>
+        </div>
+    }
+}
+else
+{
+    var loginUrl = "/Identity/Account/Login?returnUrl=" + Uri.EscapeDataString(returnUrl);
+    if (drawer)
+    {
+        <a class="btn btn-primary btn-block" href="@loginUrl">@L("shared.login")</a>
+        <a class="btn btn-outline btn-block" href="/Identity/Account/Register">@L("shared.register")</a>
+    }
+    else
+    {
+        <a class="btn btn-ghost btn-sm" href="@loginUrl">@L("shared.login")</a>
+        <a class="btn btn-primary btn-sm" href="/Identity/Account/Register">@L("shared.register")</a>
+    }
+}

@@ -1,0 +1,67 @@
+@* Shared by Admin > Users > Effective access and the signed-in user's "My permissions" page.
+   Model: EffectivePermissions (roles held + which role grants each permission). *@
+@model EffectivePermissions
+@{
+    var total = Permissions.Definitions.Count;
+    var held = Model.GrantedBy.Count;
+}
+
+<div class="card mb-3">
+    <div class="card-body stack">
+        <div class="cluster">
+            <strong>@L("roles.effective.roles")</strong>
+            @if (Model.Roles.Count == 0)
+            {
+                <span class="badge badge-neutral">@L("roles.effective.noRoles")</span>
+            }
+            @foreach (var r in Model.Roles)
+            {
+                <span class="badge @(r == RoleNames.SuperAdmin ? "badge-primary" : "badge-neutral")">@r</span>
+            }
+        </div>
+        <div class="text-muted">@L("roles.effective.summary", held, total)</div>
+        @if (Model.IsSuperAdmin)
+        {
+            <div class="alert alert-info mb-0">@L("roles.effective.superAdmin")</div>
+        }
+    </div>
+</div>
+
+@if (held == 0)
+{
+    <div class="empty-state">@L("roles.effective.none")</div>
+}
+else
+{
+    <div class="grid grid-2">
+        @foreach (var group in Permissions.Definitions.GroupBy(d => d.Group))
+        {
+            var heldInGroup = group.Where(d => Model.GrantedBy.ContainsKey(d.Key)).ToList();
+            if (heldInGroup.Count == 0) { continue; }
+            <div class="card">
+                <div class="card-header flex between center-y">
+                    <span>@group.First().GroupName(Lang)</span>
+                    <span class="badge badge-neutral">@heldInGroup.Count / @group.Count()</span>
+                </div>
+                <div class="card-body stack">
+                    @foreach (var def in heldInGroup)
+                    {
+                        <div>
+                            <div class="cluster">
+                                <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
+                                <span class="fw-semibold">@def.Name(Lang)</span>
+                            </div>
+                            <div class="text-muted">
+                                <code>@def.Key</code>
+                                @if (!Model.IsSuperAdmin)
+                                {
+                                    <span> &middot; @L("roles.effective.via") @string.Join(", ", Model.GrantedBy[def.Key])</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

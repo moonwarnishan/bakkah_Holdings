@@ -1,0 +1,27 @@
+@* DEV ONLY - quick-fill login buttons. Renders nothing outside the Development environment.
+   To remove: delete this file, wwwroot/js/dev-quick-login.js, wwwroot/css/dev-quick-login.css and the <partial name="_DevQuickLogin" /> line in Login.cshtml. *@
+@using BakkahHolding.Domain.Constants
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    var adminPassword = Config["Seed:AdminPassword"];
+    var demoPassword = Config["Seed:DemoPassword"];
+}
+@if (Env.IsDevelopment() && (!string.IsNullOrEmpty(adminPassword) || !string.IsNullOrEmpty(demoPassword)))
+{
+    <div class="dev-quick-login">
+        <div class="dev-quick-login-title">@L("public.auth.devQuickLogin")</div>
+        <div class="dev-quick-login-buttons">
+            @if (!string.IsNullOrEmpty(adminPassword))
+            {
+                <button type="button" class="btn btn-outline" data-dev-login data-email="@AppConstants.DefaultAdmin.Email" data-password="@adminPassword">@L("public.auth.devAdmin")</button>
+            }
+            @if (!string.IsNullOrEmpty(demoPassword))
+            {
+                <button type="button" class="btn btn-outline" data-dev-login data-email="demo.customer@bakkahholdings.com" data-password="@demoPassword">@L("public.auth.devDemoUser")</button>
+            }
+        </div>
+    </div>
+    <link rel="stylesheet" href="~/css/dev-quick-login.css" asp-append-version="true" />
+    <script src="~/js/dev-quick-login.js" asp-append-version="true"></script>
+}

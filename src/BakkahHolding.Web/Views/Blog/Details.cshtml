@@ -1,0 +1,107 @@
+@model Blog
+@inject Ganss.Xss.HtmlSanitizer HtmlSanitizer
+@{
+    var title = Pick(Model.Title, Model.TitleBn);
+    var excerpt = Pick(Model.Excerpt, Model.ExcerptBn);
+    var content = Pick(Model.Content, Model.ContentBn);
+    ViewData["Title"] = title;
+    ViewData["MetaDescription"] = !string.IsNullOrWhiteSpace(excerpt) ? excerpt : System.Net.WebUtility.HtmlDecode(content ?? ""); // tags stripped + truncated by SeoService
+    ViewData["OgImage"] = Model.FeaturedImage;
+    var recentBlogs = ViewBag.RecentBlogs as IEnumerable<Blog> ?? new List<Blog>();
+    var more = recentBlogs.Where(b => b.Id != Model.Id).Take(3).ToList();
+    var categories = (ViewBag.Categories as IEnumerable<BlogCategory> ?? new List<BlogCategory>()).ToList();
+    var culture = System.Globalization.CultureInfo.GetCultureInfo(IsBangla ? "bn-BD" : "en-US");
+
+    var absoluteUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}";
+    var encodedUrl = Uri.EscapeDataString(absoluteUrl);
+    var encodedTitle = Uri.EscapeDataString(title);
+
+    var html = HtmlSanitizer.Sanitize(content ?? string.Empty);
+    var plain = System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", " ");
+    var words = plain.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+    var minutes = Math.Max(1, (int)Math.Round(words / 220.0));
+    var author = string.IsNullOrWhiteSpace(Model.Author) ? Pick(Site.Branding.SiteName) : Model.Author!;
+    var published = Model.PublishedAt ?? Model.CreatedAt;
+}
+
+@if (Model.IsRawHtml)
+{
+    @* Raw HTML posts keep the site header and footer. The article renders in an iframe pointed at RawContent,
+       loaded as its own real document so the post's own styles keep working. *@
+    <iframe class="raw-frame" src="@Url.Action("RawContent", "Blog", new { id = Model.Id })" title="@title" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+}
+else
+{
+    <article class="section-sm" itemscope itemtype="https://schema.org/BlogPosting">
+        <div class="container">
+            <ol class="breadcrumb" aria-label="@L("public.nav.breadcrumb")">
+                <li><a href="/">@L("public.nav.home")</a></li>
+                <li><a asp-controller="Blog" asp-action="Index">@L("public.nav.blog")</a></li>
+                @if (Model.BlogCategory != null) { <li><a asp-controller="Blog" asp-action="Category" asp-route-id="@Model.BlogCategory.Id">@Pick(Model.BlogCategory.Name, Model.BlogCategory.NameBn)</a></li> }
+            </ol>
+
+            <div class="article-layout">
+                <div>
+                    <header class="mb-3">
+                        @if (Model.BlogCategory != null) { <span class="eyebrow">@Pick(Model.BlogCategory.Name, Model.BlogCategory.NameBn)</span> }
+                        <h1 class="h2" itemprop="headline">@title</h1>
+                        @if (!string.IsNullOrWhiteSpace(excerpt)) { <p class="lead" itemprop="description">@excerpt</p> }
+                        <div class="mc-meta">
+                            <span><i class="bi bi-person" aria-hidden="true"></i> <span itemprop="author">@author</span></span>
+                            <span><i class="bi bi-calendar3" aria-hidden="true"></i> <time datetime="@Date(published, "yyyy-MM-dd")" itemprop="datePublished">@Date(published, "d MMMM yyyy")</time></span>
+                            <span><i class="bi bi-clock" aria-hidden="true"></i> @L("public.blog.minRead", minutes)</span>
+                        </div>
+                    </header>
+
+                    @if (!string.IsNullOrEmpty(Model.FeaturedImage))
+                    {
+                        <img class="article-hero" src="@Model.FeaturedImage" alt="@title" itemprop="image" />
+                    }
+
+                    <div class="prose" itemprop="articleBody">@Html.Raw(html)</div>
+
+                    <footer class="mt-4 row-between">
+                        <div class="pd-share">
+                            <span>@L("public.blog.share")</span>
+                            <a href="https://www.facebook.com/sharer/sharer.php?u=@encodedUrl" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="bi bi-facebook" aria-hidden="true"></i></a>
+                            <a href="https://wa.me/?text=@(encodedTitle)%20@encodedUrl" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>
+                            <a href="https://www.linkedin.com/sharing/share-offsite/?url=@encodedUrl" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="bi bi-linkedin" aria-hidden="true"></i></a>
+                            <a href="mailto:?subject=@encodedTitle&amp;body=@encodedUrl" aria-label="@L("shared.email")"><i class="bi bi-envelope" aria-hidden="true"></i></a>
+                            <button type="button" data-copy-link aria-label="@L("public.property.copyLink")"><i class="bi bi-link-45deg" aria-hidden="true"></i></button>
+                        </div>
+                        <a class="link-arrow" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> @L("public.blog.backToAll")</a>
+                    </footer>
+                </div>
+
+                <aside class="stack" aria-label="@L("public.blog.sidebar")">
+                    @if (more.Count > 0)
+                    {
+                        <div class="card card-body">
+                            <h2 class="h4">@L("public.blog.recent")</h2>
+                            <ul class="side-list">
+                                @foreach (var b in more) { <li><a asp-action="Details" asp-route-id="@b.Slug">@Pick(b.Title, b.TitleBn)</a></li> }
+                            </ul>
+                        </div>
+                    }
+                    @if (categories.Count > 0)
+                    {
+                        <div class="card card-body">
+                            <h2 class="h4">@L("public.blog.categories")</h2>
+                            <div class="chip-row mb-0">
+                                @foreach (var c in categories) { <a class="chip" asp-action="Category" asp-route-id="@c.Id">@Pick(c.Name, c.NameBn)</a> }
+                            </div>
+                        </div>
+                    }
+                </aside>
+            </div>
+        </div>
+    </article>
+
+    <section class="section-sm">
+        <div class="container">
+            @await Html.PartialAsync("Components/_Newsletter", "blog-details")
+        </div>
+    </section>
+
+    @await Html.PartialAsync("Components/_CtaSection", new CtaModel(L("public.blog.ctaTitle"), L("public.blog.ctaText"), L("public.blog.ctaButton")))
+}

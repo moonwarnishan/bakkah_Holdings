@@ -1,0 +1,43 @@
+@model BakkahHolding.Web.Models.Rent.LeaseDetailsViewModel
+@{
+    var l = Model.Lease;
+    ViewData["Title"] = L("rent.myLease.title");
+}
+<div class="page-header">
+    <h1>@(l.Property == null ? L("rent.lease.title", l.Id) : Pick(l.Property.Title, l.Property.TitleBn)) <partial name="~/Views/Shared/Rent/_LeaseBadge.cshtml" model="l" /></h1>
+    <a class="btn btn-outline" asp-action="Index">@L("shared.back")</a>
+</div>
+
+<div class="card mb-2"><div class="card-body">
+    <dl class="kv">
+        <dt>@L("rent.field.monthlyRent")</dt><dd>@Money(l.MonthlyRent, l.Currency)</dd>
+        <dt>@L("rent.field.deposit")</dt><dd>@Money(l.SecurityDeposit, l.Currency)</dd>
+        <dt>@L("rent.field.dueDay")</dt><dd>@l.DueDay</dd>
+        <dt>@L("rent.field.start")</dt><dd>@Date(l.StartDate, "dd MMM yyyy")</dd>
+        <dt>@L("rent.field.end")</dt><dd>@DateOrDash(l.EndDate, "dd MMM yyyy")</dd>
+    </dl>
+</div></div>
+
+<h2 class="h3">@L("rent.invoices.title")</h2>
+<div class="table-wrap">
+    <table class="table">
+        <thead><tr><th>@L("rent.field.invoiceNo")</th><th>@L("rent.field.dueDate")</th><th>@L("shared.total")</th><th>@L("rent.field.outstanding")</th><th>@L("shared.status")</th><th class="actions">@L("shared.actions")</th></tr></thead>
+        <tbody>
+            @foreach (var i in Model.Invoices)
+            {
+                <tr>
+                    <td>@i.InvoiceNo</td>
+                    <td>@Date(i.DueDate, "dd MMM yyyy")</td>
+                    <td>@Money(i.Amount + i.LateFee, i.Currency)</td>
+                    <td>@Money(i.OutstandingAmount, i.Currency)</td>
+                    <td><partial name="~/Views/Shared/Rent/_InvoiceBadge.cshtml" model="i" /></td>
+                    <td class="actions"><a class="btn btn-outline btn-sm" asp-controller="RentInvoices" asp-action="Details" asp-route-id="@i.Id">@L("shared.details")</a></td>
+                </tr>
+            }
+            @if (!Model.Invoices.Any())
+            {
+                <tr><td colspan="6" class="table-empty">@L("rent.invoices.empty")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

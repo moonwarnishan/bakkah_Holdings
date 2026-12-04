@@ -1,0 +1,66 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadReportForecastModel
+@using BakkahHolding.Web.Models.Leads.Insights
+@{
+    ViewData["Title"] = L("leads.insights.forecast.title");
+    var totalValue = Model.Rows.Sum(r => r.Value);
+    var totalWeighted = Model.Rows.Sum(r => r.WeightedValue);
+    var chart = Model.Rows.Select(r => new LeadChartItem(Pick(r.NameEn, r.NameBn), r.Value, Money(r.WeightedValue) + " / " + Money(r.Value), "info", r.WeightedValue, "success")).ToList();
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header"><h1>@L("leads.insights.reports.title")</h1></div>
+
+<partial name="~/Views/Shared/Leads/_ReportTabs.cshtml" model="Model" />
+<partial name="~/Views/Shared/Leads/_ReportFilter.cshtml" model="Model" />
+
+<div class="lr-kpis">
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.forecast.pipelineValue")</span><span class="lr-kpi-value">@Money(totalValue)</span></div>
+    <div class="lr-kpi"><span class="lr-kpi-label">@L("leads.insights.forecast.weighted")</span><span class="lr-kpi-value is-good">@Money(totalWeighted)</span></div>
+</div>
+<p class="text-muted">@L("leads.insights.forecast.hint")</p>
+
+<div class="lr-grid">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="lr-card-title">@L("leads.insights.forecast.title")</h2>
+            <partial name="~/Views/Shared/Leads/_BarChart.cshtml" model='new LeadBarChartModel(L("leads.insights.forecast.title"), chart)' />
+            <div class="lr-legend">
+                <span class="lr-legend-item"><span class="lr-dot lc-bg-info"></span>@L("leads.insights.legend.value")</span>
+                <span class="lr-legend-item"><span class="lr-dot lc-bg-success"></span>@L("leads.insights.legend.weighted")</span>
+            </div>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="sr-only">@L("leads.insights.forecast.title")</caption>
+            <thead>
+                <tr>
+                    <th scope="col">@L("leads.insights.col.stage")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.openLeads")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.value")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.probability")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.weighted")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>@Pick(r.NameEn, r.NameBn)</td>
+                        <td class="lr-num">@Num(r.Count)</td>
+                        <td class="lr-num">@Money(r.Value)</td>
+                        <td class="lr-num">@Num(r.WinProbability)%</td>
+                        <td class="lr-num">@Money(r.WeightedValue)</td>
+                    </tr>
+                }
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="5" class="table-empty">@L("leads.insights.noData")</td></tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><th scope="row">@L("shared.total")</th><td class="lr-num">@Num(Model.Rows.Sum(r => r.Count))</td><td class="lr-num">@Money(totalValue)</td><td></td><td class="lr-num">@Money(totalWeighted)</td></tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,8 @@
+@if (TempData["PaymentsSuccess"] is string okMessage && okMessage.Length > 0)
+{
+    <div class="alert alert-success" role="status">@okMessage</div>
+}
+@if (TempData["PaymentsError"] is string errMessage && errMessage.Length > 0)
+{
+    <div class="alert alert-danger" role="alert">@errMessage</div>
+}

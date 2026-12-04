@@ -1,0 +1,156 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadBoardViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.Helpers
+@using BakkahHolding.Web.ViewModels.Leads
+@{
+    ViewData["Title"] = L("leads.pipeline.board");
+    var q = Model.Query;
+    var opt = Model.Options;
+    var canMove = Can(Permissions.Leads.Edit);
+    var filterQs = (Context.Request.QueryString.Value ?? string.Empty).TrimStart('?');
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/leads-pipeline.css" asp-append-version="true" />
+}
+
+<div class="page-header">
+    <div>
+        <h1>@L("leads.pipeline.board")</h1>
+        <p class="text-muted">@L("leads.pipeline.board.subtitle")</p>
+    </div>
+    <div class="lead-actions">
+        <a class="btn btn-outline btn-sm" asp-controller="Leads" asp-action="Index"><i class="bi bi-list-ul" aria-hidden="true"></i> @L("leads.pipeline.listView")</a>
+        <a class="btn btn-primary btn-sm" href="/Admin/LeadQuickAdd" asp-permission="@Permissions.Leads.Create"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("leads.pipeline.newLead")</a>
+    </div>
+</div>
+
+<form method="get" action="/Admin/LeadBoard" class="lead-filter">
+    <div class="form-group">
+        <label class="label" for="bq">@L("shared.search")</label>
+        <input class="input" id="bq" name="Q" value="@q.Q" maxlength="100" placeholder="@L("leads.pipeline.searchPlaceholder")" />
+    </div>
+    <div class="form-group">
+        <label class="label" for="bsource">@L("leads.pipeline.source")</label>
+        <select class="select" id="bsource" name="SourceIds">
+            <option value="">@L("shared.all")</option>
+            @foreach (var s in opt.Sources)
+            {
+                <option value="@s.Id" selected="@(q.SourceIds != null && q.SourceIds.Contains(s.Id))">@Pick(s.NameEn, s.NameBn)</option>
+            }
+        </select>
+    </div>
+    @if (opt.CanSeeOthers)
+    {
+        <div class="form-group">
+            <label class="label" for="bowner">@L("leads.pipeline.owner")</label>
+            <select class="select" id="bowner" name="OwnerUserId">
+                <option value="">@L("shared.all")</option>
+                @foreach (var o in opt.Owners)
+                {
+                    <option value="@o.UserId" selected="@(q.OwnerUserId == o.UserId)">@o.Name</option>
+                }
+            </select>
+        </div>
+    }
+    @if (opt.Tags.Count > 0)
+    {
+        <div class="form-group">
+            <label class="label" for="btag">@L("leads.pipeline.tag")</label>
+            <select class="select" id="btag" name="TagIds">
+                <option value="">@L("shared.all")</option>
+                @foreach (var t in opt.Tags)
+                {
+                    <option value="@t.Id" selected="@(q.TagIds != null && q.TagIds.Contains(t.Id))">@Pick(t.NameEn, t.NameBn)</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="form-group">
+        <label class="label" for="btemp">@L("leads.pipeline.temperature")</label>
+        <select class="select" id="btemp" name="Temperature">
+            <option value="">@L("shared.all")</option>
+            @foreach (var t in Enum.GetValues<LeadTemperature>())
+            {
+                <option value="@((int)t)" selected="@(q.Temperature == t)">@L(LeadPipelineUi.Temp(t))</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="check"><input type="checkbox" name="Mine" value="true" checked="@(q.Mine == true)" /> @L("leads.scope.own")</label>
+    </div>
+    <div class="lead-filter-actions">
+        <button type="submit" class="btn btn-primary btn-sm">@L("shared.filter")</button>
+        <a class="btn btn-ghost btn-sm" href="/Admin/LeadBoard">@L("shared.reset")</a>
+    </div>
+</form>
+
+@if (canMove)
+{
+    <p class="lead-board-hint"><i class="bi bi-info-circle" aria-hidden="true"></i> @L("leads.pipeline.board.hint")</p>
+}
+<div class="lead-live" role="status" aria-live="polite" data-board-status></div>
+
+<div class="lead-board" data-lead-board data-move-url="/Admin/LeadBoard/Move" data-column-url="/Admin/LeadBoard/Column"
+     data-filter="@filterQs" data-per-column="@Model.PerColumn" data-can-move="@(canMove ? "true" : "false")"
+     data-msg-error="@L("leads.pipeline.board.error")" data-msg-moving="@L("leads.pipeline.board.moving")"
+     data-msg-moved="@L("leads.pipeline.board.moved", "{0}", "{1}")" data-msg-picked="@L("leads.pipeline.board.picked", "{0}")"
+     data-msg-target="@L("leads.pipeline.board.target", "{0}")" data-msg-cancelled="@L("leads.pipeline.board.cancelled")">
+    @foreach (var col in Model.Board.Columns)
+    {
+        var stage = col.Stage;
+        <section class="lead-col" data-stage-id="@stage.Id" data-stage-type="@((int)stage.Type)" data-stage-name="@Pick(stage.NameEn, stage.NameBn)"
+                 data-total="@col.Total" aria-label="@Pick(stage.NameEn, stage.NameBn)">
+            <header class="lead-col-head">
+                <h2 class="lead-col-title"><span class="bk-dot bk-dot--@LeadPipelineUi.Token(stage.ColorToken)" aria-hidden="true"></span>@Pick(stage.NameEn, stage.NameBn)</h2>
+                <span class="lead-col-count">@Num(col.Total)</span>
+            </header>
+            <ul class="lead-cards">
+                @await Html.PartialAsync("_LeadCards", new LeadCardsModel(col.Items, Model.Board.Columns.Select(c => c.Stage).ToList(), canMove))
+            </ul>
+            <p class="lead-col-empty" hidden="@(col.Items.Count > 0)">@L("leads.pipeline.board.emptyColumn")</p>
+            @if (col.Items.Count < col.Total)
+            {
+                <button type="button" class="btn btn-outline btn-sm lead-col-more" data-col-more>@L("leads.pipeline.board.more")</button>
+            }
+        </section>
+    }
+</div>
+
+@if (canMove)
+{
+    <div class="modal" id="leadLostModal" role="dialog" aria-modal="true" aria-labelledby="leadLostTitle">
+        <div class="modal-backdrop"></div>
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 class="modal-title" id="leadLostTitle">@L("leads.pipeline.lostDialog.title")</h2>
+                <button type="button" class="modal-close" data-modal-close aria-label="@L("shared.close")">&times;</button>
+            </div>
+            <div class="modal-body lead-stack">
+                <div class="form-group">
+                    <label class="label" for="boardLostReason">@L("leads.pipeline.lostReason")</label>
+                    <select class="select" id="boardLostReason" data-lost-reason>
+                        <option value="">@L("shared.select")</option>
+                        @foreach (var r in opt.LostReasons)
+                        {
+                            <option value="@r.Id">@Pick(r.NameEn, r.NameBn)</option>
+                        }
+                    </select>
+                    <p class="form-error" data-lost-error hidden>@L("leads.err.lostReasonRequired")</p>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="boardLostNote">@L("leads.pipeline.stageNote")</label>
+                    <input class="input" id="boardLostNote" data-lost-note maxlength="1000" placeholder="@L("shared.optional")" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-modal-close>@L("shared.cancel")</button>
+                <button type="button" class="btn btn-primary" data-lost-confirm>@L("shared.confirm")</button>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/modules/lead-board.js" asp-append-version="true"></script>
+}

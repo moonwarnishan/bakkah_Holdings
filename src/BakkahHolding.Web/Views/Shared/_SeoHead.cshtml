@@ -1,0 +1,163 @@
+@using BakkahHolding.Application.Interfaces
+@inject ISeoService SeoService
+@inject IConfiguration Configuration
+@{
+    // Pages without controller-built SeoData use their view's Title / MetaDescription and their own URL.
+    var seo = ViewData["Seo"] as SeoData
+        ?? SeoService.GetPageSeo(
+            ViewData["Title"] as string,
+            ViewData["MetaDescription"] as string,
+            $"{Context.Request.PathBase}{Context.Request.Path}",
+            ViewData["OgImage"] as string);
+    var googleVerification = Configuration["SiteVerification:Google"];
+    var bingVerification = Configuration["SiteVerification:Bing"];
+    var yandexVerification = Configuration["SiteVerification:Yandex"];
+    var organizationSchema = SeoService.GenerateOrganizationSchema();
+    var localBusinessSchema = SeoService.GenerateLocalBusinessSchema();
+    var webSiteSchema = SeoService.GenerateWebSiteSchema();
+    var breadcrumbSchema = ViewData["BreadcrumbSchema"] as string;
+    var pageSchema = ViewData["PageSchema"] as string;
+    var faqSchema = ViewData["FAQSchema"] as string;
+    var personSchema = ViewData["PersonSchema"] as string;
+    var collectionSchema = ViewData["CollectionSchema"] as string;
+    var siteName = Pick(Site.Branding.SiteName);
+    var themeColor = Site.Theme.Light.TryGetValue("primary", out var tc) ? tc : "";
+    var twitterHandle = (Site.Seo.TwitterHandle ?? "").Trim();
+    if (twitterHandle.Length > 0 && !twitterHandle.StartsWith('@')) twitterHandle = "@" + twitterHandle;
+}
+
+<!-- Primary Meta Tags -->
+<title>@seo.Title</title>
+<meta name="title" content="@seo.Title">
+<meta name="description" content="@seo.Description">
+<meta name="keywords" content="@seo.Keywords">
+<meta name="author" content="@seo.Author">
+<meta name="robots" content="@seo.Robots">
+<meta name="language" content="@seo.Language">
+<meta name="revisit-after" content="7 days">
+<meta name="distribution" content="global">
+<meta name="rating" content="general">
+
+@if (double.TryParse(Site.Contact.MapLatitude, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var geoLat)
+     && double.TryParse(Site.Contact.MapLongitude, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var geoLng))
+{
+    var geoPos = geoLat.ToString(System.Globalization.CultureInfo.InvariantCulture) + ";" + geoLng.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    <meta name="geo.position" content="@geoPos">
+    <meta name="ICBM" content="@(geoLat.ToString(System.Globalization.CultureInfo.InvariantCulture) + ", " + geoLng.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+}
+
+<!-- Canonical URL -->
+@if (!string.IsNullOrEmpty(seo.CanonicalUrl))
+{
+    <link rel="canonical" href="@seo.CanonicalUrl">
+}
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content="@seo.OgType">
+<meta property="og:url" content="@seo.OgUrl">
+<meta property="og:title" content="@seo.OgTitle">
+<meta property="og:description" content="@seo.OgDescription">
+<meta property="og:image" content="@seo.OgImage">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="@siteName">
+<meta property="og:locale" content="@(IsBangla ? "bn_BD" : "en_US")">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="@seo.TwitterCard">
+<meta name="twitter:url" content="@seo.OgUrl">
+<meta name="twitter:title" content="@seo.TwitterTitle">
+<meta name="twitter:description" content="@seo.TwitterDescription">
+<meta name="twitter:image" content="@seo.TwitterImage">
+@if (!string.IsNullOrWhiteSpace(twitterHandle))
+{
+    <meta name="twitter:site" content="@twitterHandle">
+    <meta name="twitter:creator" content="@twitterHandle">
+}
+
+@* No hreflang: the site has no Bengali version, and en/bn/x-default all pointing at the same URL is
+   an invalid hreflang set. Add it back only when real /bn pages exist. *@
+
+<!-- Mobile App Links -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="@siteName">
+<meta name="application-name" content="@siteName">
+@if (!string.IsNullOrWhiteSpace(themeColor))
+{
+    <meta name="theme-color" content="@themeColor">
+    <meta name="msapplication-TileColor" content="@themeColor">
+}
+
+@* Search-engine verification codes come from appsettings "SiteVerification" and are only rendered
+   when set (the placeholders "YOUR_..._CODE" used to ship live). Google Search Console is verified by
+   wwwroot/googlee6e6aae82957cc86.html, so the Google meta tag is optional. *@
+@if (!string.IsNullOrWhiteSpace(googleVerification))
+{
+    <meta name="google-site-verification" content="@googleVerification">
+}
+@if (!string.IsNullOrWhiteSpace(bingVerification))
+{
+    <meta name="msvalidate.01" content="@bingVerification">
+}
+@if (!string.IsNullOrWhiteSpace(yandexVerification))
+{
+    <meta name="yandex-verification" content="@yandexVerification">
+}
+
+<!-- Structured Data - WebSite (Google Sitelinks Search Box) -->
+<script type="application/ld+json">
+@Html.Raw(webSiteSchema)
+</script>
+
+<!-- Structured Data - Organization -->
+<script type="application/ld+json">
+@Html.Raw(organizationSchema)
+</script>
+
+<!-- Structured Data - Local Business -->
+<script type="application/ld+json">
+@Html.Raw(localBusinessSchema)
+</script>
+
+<!-- Breadcrumb Schema -->
+@if (!string.IsNullOrEmpty(breadcrumbSchema))
+{
+    <script type="application/ld+json">
+    @Html.Raw(breadcrumbSchema)
+    </script>
+}
+
+<!-- Page-specific Schema -->
+@if (!string.IsNullOrEmpty(pageSchema))
+{
+    <script type="application/ld+json">
+    @Html.Raw(pageSchema)
+    </script>
+}
+
+<!-- FAQ Schema -->
+@if (!string.IsNullOrEmpty(faqSchema))
+{
+    <script type="application/ld+json">
+    @Html.Raw(faqSchema)
+    </script>
+}
+
+<!-- Person Schema (for Agent profiles) -->
+@if (!string.IsNullOrEmpty(personSchema))
+{
+    <script type="application/ld+json">
+    @Html.Raw(personSchema)
+    </script>
+}
+
+<!-- Collection Page Schema -->
+@if (!string.IsNullOrEmpty(collectionSchema))
+{
+    <script type="application/ld+json">
+    @Html.Raw(collectionSchema)
+    </script>
+}
+
+

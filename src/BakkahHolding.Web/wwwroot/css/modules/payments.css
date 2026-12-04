@@ -1,0 +1,22 @@
+/* M7 Payments - module styles (tokens only, logical properties so RTL-safe) */
+.pay-center { justify-content: center; }
+.pay-icon { font-size: 3rem; line-height: 1; }
+.pay-icon.text-info { color: var(--info); }
+.pay-inline-form { display: inline; }
+.pay-filter { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; margin-block-end: 1.25rem; }
+.pay-filter .form-group { margin: 0; min-inline-size: 150px; }
+.pay-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.pay-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.pay-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; word-break: break-all; }
+.pay-wrap { word-break: break-word; }
+.pay-section-title { font-size: 1.05rem; font-weight: 700; margin-block: 1.5rem .75rem; }
+.pay-note { color: var(--ink-soft); font-size: .875rem; }
+.pay-amount { font-weight: 800; white-space: nowrap; }
+.pay-credit { color: var(--success); }
+.pay-debit { color: var(--danger); }
+.pay-secret-state { display: inline-flex; align-items: center; gap: .4rem; }
+.pay-readonly { background: var(--surface-alt); border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: .75rem 1rem; }
+.pay-bank { background: var(--surface-alt); border-radius: var(--radius); padding: 1rem 1.25rem; }
+@media (max-width: 860px) {
+  .pay-two, .pay-three { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,37 @@
+@model SearchBoxViewModel
+@* Home page search card. Posts to /Property (GET). Sub type options follow the chosen main type (data-main-type in public.js). *@
+<div class="search-panel">
+    <div class="container">
+        <form class="search-card" asp-controller="Property" asp-action="Index" method="get" role="search" aria-label="@L("public.search.title")">
+            <div class="search-grid">
+                <div class="form-group">
+                    <label class="label" for="hsMain">@L("public.search.type")</label>
+                    <select class="select" id="hsMain" name="mainTypeId" data-main-type="hsSub">
+                        <option value="">@L("public.search.allTypes")</option>
+                        @foreach (var m in Model.PropertyMainTypes) { <option value="@m.Id">@m.DisplayName(Lang)</option> }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="hsSub">@L("public.search.subType")</label>
+                    <select class="select" id="hsSub" name="typeId">
+                        <option value="">@L("public.search.allSubTypes")</option>
+                        @foreach (var t in Model.PropertyTypes) { <option value="@t.Id" data-main="@t.PropertyMainTypeId">@t.DisplayName(Lang)</option> }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="hsCity">@L("public.search.location")</label>
+                    <input class="input" id="hsCity" name="city" type="text" maxlength="100" placeholder="@L("public.search.locationPlaceholder")" />
+                </div>
+                <div class="form-group">
+                    <label class="label" for="hsMin">@L("public.search.minPrice") (@Site.Currency.Symbol)</label>
+                    <input class="input" id="hsMin" name="minPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="0" />
+                </div>
+                <div class="form-group">
+                    <label class="label" for="hsMax">@L("public.search.maxPrice") (@Site.Currency.Symbol)</label>
+                    <input class="input" id="hsMax" name="maxPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="0" />
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> @L("shared.search")</button>
+            </div>
+        </form>
+    </div>
+</div>

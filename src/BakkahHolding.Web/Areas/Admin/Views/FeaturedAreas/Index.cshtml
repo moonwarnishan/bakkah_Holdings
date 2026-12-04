@@ -1,0 +1,89 @@
+@model List<BakkahHolding.Domain.Entities.FeaturedArea>
+@{
+    ViewData["Title"] = L("legacy.featured-areas");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.featured-areas")</h4>
+        <p class="text-muted mb-0">@L("legacy.manage-the-cities-areas-shown-in-the-homepage-marq")</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-area")
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:60px;">@L("legacy.image")</th>
+                            <th>@L("legacy.name")</th>
+                            <th>@L("legacy.slug")</th>
+                            <th>@L("legacy.properties")</th>
+                            <th>@L("legacy.order")</th>
+                            <th>@L("legacy.status")</th>
+                            <th style="width:120px;">@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var area in Model)
+                        {
+                            <tr>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(area.Image))
+                                    {
+                                        <img src="@area.Image" alt="@area.Name" class="rounded" style="width:48px;height:36px;object-fit:cover;">
+                                    }
+                                    else
+                                    {
+                                        <div class="rounded bg-light d-flex align-items-center justify-content-center" style="width:48px;height:36px;">
+                                            <i class="bi bi-image text-muted small"></i>
+                                        </div>
+                                    }
+                                </td>
+                                <td class="align-middle fw-semibold">@area.Name</td>
+                                <td class="align-middle text-muted small">@area.Slug</td>
+                                <td class="align-middle">@area.PropertyCount</td>
+                                <td class="align-middle">@area.DisplayOrder</td>
+                                <td class="align-middle">
+                                    @if (area.IsActive)
+                                    {
+                                        <span class="badge bg-success">@L("legacy.active")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@L("legacy.inactive")</span>
+                                    }
+                                </td>
+                                <td class="align-middle">
+                                    <a asp-action="Edit" asp-route-id="@area.Id" class="btn btn-sm btn-outline-primary me-1">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@area.Id" method="post" class="d-inline"
+                                          data-confirm="Delete @area.Name?">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-pin-map fs-1 d-block mb-3"></i>
+                <p class="mb-3">@L("legacy.no-featured-areas-yet-the-homepage-will-use-defaul")</p>
+                <a asp-action="Create" class="btn btn-primary">@L("legacy.add-first-area")</a>
+            </div>
+        }
+    </div>
+</div>

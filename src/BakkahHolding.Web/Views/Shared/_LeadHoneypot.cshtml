@@ -1,0 +1,11 @@
+@* Anti-bot field for every public lead form: real visitors never see it (class "honeypot" is moved off screen and hidden from
+   assistive technology). leads-capture.js also fills the hidden campaign fields (UTM, landing page, referrer) from the first-touch cookie. *@
+<div class="honeypot" aria-hidden="true"><input type="text" name="Website" tabindex="-1" autocomplete="off" /></div>
+<input type="hidden" name="utm_source" data-lead-utm="s" />
+<input type="hidden" name="utm_medium" data-lead-utm="m" />
+<input type="hidden" name="utm_campaign" data-lead-utm="c" />
+<input type="hidden" name="utm_term" data-lead-utm="t" />
+<input type="hidden" name="utm_content" data-lead-utm="n" />
+<input type="hidden" name="landing_page" data-lead-utm="lp" />
+<input type="hidden" name="referrer" data-lead-utm="rf" />
+<script src="~/js/modules/leads-capture.js" asp-append-version="true" defer></script>

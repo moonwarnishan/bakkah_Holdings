@@ -1,0 +1,61 @@
+@model BakkahHolding.Web.ViewModels.Payments.PaymentResultViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("payments.result.title");
+    var status = Model.Status;
+    var (icon, tone, headingKey, bodyKey) = status switch
+    {
+        PaymentStatus.Paid => ("bi-check-circle-fill", "success", "payments.result.paidTitle", "payments.result.paid"),
+        PaymentStatus.Refunded => ("bi-arrow-counterclockwise", "info", "payments.result.refundedTitle", "payments.result.refunded"),
+        PaymentStatus.Review => ("bi-hourglass-split", "warning", "payments.result.reviewTitle", "payments.result.review"),
+        PaymentStatus.Cancelled => ("bi-x-circle-fill", "warning", "payments.result.cancelledTitle", "payments.result.cancelled"),
+        PaymentStatus.Failed => ("bi-exclamation-triangle-fill", "danger", "payments.result.failedTitle", "payments.result.failed"),
+        PaymentStatus.Expired => ("bi-clock-history", "warning", "payments.result.expiredTitle", "payments.result.expired"),
+        _ => ("bi-hourglass-split", "info", "payments.result.pendingTitle", "payments.result.pending")
+    };
+}
+
+<link rel="stylesheet" href="~/css/modules/payments.css" asp-append-version="true" />
+
+<section class="section">
+    <div class="container-narrow">
+        <div class="card">
+            <div class="card-body text-center stack">
+                <p class="eyebrow">@L("payments.result.eyebrow")</p>
+                <div class="pay-icon text-@tone" aria-hidden="true"><i class="bi @icon"></i></div>
+                <h1 class="h2">@L(headingKey)</h1>
+                <p class="lead">@L(bodyKey)</p>
+
+                <dl class="kv text-start">
+                    <dt>@L("payments.field.transaction")</dt>
+                    <dd class="pay-mono">@Model.TranId</dd>
+                    <dt>@L("shared.amount")</dt>
+                    <dd class="pay-amount">@Money(Model.Amount, Model.Currency)</dd>
+                    <dt>@L("payments.field.purpose")</dt>
+                    <dd>@L("payments.purpose." + Model.Purpose.ToString().ToLowerInvariant())</dd>
+                    <dt>@L("payments.field.method")</dt>
+                    <dd>@L("payments.method." + Model.Method.ToString().ToLowerInvariant())</dd>
+                    @if (Model.PaidAt.HasValue)
+                    {
+                        <dt>@L("payments.field.paidAt")</dt>
+                        <dd>@LocalDateTime(Model.PaidAt.Value)</dd>
+                    }
+                </dl>
+
+                <div class="cluster pay-center">
+                    @if (Model.CanRefresh)
+                    {
+                        <a class="btn btn-outline" href="@Url.Content("~/payments/result/" + Uri.EscapeDataString(Model.TranId))?refresh=true">
+                            <i class="bi bi-arrow-repeat"></i> @L("payments.result.checkAgain")
+                        </a>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.ContinueUrl))
+                    {
+                        <a class="btn btn-primary" href="@Model.ContinueUrl">@L("payments.result.continue")</a>
+                    }
+                    <a class="btn btn-ghost" href="/">@L("shared.backToHome")</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

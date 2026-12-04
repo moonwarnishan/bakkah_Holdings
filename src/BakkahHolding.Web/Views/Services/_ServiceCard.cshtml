@@ -1,0 +1,27 @@
+@model ServiceItem
+@{
+    var name = Pick(Model.NameEn, Model.NameBn);
+    var summary = Pick(Model.SummaryEn, Model.SummaryBn);
+    var categorySlug = Model.Category?.Slug ?? "";
+}
+<a class="card card-lift svc-card" asp-controller="Services" asp-action="Details" asp-route-categorySlug="@categorySlug" asp-route-itemSlug="@Model.Slug">
+    @if (!string.IsNullOrEmpty(Model.Image))
+    {
+        <img class="card-media" src="@Model.Image" alt="@name" loading="lazy" />
+    }
+    else
+    {
+        <div class="svc-card-placeholder" aria-hidden="true"><i class="bi bi-tools"></i></div>
+    }
+    <div class="card-body">
+        <h3 class="svc-card-title">@name</h3>
+        @if (!string.IsNullOrWhiteSpace(summary))
+        {
+            <p class="svc-card-summary">@summary</p>
+        }
+        <div class="svc-card-foot">
+            <partial name="~/Views/Services/_Price.cshtml" model="Model" />
+            <span class="btn btn-sm btn-outline">@L("services.viewDetails")</span>
+        </div>
+    </div>
+</a>

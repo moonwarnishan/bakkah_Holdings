@@ -1,0 +1,89 @@
+@model BakkahHolding.Domain.Entities.BankTransferRecord
+@using BakkahHolding.Domain.Enums
+@{
+    ViewData["Title"] = L("payments.bank.admin.detailsTitle");
+    var tone = Model.Status switch { BankTransferStatus.Confirmed => "success", BankTransferStatus.Rejected => "danger", _ => "warning" };
+    var isImage = !string.IsNullOrEmpty(Model.ReceiptFile) && (Model.ReceiptFile.EndsWith(".jpg") || Model.ReceiptFile.EndsWith(".png"));
+}
+
+<link rel="stylesheet" href="~/css/modules/payments.css" asp-append-version="true" />
+
+@await Html.PartialAsync("_PaymentsFlash")
+
+<div class="page-header">
+    <div>
+        <h1>@L("payments.bank.admin.detailsTitle")</h1>
+        <p class="pay-mono">@Model.ReferenceNo</p>
+    </div>
+    <div class="cluster">
+        <span class="badge badge-@tone">@L("payments.bank.status." + Model.Status.ToString().ToLowerInvariant())</span>
+        <a class="btn btn-outline btn-sm" asp-action="Index">@L("shared.back")</a>
+        @if (Model.PaymentId.HasValue && Can("payments.view"))
+        {
+            <a class="btn btn-outline btn-sm" asp-controller="Payments" asp-action="Details" asp-route-id="@Model.PaymentId">@L("payments.details.title")</a>
+        }
+    </div>
+</div>
+
+<div class="pay-two">
+    <div class="card">
+        <div class="card-body">
+            <dl class="kv">
+                <dt>@L("shared.amount")</dt><dd class="pay-amount">@Money(Model.Amount, Model.Currency)</dd>
+                <dt>@L("payments.field.purpose")</dt><dd>@L("payments.purpose." + Model.PurposeType.ToString().ToLowerInvariant()) #@Model.PurposeRefId</dd>
+                <dt>@L("payments.bank.bankName")</dt><dd class="pay-wrap">@(Model.BankName ?? "-")</dd>
+                <dt>@L("payments.bank.sender")</dt><dd class="pay-wrap">@(Model.SenderName ?? "-")</dd>
+                <dt>@L("payments.bank.reference")</dt><dd class="pay-mono">@Model.ReferenceNo</dd>
+                <dt>@L("payments.bank.transferDate")</dt><dd>@(Model.TransferDate.HasValue ? Date(Model.TransferDate, "d") : "-")</dd>
+                <dt>@L("shared.createdAt")</dt><dd>@LocalDateTime(Model.CreatedAt)</dd>
+                <dt>@L("shared.notes")</dt><dd class="pay-wrap">@(Model.Notes ?? "-")</dd>
+                @if (Model.ReviewedAt.HasValue)
+                {
+                    <dt>@L("payments.bank.reviewedAt")</dt><dd>@LocalDateTime(Model.ReviewedAt.Value)</dd>
+                    <dt>@L("payments.bank.reviewNote")</dt><dd class="pay-wrap">@(Model.ReviewNote ?? "-")</dd>
+                }
+            </dl>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="pay-section-title">@L("payments.bank.proof")</h2>
+            @if (string.IsNullOrEmpty(Model.ReceiptFile))
+            {
+                <p class="pay-note">@L("payments.bank.noProof")</p>
+            }
+            else
+            {
+                @if (isImage)
+                {
+                    <a href="@Url.Action("Receipt", new { id = Model.Id })" target="_blank" rel="noopener">
+                        <img src="@Url.Action("Receipt", new { id = Model.Id })" alt="@L("payments.bank.proof")" loading="lazy" class="w-100" />
+                    </a>
+                }
+                <a class="btn btn-outline btn-sm" href="@Url.Action("Receipt", new { id = Model.Id })" target="_blank" rel="noopener">
+                    <i class="bi bi-paperclip"></i> @L("payments.bank.openProof")
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.Status == BankTransferStatus.Submitted)
+{
+    <div class="card mt-3">
+        <div class="card-body">
+            <form method="post" class="stack">
+                @Html.AntiForgeryToken()
+                <p class="pay-note">@L("payments.bank.admin.decisionHelp")</p>
+                <div class="form-group">
+                    <label class="label" for="note">@L("payments.field.note")</label>
+                    <textarea class="textarea" id="note" name="Note" maxlength="1000"></textarea>
+                </div>
+                <div class="cluster">
+                    <button type="submit" class="btn btn-primary" asp-action="Confirm" asp-route-id="@Model.Id">@L("payments.bank.admin.confirm")</button>
+                    <button type="submit" class="btn btn-danger" asp-action="Reject" asp-route-id="@Model.Id">@L("payments.bank.admin.reject")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

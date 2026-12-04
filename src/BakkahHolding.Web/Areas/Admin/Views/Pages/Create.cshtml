@@ -1,0 +1,15 @@
+@model PageFormModel
+@{
+    ViewData["Title"] = L("settings.pages.create");
+}
+<partial name="~/Areas/Admin/Views/SiteSettings/_Assets.cshtml" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("settings.nav.pages")</p>
+        <h1 class="h2">@L("settings.pages.create")</h1>
+    </div>
+    <a class="btn btn-outline" asp-area="Admin" asp-controller="Pages" asp-action="Index"><i class="bi bi-arrow-left"></i> @L("shared.back")</a>
+</div>
+
+<partial name="_Form" model="Model" />

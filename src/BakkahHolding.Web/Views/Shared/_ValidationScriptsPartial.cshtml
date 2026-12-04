@@ -1,0 +1,8 @@
+@* Optional client-side validation for MVC forms (jQuery based). The public layout no longer loads jQuery or
+   Bootstrap, so jQuery is added here only when the page does not have it yet. Pages that rely on server-side
+   validation only can skip this partial. *@
+<script asp-add-nonce="true">
+    if (!window.jQuery) { document.write('<script src="@Url.Content("~/lib/jquery/dist/jquery.min.js")"><\/script>'); }
+</script>
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>

@@ -1,0 +1,79 @@
+@model IReadOnlyList<LeadTeamRow>
+@{
+    ViewData["Title"] = L("leads.comm.teams.title");
+}
+
+<div class="page-header between center-y">
+    <div>
+        <h1 class="h3">@L("leads.comm.teams.title")</h1>
+        <p class="text-muted">@L("leads.comm.teams.subtitle")</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> @L("leads.comm.teams.add")</a>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>@L("leads.comm.team.name")</th>
+                    <th>@L("leads.comm.team.manager")</th>
+                    <th>@L("leads.comm.team.members")</th>
+                    <th>@L("leads.comm.status")</th>
+                    <th class="actions">@L("leads.comm.actions")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="5" class="table-empty">@L("leads.comm.teams.empty")</td></tr>
+                }
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td><strong>@t.Name</strong></td>
+                        <td>@t.Manager</td>
+                        <td>@Num(t.MemberCount)</td>
+                        <td>
+                            @if (t.IsActive)
+                            {
+                                <span class="badge badge-success">@L("leads.comm.active")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-neutral">@L("leads.comm.inactive")</span>
+                            }
+                        </td>
+                        <td class="actions">
+                            <a asp-action="Edit" asp-route-id="@t.Id" class="btn btn-outline btn-sm">@L("leads.comm.edit")</a>
+                            <button type="button" class="btn btn-danger btn-sm" data-modal-open="del-@t.Id">@L("leads.comm.delete")</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@foreach (var t in Model)
+{
+    <div class="modal" id="del-@t.Id" role="dialog" aria-modal="true" aria-labelledby="del-title-@t.Id">
+        <div class="modal-backdrop" data-modal-close></div>
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 class="modal-title" id="del-title-@t.Id">@L("leads.comm.delete")</h2>
+                <button type="button" class="modal-close" data-modal-close aria-label="@L("leads.comm.cancel")">&times;</button>
+            </div>
+            <form asp-action="Delete" asp-route-id="@t.Id" method="post">
+                <div class="modal-body">
+                    <p>@L("leads.comm.teams.deleteConfirm")</p>
+                    <p><strong>@t.Name</strong></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-modal-close>@L("leads.comm.cancel")</button>
+                    <button type="submit" class="btn btn-danger">@L("leads.comm.delete")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

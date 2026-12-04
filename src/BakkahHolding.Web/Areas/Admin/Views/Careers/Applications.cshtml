@@ -1,0 +1,75 @@
+@model IEnumerable<BakkahHolding.Domain.Entities.JobApplication>
+@{
+    var career = ViewBag.Career as BakkahHolding.Domain.Entities.Career;
+    ViewData["Title"] = $"Applications - {career?.Name}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm me-2">
+            <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-careers")
+        </a>
+        <h5 class="d-inline-block mb-0 ms-2">@L("legacy.applications-for") <strong>@career?.Name</strong></h5>
+    </div>
+    <span class="badge bg-primary fs-6">@L("legacy.0-total", (object?)(Model.Count()))</span>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>@L("legacy.name")</th>
+                            <th>@L("legacy.email")</th>
+                            <th>@L("legacy.phone")</th>
+                            <th>@L("legacy.experience")</th>
+                            <th>@L("legacy.status")</th>
+                            <th>@L("legacy.applied-on-14b6")</th>
+                            <th>@L("legacy.action")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var app in Model)
+                        {
+                            <tr>
+                                <td>@app.Id</td>
+                                <td><strong>@app.FullName</strong></td>
+                                <td>@app.Email</td>
+                                <td>@app.Phone</td>
+                                <td>@(app.ExperienceYears.HasValue ? $"{app.ExperienceYears} yrs" : "Fresher")</td>
+                                <td>
+                                    @{
+                                        var statusClass = app.Status switch {
+                                            "Shortlisted" => "bg-success",
+                                            "Rejected" => "bg-danger",
+                                            "Reviewed" => "bg-info",
+                                            _ => "bg-warning text-dark"
+                                        };
+                                    }
+                                    <span class="badge @statusClass">@app.Status</span>
+                                </td>
+                                <td>@Date(app.CreatedAt, "dd MMM yyyy")</td>
+                                <td>
+                                    <a asp-action="ApplicationDetail" asp-route-id="@app.Id" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> @L("legacy.view")
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-inbox text-muted" style="font-size:3rem;"></i>
+                <h5 class="mt-3 text-muted">@L("legacy.no-applications-yet-for-this-position")</h5>
+            </div>
+        }
+    </div>
+</div>

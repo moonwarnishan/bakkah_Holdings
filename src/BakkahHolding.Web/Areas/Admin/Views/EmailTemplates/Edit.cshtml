@@ -1,0 +1,103 @@
+@model EmailTemplate
+@{
+    ViewData["Title"] = L("legacy.edit-email-template");
+}
+
+<div class="mb-4">
+    <nav aria-label="@L("legacy.breadcrumb")">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a asp-action="Index">@L("legacy.email-templates")</a></li>
+            <li class="breadcrumb-item active">@L("legacy.edit")</li>
+        </ol>
+    </nav>
+    <h4 class="mb-1">@L("legacy.edit-email-template")</h4>
+    <p class="text-muted mb-0">@L("legacy.update-template-0", (object?)(Model.Name))</p>
+</div>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-file-earmark-richtext me-2"></i>@L("legacy.template-details")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label">@L("legacy.template-name") <span class="text-danger">*</span></label>
+                            <input type="text" asp-for="Name" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.type")</label>
+                            <select asp-for="TemplateType" class="form-select">
+                                <option value="General">@L("legacy.general")</option>
+                                <option value="Welcome">@L("legacy.welcome")</option>
+                                <option value="Newsletter">@L("legacy.newsletter")</option>
+                                <option value="Notification">@L("legacy.notification")</option>
+                                <option value="Promotional">@L("legacy.promotional")</option>
+                                <option value="Transactional">@L("legacy.transactional")</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.description")</label>
+                        <input type="text" asp-for="Description" class="form-control">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.email-subject") <span class="text-danger">*</span></label>
+                        <input type="text" asp-for="Subject" class="form-control" required>
+                        <label class="form-label mt-2">@L("legacy.subject-bangla")</label>
+                        <input type="text" asp-for="SubjectBn" class="form-control" lang="bn">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.email-body-html") <span class="text-danger">*</span></label>
+                        <textarea asp-for="Body" class="form-control" rows="15" required></textarea>
+                        <label class="form-label mt-2">@L("legacy.body-bangla")</label>
+                        <textarea asp-for="BodyBn" class="form-control" rows="4" lang="bn"></textarea>
+                        <small class="text-muted">Use HTML for formatting. Variables: {{name}}, {{email}}, {{date}}</small>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" asp-for="IsActive" class="form-check-input">
+                        <label asp-for="IsActive" class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>@L("legacy.info")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">@L("legacy.created")</span>
+                        <span>@Date(Model.CreatedAt, "MMM dd, yyyy")</span>
+                    </div>
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">@L("legacy.updated")</span>
+                            <span>@Date(Model.UpdatedAt, "MMM dd, yyyy")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-2"></i>@L("legacy.save-changes")
+                </button>
+                <a asp-action="Preview" asp-route-id="@Model.Id" class="btn btn-outline-info">
+                    <i class="bi bi-eye me-2"></i>@L("legacy.preview")
+                </a>
+                <a asp-action="Index" class="btn btn-outline-secondary">@L("legacy.cancel")</a>
+            </div>
+        </div>
+    </div>
+</form>

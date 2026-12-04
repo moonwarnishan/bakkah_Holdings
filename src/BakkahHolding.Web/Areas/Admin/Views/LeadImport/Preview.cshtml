@@ -1,0 +1,82 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadImportPreviewPage
+@{
+    ViewData["Title"] = L("leads.capture.import.previewTitle");
+    var tooMany = Model.TotalRows > Model.MaxRows;
+}
+<link rel="stylesheet" href="~/css/modules/leads-capture.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("leads.capture.import.title")</p>
+        <h1 class="h2">@L("leads.capture.import.previewTitle")</h1>
+        <p class="text-muted">@Model.FileName - @L("leads.capture.import.rows", Model.TotalRows.ToString())</p>
+    </div>
+</div>
+
+@if (tooMany)
+{
+    <div class="alert alert-warning" role="alert">@L("leads.capture.import.tooManyRows", Model.MaxRows.ToString())</div>
+}
+
+<form asp-area="Admin" asp-controller="LeadImport" asp-action="Import" method="post" class="stack">
+    <input type="hidden" name="token" value="@Model.Token" />
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="h4">@L("leads.capture.import.mapTitle")</h2>
+            <div class="grid grid-2">
+                @foreach (var field in Model.Fields)
+                {
+                    var selected = Model.SuggestedMap.TryGetValue(field, out var idx) ? idx : -1;
+                    <div class="form-group">
+                        <label class="label" for="map_@field">@L("leads.capture.importField." + field)</label>
+                        <select class="select" id="map_@field" name="map_@field">
+                            <option value="-1">@L("leads.capture.import.notMapped")</option>
+                            @for (var i = 0; i < Model.Headers.Count; i++)
+                            {
+                                <option value="@i" selected="@(selected == i)">@Model.Headers[i]</option>
+                            }
+                        </select>
+                    </div>
+                }
+            </div>
+            <div class="form-group">
+                <label class="label" for="liSource">@L("leads.capture.import.defaultSource")</label>
+                <select class="select" id="liSource" name="sourceCode">
+                    @foreach (var s in Model.Sources)
+                    {
+                        <option value="@s.Code">@s.Label</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body stack">
+            <h2 class="h4">@L("leads.capture.import.sampleTitle")</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            @foreach (var h in Model.Headers) { <th>@h</th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.SampleRows)
+                        {
+                            <tr>
+                                @foreach (var cell in row) { <td>@cell</td> }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="cluster">
+        <button type="submit" class="btn btn-primary" disabled="@tooMany"><i class="bi bi-check-lg" aria-hidden="true"></i> @L("leads.capture.import.run")</button>
+        <a class="btn btn-outline" asp-area="Admin" asp-controller="LeadImport" asp-action="Index">@L("shared.cancel")</a>
+    </div>
+</form>

@@ -1,0 +1,39 @@
+@model PropertyActionModel
+@* ----------------------------------------------------------------------------------------------------------
+   Property details "Book" action (sale listings).  CONTRACT: Views/Property/Details.cshtml renders this partial
+   with a PropertyActionModel for sale listings. Module M8 (Booking & installments) owns the real booking flow
+   (/booking/new?propertyId={id}); it may replace the body of this file. Keep the model and the file name.
+   ---------------------------------------------------------------------------------------------------------- *@
+@{
+    var propertyId = Model.Property.Id;
+    var bookUrl = "/booking/new?propertyId=" + propertyId;
+    var loginUrl = "/Identity/Account/Login?returnUrl=" + Uri.EscapeDataString(bookUrl);
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+@if (Model.CanAct)
+{
+    <div class="pd-action-box">
+        <h3>@L("public.book.title")</h3>
+        <p class="text-muted mb-0">@L("public.book.text")</p>
+        @if (!signedIn)
+        {
+            <a class="btn btn-primary btn-block" href="@loginUrl"><i class="bi bi-calendar-check" aria-hidden="true"></i> @L("public.book.loginToBook")</a>
+        }
+        else if (Can(Permissions.Customer.Bookings))
+        {
+            <a class="btn btn-primary btn-block" href="@bookUrl"><i class="bi bi-calendar-check" aria-hidden="true"></i> @L("public.book.button")</a>
+        }
+        else
+        {
+            <a class="btn btn-primary btn-block" asp-controller="Contact" asp-action="Index" asp-route-subject="@Model.Property.Title"><i class="bi bi-chat-dots" aria-hidden="true"></i> @L("public.book.enquire")</a>
+        }
+    </div>
+}
+else if (Model.Property.Status == PropertyStatus.Reserved)
+{
+    <div class="alert alert-warning mb-0"><i class="bi bi-hourglass-split" aria-hidden="true"></i> @L("public.book.reserved")</div>
+}
+else if (Model.Property.Status == PropertyStatus.Sold)
+{
+    <div class="alert alert-danger mb-0"><i class="bi bi-check2-circle" aria-hidden="true"></i> @L("public.book.sold")</div>
+}

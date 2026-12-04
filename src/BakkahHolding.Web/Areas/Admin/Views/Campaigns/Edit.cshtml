@@ -1,0 +1,146 @@
+@model Campaign
+@{
+    ViewData["Title"] = L("legacy.edit-campaign");
+}
+
+<div class="mb-4">
+    <nav aria-label="@L("legacy.breadcrumb")">
+        <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a asp-action="Index">@L("legacy.campaigns")</a></li>
+            <li class="breadcrumb-item active">@L("legacy.edit")</li>
+        </ol>
+    </nav>
+    <h4 class="mb-1">@L("legacy.edit-campaign")</h4>
+    <p class="text-muted mb-0">@L("legacy.update-0", (object?)(Model.Name))</p>
+</div>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-megaphone me-2"></i>@L("legacy.campaign-details")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.campaign-name") <span class="text-danger">*</span></label>
+                        <input type="text" asp-for="Name" class="form-control" required>
+                        <label class="form-label mt-2">@L("legacy.name-bangla")</label>
+                        <input type="text" asp-for="NameBn" class="form-control" lang="bn">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.description")</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <label class="form-label mt-2">@L("legacy.description-bangla")</label>
+                        <textarea asp-for="DescriptionBn" class="form-control" rows="4" lang="bn"></textarea>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.campaign-type")</label>
+                            <select asp-for="Type" class="form-select">
+                                <option value="Email">@L("legacy.email")</option>
+                                <option value="SMS">SMS</option>
+                                <option value="Social">@L("legacy.social-media")</option>
+                                <option value="Display">@L("legacy.display-ads")</option>
+                                <option value="Mixed">@L("legacy.mixed")</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.start-date") <span class="text-danger">*</span></label>
+                            <input type="date" asp-for="StartDate" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">@L("legacy.end-date") <span class="text-danger">*</span></label>
+                            <input type="date" asp-for="EndDate" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">@L("legacy.target-audience")</label>
+                            <input type="number" asp-for="TargetAudience" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">@L("legacy.status")</label>
+                            <select asp-for="Status" class="form-select">
+                                <option value="Draft">@L("legacy.draft")</option>
+                                <option value="Scheduled">@L("legacy.scheduled")</option>
+                                <option value="Running">@L("legacy.running")</option>
+                                <option value="Paused">@L("legacy.paused")</option>
+                                <option value="Completed">@L("legacy.completed")</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" asp-for="IsActive" class="form-check-input">
+                        <label asp-for="IsActive" class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-bar-chart me-2"></i>@L("legacy.performance")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">@L("legacy.sent")</span>
+                        <strong>@Model.SentCount</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">@L("legacy.opens")</span>
+                        <strong>@Model.OpenCount</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">@L("legacy.clicks")</span>
+                        <strong>@Model.ClickCount</strong>
+                    </div>
+                    @if (Model.SentCount > 0)
+                    {
+                        <hr>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">@L("legacy.open-rate")</span>
+                            <strong>@((Model.OpenCount * 100.0 / Model.SentCount).ToString("F1"))%</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">@L("legacy.click-rate")</span>
+                            <strong>@((Model.ClickCount * 100.0 / Model.SentCount).ToString("F1"))%</strong>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>@L("legacy.info")</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">@L("legacy.created")</span>
+                        <span>@Date(Model.CreatedAt, "MMM dd, yyyy")</span>
+                    </div>
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">@L("legacy.updated")</span>
+                            <span>@Date(Model.UpdatedAt, "MMM dd, yyyy")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-2"></i>@L("legacy.save-changes")
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">@L("legacy.cancel")</a>
+            </div>
+        </div>
+    </div>
+</form>

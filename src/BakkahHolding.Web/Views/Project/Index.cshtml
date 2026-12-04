@@ -1,0 +1,68 @@
+@model IEnumerable<Project>
+@{
+    ViewData["Title"] = L("public.projects.title");
+    var projects = Model.ToList();
+    var statusFilter = Context.Request.Query["status"].ToString();
+    var statuses = projects.Select(p => p.Status).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    var shown = string.IsNullOrEmpty(statusFilter) ? projects : projects.Where(p => string.Equals(p.Status, statusFilter, StringComparison.OrdinalIgnoreCase)).ToList();
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(L("public.projects.title"),
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(L("public.nav.projects")) }, null, L("public.projects.lead")))
+
+<section class="section">
+    <div class="container">
+        @if (statuses.Count > 1)
+        {
+            <nav class="chip-row" aria-label="@L("shared.status")">
+                <a class="chip @(string.IsNullOrEmpty(statusFilter) ? "active" : "")" asp-action="Index">@L("shared.all")</a>
+                @foreach (var s in statuses) { <a class="chip @(string.Equals(s, statusFilter, StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-action="Index" asp-route-status="@s">@(ProjectStatusText(s))</a> }
+            </nav>
+        }
+
+        @if (shown.Count == 0)
+        {
+            <div class="empty-state card"><i class="bi bi-buildings empty-icon" aria-hidden="true"></i><p>@L("public.projects.empty")</p></div>
+        }
+        else
+        {
+            <div class="grid grid-3">
+                @foreach (var p in shown)
+                {
+                    <article class="card card-lift media-card" data-reveal>
+                        <a class="mc-image" asp-action="Details" asp-route-id="@p.Id" tabindex="-1" aria-hidden="true">
+                            <img src="@(string.IsNullOrEmpty(p.FeaturedImage) ? "/images/project-placeholder.jpg" : p.FeaturedImage)" alt="" loading="lazy" decoding="async" />
+                            @if (!string.IsNullOrWhiteSpace(p.Status)) { <span class="project-status badge @ProjectBadge(p.Status)">@ProjectStatusText(p.Status)</span> }
+                        </a>
+                        <div class="card-body">
+                            <h2 class="card-title"><a asp-action="Details" asp-route-id="@p.Id">@Pick(p.Title, p.TitleBn)</a></h2>
+                            @if (!string.IsNullOrWhiteSpace(p.Location)) { <p class="pc-location"><i class="bi bi-geo-alt" aria-hidden="true"></i> @p.Location</p> }
+                            @if (!string.IsNullOrWhiteSpace(Pick(p.Description, p.DescriptionBn))) { <p class="text-muted text-line-3">@Pick(p.Description, p.DescriptionBn)</p> }
+                            <div class="mc-meta">
+                                @if (p.TotalUnits is > 0) { <span><i class="bi bi-building" aria-hidden="true"></i> @L("public.projects.units", p.TotalUnits.Value)</span> }
+                            </div>
+                            <a class="link-arrow mt-1" asp-action="Details" asp-route-id="@p.Id">@L("public.property.details") <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@functions {
+    string ProjectBadge(string? status) => status?.ToLowerInvariant() switch
+    {
+        "completed" => "badge-success",
+        "ongoing" => "badge-primary",
+        "upcoming" => "badge-info",
+        _ => "badge-neutral"
+    };
+    string ProjectStatusText(string? status) => status?.ToLowerInvariant() switch
+    {
+        "completed" => L("public.projects.statusCompleted"),
+        "ongoing" => L("public.projects.statusOngoing"),
+        "upcoming" => L("public.projects.statusUpcoming"),
+        _ => status ?? ""
+    };
+}

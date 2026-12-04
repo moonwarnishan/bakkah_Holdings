@@ -1,0 +1,75 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadReportConversionModel
+@using BakkahHolding.Web.Models.Leads.Insights
+@using BakkahHolding.Application.Interfaces
+@{
+    ViewData["Title"] = L("leads.insights.conversion.title");
+    string LabelOf(LeadConversionRow r) => string.IsNullOrEmpty(r.Key)
+        ? L("leads.insights.dim.none." + Model.DimensionKind.ToString().ToLowerInvariant())
+        : Pick(r.LabelEn, r.LabelBn);
+    var chart = Model.Rows.Take(15).Select(r => new LeadChartItem(LabelOf(r), r.Total, Num(r.Total) + " / " + Num(r.Won), "info", r.Won, "success")).ToList();
+    string DimLink(LeadReportDimension d) => Url.Action("Conversion", "LeadReports", Model.Filter.ToRoute(d.ToString())) ?? "#";
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header"><h1>@L("leads.insights.reports.title")</h1></div>
+
+<partial name="~/Views/Shared/Leads/_ReportTabs.cshtml" model="Model" />
+<partial name="~/Views/Shared/Leads/_ReportFilter.cshtml" model="Model" />
+
+<div class="lr-subtabs" role="group" aria-label="@L("leads.insights.conversion.by")">
+    @foreach (var d in Enum.GetValues<LeadReportDimension>())
+    {
+        <a class="btn btn-sm @(d == Model.DimensionKind ? "btn-primary" : "btn-outline")" href="@DimLink(d)" aria-current="@(d == Model.DimensionKind ? "page" : "false")">@L("leads.insights.dim." + d.ToString().ToLowerInvariant())</a>
+    }
+</div>
+
+<div class="lr-grid">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="lr-card-title">@L("leads.insights.conversion.by") @L("leads.insights.dim." + Model.DimensionKind.ToString().ToLowerInvariant())</h2>
+            <partial name="~/Views/Shared/Leads/_BarChart.cshtml" model='new LeadBarChartModel(L("leads.insights.conversion.title"), chart)' />
+            <div class="lr-legend">
+                <span class="lr-legend-item"><span class="lr-dot lc-bg-info"></span>@L("leads.insights.legend.total")</span>
+                <span class="lr-legend-item"><span class="lr-dot lc-bg-success"></span>@L("leads.insights.legend.won")</span>
+            </div>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="sr-only">@L("leads.insights.conversion.title")</caption>
+            <thead>
+                <tr>
+                    <th scope="col">@L("leads.insights.dim." + Model.DimensionKind.ToString().ToLowerInvariant())</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.total")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.won")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.lost")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.open")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.conversion")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.wonValue")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>@LabelOf(r)</td>
+                        <td class="lr-num">@Num(r.Total)</td>
+                        <td class="lr-num">@Num(r.Won)</td>
+                        <td class="lr-num">@Num(r.Lost)</td>
+                        <td class="lr-num">@Num(r.Open)</td>
+                        <td class="lr-num lr-bar-cell">
+                            <span>@Num(r.WinRate, 1)%</span>
+                            <svg class="lr-minisvg" viewBox="0 0 100 6" aria-hidden="true" focusable="false"><rect class="lc-track" width="100" height="6" rx="3"></rect><rect class="lc-tone-success" width="@Math.Clamp((int)Math.Round(r.WinRate), 0, 100)" height="6" rx="3"></rect></svg>
+                        </td>
+                        <td class="lr-num">@Money(r.WonValue)</td>
+                    </tr>
+                }
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="7" class="table-empty">@L("leads.insights.noData")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="text-muted mt-2">@L("leads.insights.conversion.hint")</p>

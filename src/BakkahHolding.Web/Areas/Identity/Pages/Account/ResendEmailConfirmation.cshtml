@@ -1,0 +1,24 @@
+@page
+@inherits BakkahHolding.Web.Views.BakkahPage
+@model ResendEmailConfirmationModel
+@{
+    ViewData["Title"] = L("public.auth.resendTitle");
+    string Tr(string m) => m.StartsWith("public.", StringComparison.Ordinal) ? L(m) : m;
+    string? E(string f) => ViewData.FieldError(f, Tr);
+    var summary = ViewData.ModelErrors(Tr);
+}
+
+<div class="auth-card">
+    <h1>@L("public.auth.resendHeading")</h1>
+    <p class="auth-sub">@L("public.auth.resendSub")</p>
+    <form method="post" novalidate>
+        @foreach (var m in summary) { <div class="alert alert-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i> @m</div> }
+        <div class="form-group">
+            <label class="label" for="Input_Email">@L("shared.email")</label>
+            <input class="input @(E("Input.Email") != null ? "is-invalid" : "")" id="Input_Email" name="Input.Email" type="email" value="@Model.Input.Email" required autocomplete="email" />
+            @if (E("Input.Email") is { } ee) { <span class="form-error">@ee</span> }
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">@L("public.auth.resendSend")</button>
+    </form>
+    <p class="auth-foot"><a asp-page="./Login"><i class="bi bi-arrow-left" aria-hidden="true"></i> @L("public.auth.backToLogin")</a></p>
+</div>

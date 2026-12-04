@@ -1,0 +1,150 @@
+@model BakkahHolding.Web.Models.Bookings.BookingFormModel
+@using BakkahHolding.Domain.Enums
+@{
+    var q = Model.Quote!;
+    ViewData["Title"] = L("booking.create.title");
+    var title = Pick(q.Title, q.TitleBn);
+    var capHint = q.Price > q.GatewayCap || (q.DepositAvailable && q.DepositAmount > q.GatewayCap) || !q.GatewayConfigured;
+    var downValue = Model.DownPayment ?? q.MinDownPayment.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/booking.css" asp-append-version="true" />
+}
+
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow">@L("booking.create.eyebrow")</span>
+        <h1>@L("booking.create.title")</h1>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="booking-layout">
+            <aside class="card">
+                <div class="card-body booking-property">
+                    @if (!string.IsNullOrWhiteSpace(q.Image))
+                    {
+                        <img src="@q.Image" alt="@title" loading="lazy" />
+                    }
+                    <h2 class="h3">@title</h2>
+                    @if (!string.IsNullOrWhiteSpace(q.City))
+                    {
+                        <p class="text-muted"><i class="bi bi-geo-alt"></i> @q.City</p>
+                    }
+                    <div class="booking-price">@Money(q.Price, q.Currency)</div>
+                    @if (q.Bookable)
+                    {
+                        <p class="booking-hold"><i class="bi bi-clock"></i> @L("booking.create.hold", q.HoldHours)</p>
+                    }
+                </div>
+            </aside>
+
+            <div class="card">
+                <div class="card-body">
+                    @if (!q.Bookable)
+                    {
+                        <div class="alert alert-warning">@L(q.UnavailableReasonKey ?? "booking.reason.reserved")</div>
+                        <a class="btn btn-outline" href="@(string.IsNullOrWhiteSpace(q.Slug) ? Url.Content("~/Property") : Url.Content("~/property/" + q.Slug))">@L("shared.goBack")</a>
+                    }
+                    else
+                    {
+                        <form method="post" asp-controller="Booking" asp-action="Create" data-booking-form class="stack">
+                            <input type="hidden" asp-for="PropertyId" />
+                            <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+                            <fieldset class="form-group">
+                                <legend class="label">@L("booking.create.paymentOption")</legend>
+                                <div class="booking-options">
+                                    <label class="booking-option">
+                                        <input type="radio" name="PaymentMode" value="@BookingPaymentMode.Full" checked="@(Model.PaymentMode == BookingPaymentMode.Full)" />
+                                        <span>
+                                            <span class="booking-option-title">@L("booking.mode.Full")</span><br />
+                                            <span class="booking-option-desc">@L("booking.create.fullDesc", Money(q.Price, q.Currency))</span>
+                                        </span>
+                                    </label>
+                                    @if (q.DepositAvailable)
+                                    {
+                                        <label class="booking-option">
+                                            <input type="radio" name="PaymentMode" value="@BookingPaymentMode.Deposit" checked="@(Model.PaymentMode == BookingPaymentMode.Deposit)" />
+                                            <span>
+                                                <span class="booking-option-title">@L("booking.mode.Deposit")</span><br />
+                                                <span class="booking-option-desc">@L("booking.create.depositDesc", q.DepositPercent.ToString("0.##"), Money(q.DepositAmount, q.Currency))</span>
+                                            </span>
+                                        </label>
+                                    }
+                                    @if (q.Tenures.Count > 0)
+                                    {
+                                        <label class="booking-option">
+                                            <input type="radio" name="PaymentMode" value="@BookingPaymentMode.Installment" checked="@(Model.PaymentMode == BookingPaymentMode.Installment)" />
+                                            <span>
+                                                <span class="booking-option-title">@L("booking.mode.Installment")</span><br />
+                                                <span class="booking-option-desc">@L("booking.create.installmentDesc")</span>
+                                            </span>
+                                        </label>
+                                    }
+                                </div>
+                            </fieldset>
+
+                            @if (q.Tenures.Count > 0)
+                            {
+                                <div class="booking-installment-panel stack" data-installment-panel hidden>
+                                    <div class="form-group">
+                                        <label class="label" for="TenureMonths">@L("booking.create.tenure")</label>
+                                        <select class="select" id="TenureMonths" name="TenureMonths" data-installment-tenure>
+                                            @foreach (var t in q.Tenures)
+                                            {
+                                                <option value="@t" selected="@(Model.TenureMonths == t)">@L("booking.create.months", t)</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="label" for="DownPayment">@L("booking.create.downPayment")</label>
+                                        <input class="input" id="DownPayment" name="DownPayment" inputmode="decimal" autocomplete="off" value="@downValue" data-installment-down />
+                                        <span class="form-hint">@L("booking.create.downPaymentHint", Money(q.MinDownPayment, q.Currency))</span>
+                                        <span asp-validation-for="DownPayment" class="form-error"></span>
+                                    </div>
+                                    <div class="booking-preview" data-booking-preview hidden
+                                         data-url="@Url.Action("Preview", "Booking")" data-property="@q.PropertyId"
+                                         data-col-no="#" data-col-due="@L("booking.col.dueDate")" data-col-amount="@L("booking.col.amount")"
+                                         data-financed-label="@L("booking.create.financed")"></div>
+                                </div>
+                            }
+
+                            <div class="grid grid-2">
+                                <div class="form-group">
+                                    <label class="label" for="ContactName">@L("booking.create.name")</label>
+                                    <input class="input" asp-for="ContactName" maxlength="200" required autocomplete="name" />
+                                </div>
+                                <div class="form-group">
+                                    <label class="label" for="ContactPhone">@L("shared.phone")</label>
+                                    <input class="input" asp-for="ContactPhone" maxlength="30" required inputmode="tel" autocomplete="tel" />
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="label" for="ContactEmail">@L("shared.email") <span class="text-muted">(@L("shared.optional"))</span></label>
+                                <input class="input" asp-for="ContactEmail" type="email" maxlength="200" autocomplete="email" />
+                            </div>
+                            <div class="form-group">
+                                <label class="label" for="Notes">@L("shared.notes") <span class="text-muted">(@L("shared.optional"))</span></label>
+                                <textarea class="textarea" asp-for="Notes" rows="3" maxlength="1000"></textarea>
+                            </div>
+
+                            @if (capHint)
+                            {
+                                <p class="form-hint">@L("booking.create.capHint", Money(q.GatewayCap, q.Currency))</p>
+                            }
+                            <p class="form-hint">@L("booking.create.terms", q.HoldHours)</p>
+
+                            <button type="submit" class="btn btn-primary btn-lg">@L("booking.create.submit")</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/modules/booking.js" asp-append-version="true"></script>
+}

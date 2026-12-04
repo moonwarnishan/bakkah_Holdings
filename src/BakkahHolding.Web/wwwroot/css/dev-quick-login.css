@@ -1,0 +1,4 @@
+/* DEV ONLY - delete with _DevQuickLogin.cshtml */
+.dev-quick-login { margin-top: 1rem; padding: .75rem; border: 1px dashed var(--border, currentColor); border-radius: .75rem; }
+.dev-quick-login-title { font-size: .75rem; text-transform: uppercase; letter-spacing: .15em; margin-bottom: .5rem; opacity: .7; }
+.dev-quick-login-buttons { display: flex; gap: .5rem; flex-wrap: wrap; }

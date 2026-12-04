@@ -1,0 +1,158 @@
+@model IEnumerable<Career>
+@{
+    ViewData["Title"] = L("legacy.careers");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a asp-action="Create" class="btn btn-primary" asp-permission="@Permissions.Careers.Manage">
+        <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-career")
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-briefcase me-2"></i>@L("legacy.careers-0", (object?)(ViewBag.TotalItems))</h5>
+        <form method="get" class="d-flex gap-2">
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="@L("legacy.search-2a37")" value="@ViewBag.Search" style="width: 200px;">
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>@L("legacy.name")</th>
+                            <th>@L("legacy.location")</th>
+                            <th>@L("legacy.salary")</th>
+                            <th>@L("legacy.applications")</th>
+                            <th>@L("legacy.status")</th>
+                            <th>@L("legacy.created-0ece")</th>
+                            <th>@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var career in Model)
+                        {
+                            <tr>
+                                <td>@career.Id</td>
+                                <td><strong>@career.Name</strong></td>
+                                <td>@(career.Location ?? "-")</td>
+                                <td>@(career.Salary ?? "-")</td>
+                                <td>
+                                    @{
+                                        var counts = ViewBag.ApplicationCounts as Dictionary<int, int>;
+                                        var appCount = counts != null && counts.ContainsKey(career.Id) ? counts[career.Id] : 0;
+                                    }
+                                    <a asp-action="Applications" asp-route-id="@career.Id" asp-permission="@Permissions.Careers.Applications" class="badge @(appCount > 0 ? "bg-primary" : "bg-secondary") text-decoration-none">
+                                        <i class="bi bi-people me-1"></i>@appCount
+                                    </a>
+                                </td>
+                                <td>
+                                    <form asp-action="ToggleStatus" asp-route-id="@career.Id" method="post" class="d-inline" asp-permission="@Permissions.Careers.Manage">
+                                        @if (career.IsActive)
+                                        {
+                                            <button type="submit" class="badge bg-success border-0" style="cursor: pointer;">@L("legacy.published")</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="badge bg-secondary border-0" style="cursor: pointer;">@L("legacy.draft")</button>
+                                        }
+                                    </form>
+                                </td>
+                                <td>@Date(career.CreatedAt, "yyyy-MM-dd")</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-controller="Career" asp-action="Details" asp-route-id="@career.Id" asp-area="" class="btn btn-outline-secondary" title="@L("legacy.view-public-page")" target="_blank">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a asp-action="Applications" asp-route-id="@career.Id" class="btn btn-outline-success" title="@L("legacy.view-applications")" asp-permission="@Permissions.Careers.Applications">
+                                            <i class="bi bi-people"></i>
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@career.Id" class="btn btn-outline-primary" title="@L("legacy.edit")" asp-permission="@Permissions.Careers.Manage">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-@career.Id" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="modal fade" id="deleteModal-@career.Id" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">@L("legacy.delete-career")</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p>@L("legacy.are-you-sure-you-want-to-delete")<strong>@career.Name</strong>"?</p>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                                                    <form asp-action="Delete" asp-route-id="@career.Id" method="post" asp-permission="@Permissions.Careers.Manage">
+                                                        <button type="submit" class="btn btn-danger">@L("legacy.delete")</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (ViewBag.TotalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav>
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            @{
+                                int curPage = (int)ViewBag.CurrentPage;
+                                int totalPages = (int)ViewBag.TotalPages;
+                                int startPage = Math.Max(1, curPage - 2);
+                                int endPage = Math.Min(totalPages, curPage + 2);
+                            }
+                            <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(curPage - 1)" asp-route-search="@ViewBag.Search"><i class="bi bi-chevron-left"></i></a>
+                            </li>
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="1" asp-route-search="@ViewBag.Search">1</a></li>
+                                if (startPage > 2) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                            }
+                            @for (int i = startPage; i <= endPage; i++)
+                            {
+                                <li class="page-item @(i == curPage ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
+                                </li>
+                            }
+                            @if (endPage < totalPages)
+                            {
+                                if (endPage < totalPages - 1) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@totalPages" asp-route-search="@ViewBag.Search">@totalPages</a></li>
+                            }
+                            <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(curPage + 1)" asp-route-search="@ViewBag.Search"><i class="bi bi-chevron-right"></i></a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-briefcase text-muted" style="font-size: 4rem;"></i>
+                <h5 class="mt-3">@L("legacy.no-careers-found")</h5>
+                <a asp-action="Create" class="btn btn-primary mt-2" asp-permission="@Permissions.Careers.Manage">
+                    <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-career")
+                </a>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,165 @@
+@using BakkahHolding.Web.ViewModels.Marketplace
+@using BakkahHolding.Domain.Enums
+@model AdminServiceRequestDetailsModel
+@{
+    var r = Model.Request;
+    ViewData["Title"] = r.ReferenceNo;
+    var itemName = r.ServiceItem == null ? "" : Pick(r.ServiceItem.NameEn, r.ServiceItem.NameBn);
+    var canManage = Can(Permissions.Services.Requests);
+    var canAssign = Can(Permissions.Services.Assign);
+    var canQuote = canManage && !r.IsPaid && r.Status is ServiceRequestStatus.New or ServiceRequestStatus.Quoted;
+    var canConfirm = canManage && r.Status is ServiceRequestStatus.New or ServiceRequestStatus.Quoted;
+    var canReject = canManage && !r.IsPaid && r.Status is ServiceRequestStatus.New or ServiceRequestStatus.Quoted;
+    var canCancel = canManage && r.Status is ServiceRequestStatus.New or ServiceRequestStatus.Quoted or ServiceRequestStatus.Confirmed
+        or ServiceRequestStatus.Assigned or ServiceRequestStatus.InProgress;
+    var canAssignNow = canAssign && r.Status is ServiceRequestStatus.New or ServiceRequestStatus.Confirmed or ServiceRequestStatus.Assigned;
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+
+<div class="page-header">
+    <div>
+        <h1>@r.ReferenceNo</h1>
+        <p class="text-muted">@itemName</p>
+    </div>
+    <div class="cluster">
+        <partial name="~/Views/Services/_StatusBadge.cshtml" model="r.Status" />
+        <a class="btn btn-outline" asp-action="Index">@L("shared.back")</a>
+    </div>
+</div>
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger" role="alert">@err</div> }
+
+<div class="svc-two-col">
+    <div class="stack">
+        <div class="card">
+            <div class="card-header"><h2 class="h4">@L("services.details.request")</h2></div>
+            <div class="card-body">
+                <dl class="kv">
+                    <dt>@L("services.col.service")</dt><dd>@itemName</dd>
+                    <dt>@L("shared.createdAt")</dt><dd>@LocalDateTime(r.CreatedAt)</dd>
+                    <dt>@L("services.form.preferredDate")</dt><dd>@DateOrDash(r.PreferredDate, "d MMM yyyy, HH:mm")</dd>
+                    <dt>@L("services.form.address")</dt><dd>@r.Address</dd>
+                    <dt>@L("services.form.notes")</dt><dd class="svc-note">@(string.IsNullOrWhiteSpace(r.Notes) ? "-" : r.Notes)</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2 class="h4">@L("services.details.customer")</h2></div>
+            <div class="card-body">
+                <dl class="kv">
+                    <dt>@L("shared.name")</dt><dd>@r.ContactName</dd>
+                    <dt>@L("shared.phone")</dt><dd><a href="tel:@r.ContactPhone">@r.ContactPhone</a></dd>
+                    <dt>@L("shared.email")</dt><dd>@(string.IsNullOrWhiteSpace(r.ContactEmail) ? (Model.CustomerAccountEmail ?? "-") : r.ContactEmail)</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2 class="h4">@L("services.details.notes")</h2></div>
+            <div class="card-body">
+                <h3 class="h5">@L("services.details.adminNotes")</h3>
+                <p class="svc-note">@(string.IsNullOrWhiteSpace(r.AdminNotes) ? "-" : r.AdminNotes)</p>
+                <h3 class="h5">@L("services.details.providerNotes")</h3>
+                <p class="svc-note">@(string.IsNullOrWhiteSpace(r.ProviderNotes) ? "-" : r.ProviderNotes)</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="stack">
+        <div class="card">
+            <div class="card-header"><h2 class="h4">@L("services.details.payment")</h2></div>
+            <div class="card-body">
+                <dl class="kv">
+                    <dt>@L("services.col.amount")</dt>
+                    <dd>@(r.QuotedAmount.HasValue ? Money(r.QuotedAmount.Value, r.Currency) : L("services.price.quote"))</dd>
+                    <dt>@L("shared.status")</dt>
+                    <dd><span class="badge @(r.IsPaid ? "badge-success" : "badge-neutral")">@(r.IsPaid ? L("services.paid") : L("services.unpaid"))</span></dd>
+                    @if (r.PaymentId.HasValue && Can(Permissions.Payments.View))
+                    {
+                        <dt>@L("services.details.paymentRef")</dt>
+                        <dd><a asp-area="Admin" asp-controller="Payments" asp-action="Details" asp-route-id="@r.PaymentId.Value">#@r.PaymentId.Value</a></dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2 class="h4">@L("services.details.provider")</h2></div>
+            <div class="card-body">
+                <p>@(string.IsNullOrEmpty(Model.AssignedProviderName) ? L("services.details.unassigned") : Model.AssignedProviderName)</p>
+                @if (canAssignNow)
+                {
+                    <form method="post" asp-action="Assign" asp-route-id="@r.Id">
+                        <div class="form-group">
+                            <label class="label" for="providerUserId">@L("services.details.chooseProvider")</label>
+                            <select class="select" id="providerUserId" name="providerUserId" required>
+                                <option value="">@L("shared.select")</option>
+                                @foreach (var p in Model.Providers)
+                                {
+                                    <option value="@p.UserId" selected="@(p.UserId == r.AssignedProviderUserId)">@p.DisplayName (@L("services.details.openJobs", p.OpenRequests))</option>
+                                }
+                            </select>
+                        </div>
+                        @if (Model.Providers.Count == 0)
+                        {
+                            <p class="form-hint">@L("services.details.noProviders")</p>
+                        }
+                        <button type="submit" class="btn btn-primary">@(r.Status == ServiceRequestStatus.Assigned ? L("services.details.reassign") : L("services.details.assign"))</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        @if (canQuote || canConfirm || canReject || canCancel)
+        {
+            <div class="card">
+                <div class="card-header"><h2 class="h4">@L("shared.actions")</h2></div>
+                <div class="card-body stack">
+                    @if (canQuote)
+                    {
+                        <form method="post" asp-action="Quote" asp-route-id="@r.Id">
+                            <div class="form-group">
+                                <label class="label" for="amount">@L("services.details.quoteAmount", r.Currency)</label>
+                                <input class="input" id="amount" name="amount" type="number" step="0.01" min="0.01" required
+                                       value="@(r.QuotedAmount?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" />
+                            </div>
+                            <button type="submit" class="btn btn-primary">@L("services.details.sendQuote")</button>
+                        </form>
+                    }
+                    @if (canConfirm)
+                    {
+                        <form method="post" asp-action="Confirm" asp-route-id="@r.Id" data-confirm="@L("services.details.confirmPrompt")">
+                            <button type="submit" class="btn btn-outline">@L("services.details.confirmRequest")</button>
+                        </form>
+                    }
+                    @if (canReject)
+                    {
+                        <form method="post" asp-action="Reject" asp-route-id="@r.Id" data-confirm="@L("services.details.rejectPrompt")">
+                            <div class="form-group">
+                                <label class="label" for="rejectReason">@L("services.details.reason")</label>
+                                <input class="input" id="rejectReason" name="reason" maxlength="500" />
+                            </div>
+                            <button type="submit" class="btn btn-danger">@L("services.details.reject")</button>
+                        </form>
+                    }
+                    @if (canCancel)
+                    {
+                        <form method="post" asp-action="Cancel" asp-route-id="@r.Id" data-confirm="@L("services.details.cancelPrompt")">
+                            <div class="form-group">
+                                <label class="label" for="cancelReason">@L("services.details.reason")</label>
+                                <input class="input" id="cancelReason" name="reason" maxlength="500" />
+                            </div>
+                            <button type="submit" class="btn btn-danger">@L("services.details.cancel")</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/modules/services.js" asp-append-version="true"></script>
+}

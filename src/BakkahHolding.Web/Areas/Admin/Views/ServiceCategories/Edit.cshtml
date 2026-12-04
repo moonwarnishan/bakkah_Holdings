@@ -1,0 +1,8 @@
+@using BakkahHolding.Web.ViewModels.Marketplace
+@model ServiceCategoryForm
+@{
+    ViewData["Title"] = L("services.admin.categories.edit");
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+<div class="page-header"><h1>@L("services.admin.categories.edit")</h1></div>
+<partial name="_Form" model="Model" />

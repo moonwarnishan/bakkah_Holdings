@@ -1,0 +1,86 @@
+@model ServiceItem
+@{
+    var name = Pick(Model.NameEn, Model.NameBn);
+    var summary = Pick(Model.SummaryEn, Model.SummaryBn);
+    var description = Pick(Model.DescriptionEn, Model.DescriptionBn);
+    var duration = Pick(Model.DurationEn, Model.DurationBn);
+    var catName = Model.Category == null ? "" : Pick(Model.Category.NameEn, Model.Category.NameBn);
+    ViewData["Title"] = name;
+}
+<partial name="~/Views/Services/_Assets.cshtml" />
+
+<section class="page-hero">
+    <div class="container">
+        <ul class="breadcrumb">
+            <li><a href="/">@L("services.home")</a></li>
+            <li><a asp-controller="Services" asp-action="Index">@L("services.title")</a></li>
+            @if (Model.Category != null)
+            {
+                <li><a asp-controller="Services" asp-action="Category" asp-route-categorySlug="@Model.Category.Slug">@catName</a></li>
+            }
+            <li>@name</li>
+        </ul>
+        <span class="eyebrow">@catName</span>
+        <h1>@name</h1>
+        @if (!string.IsNullOrWhiteSpace(summary))
+        {
+            <p class="lead">@summary</p>
+        }
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-danger" role="alert">@err</div>
+        }
+        <div class="svc-detail">
+            <div class="stack">
+                @if (!string.IsNullOrEmpty(Model.Image))
+                {
+                    <img class="svc-detail-image" src="@Model.Image" alt="@name" />
+                }
+                @if (!string.IsNullOrWhiteSpace(description))
+                {
+                    <div class="svc-rich">@description</div>
+                }
+            </div>
+            <aside class="card svc-sticky">
+                <div class="card-body stack">
+                    <partial name="~/Views/Services/_Price.cshtml" model="Model" />
+                    @if (!string.IsNullOrWhiteSpace(duration))
+                    {
+                        <dl class="kv">
+                            <dt>@L("services.duration")</dt>
+                            <dd>@duration</dd>
+                        </dl>
+                    }
+                    @if (Model.RequirePaymentOnRequest)
+                    {
+                        <p class="form-hint">@L("services.payOnlineHint")</p>
+                    }
+                    else if (Model.BasePrice is > 0)
+                    {
+                        <p class="form-hint">@L("services.startingFromHint")</p>
+                    }
+                    else
+                    {
+                        <p class="form-hint">@L("services.quoteHint")</p>
+                    }
+                    <a class="btn btn-primary btn-block" asp-controller="Services" asp-action="Request" asp-route-serviceItemId="@Model.Id">
+                        <i class="bi bi-calendar-check" aria-hidden="true"></i> @(Model.RequirePaymentOnRequest ? L("services.bookNow") : L("services.requestService"))
+                    </a>
+                    @if (User.Identity?.IsAuthenticated != true)
+                    {
+                        <p class="form-hint">@L("services.loginHint")</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Site.Contact.Phone))
+                    {
+                        <p class="form-hint"><i class="bi bi-telephone" aria-hidden="true"></i> <a href="tel:@Site.Contact.PhoneDigits">@Site.Contact.Phone</a></p>
+                    }
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,42 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadLostReasonForm
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = L(isNew ? "leads.pipeline.lostReasons.new" : "leads.pipeline.lostReasons.edit");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/leads-pipeline.css" asp-append-version="true" />
+}
+
+<div class="page-header">
+    <h1>@L(isNew ? "leads.pipeline.lostReasons.new" : "leads.pipeline.lostReasons.edit")</h1>
+    <a class="btn btn-outline btn-sm" asp-action="Index">@L("shared.back")</a>
+</div>
+
+<form method="post" asp-antiforgery="true" class="card">
+    <div class="card-body lead-form">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger" role="alert"><div asp-validation-summary="All"></div></div>
+        }
+        <div class="lead-form-row">
+            <div class="form-group">
+                <label class="label" for="NameEn">@L("leads.pipeline.nameEn")</label>
+                <input class="input" id="NameEn" name="NameEn" value="@Model.NameEn" maxlength="100" required />
+            </div>
+            <div class="form-group">
+                <label class="label" for="NameBn">@L("leads.pipeline.nameBn")</label>
+                <input class="input" id="NameBn" name="NameBn" value="@Model.NameBn" maxlength="100" lang="bn" />
+            </div>
+        </div>
+        @if (!isNew)
+        {
+            <label class="check"><input type="checkbox" name="IsActive" value="true" checked="@Model.IsActive" /> @L("shared.active")</label>
+            <input type="hidden" name="IsActive" value="false" />
+        }
+        <div class="lead-actions">
+            <button type="submit" class="btn btn-primary">@L("shared.save")</button>
+            <a class="btn btn-ghost" asp-action="Index">@L("shared.cancel")</a>
+        </div>
+    </div>
+</form>

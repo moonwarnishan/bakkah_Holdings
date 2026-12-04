@@ -1,0 +1,54 @@
+@model BakkahHolding.Web.ViewModels.Leads.LeadCardsModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.Helpers
+@{
+    var now = DateTime.UtcNow;
+}
+@foreach (var i in Model.Items)
+{
+    var overdue = !i.IsClosed && i.NextFollowUpAt.HasValue && i.NextFollowUpAt.Value < now;
+    <li class="lead-card" tabindex="0" data-lead-id="@i.Id" data-lead-name="@i.Name" data-stage-id="@i.StageId"
+        draggable="@(Model.CanMove ? "true" : "false")" aria-label="@i.Name, @Pick(i.StageNameEn, i.StageNameBn)">
+        <div class="lead-card-top">
+            <a class="lead-card-name" draggable="false" href="/Admin/Leads/Details/@i.Id">@i.Name</a>
+            <span class="bk-badge bk-badge--@LeadPipelineUi.TempToken(i.Temperature)" title="@L("leads.pipeline.score"): @Num(i.Score)">@Num(i.Score)</span>
+        </div>
+        <div class="lead-card-meta">
+            <span class="lead-mono">@i.ReferenceNo</span>
+            <span>@L(LeadPipelineUi.Interest(i.InterestType))</span>
+            @if (i.DuplicateCount > 0)
+            {
+                <span class="bk-badge bk-badge--info" title="@L("leads.pipeline.duplicates", i.DuplicateCount)">&times;@Num(i.DuplicateCount + 1)</span>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(i.InterestLabel))
+        {
+            <div class="lead-card-meta">@i.InterestLabel</div>
+        }
+        @if (i.NextFollowUpAt.HasValue)
+        {
+            <div class="lead-card-meta @(overdue ? "lead-overdue" : "")"><i class="bi bi-alarm" aria-hidden="true"></i> @LocalDateTime(i.NextFollowUpAt)</div>
+        }
+        @if (i.Tags.Count > 0)
+        {
+            <div class="lead-tags">
+                @foreach (var t in i.Tags)
+                {
+                    <span class="bk-badge bk-badge--@LeadPipelineUi.Token(t.ColorToken)">@Pick(t.NameEn, t.NameBn)</span>
+                }
+            </div>
+        }
+        <div class="lead-card-foot">
+            <span class="lead-avatar" title="@(i.OwnerName ?? L("leads.pipeline.unassigned"))">@LeadPipelineUi.Initials(i.OwnerName)</span>
+            @if (Model.CanMove)
+            {
+                <select class="select lead-card-move" aria-label="@L("leads.pipeline.moveCard", i.Name)">
+                    @foreach (var s in Model.Stages)
+                    {
+                        <option value="@s.Id" selected="@(s.Id == i.StageId)">@Pick(s.NameEn, s.NameBn)</option>
+                    }
+                </select>
+            }
+        </div>
+    </li>
+}

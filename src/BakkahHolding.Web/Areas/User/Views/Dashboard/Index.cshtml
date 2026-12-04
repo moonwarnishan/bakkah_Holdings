@@ -1,0 +1,143 @@
+@model UserDashboardViewModel
+@{
+    ViewData["Title"] = L("dashboards.user.title");
+    var c = Model.Commerce;
+    var displayName = string.IsNullOrWhiteSpace(Model.User.FirstName) ? (Model.User.Email ?? "") : Model.User.FirstName;
+    var nextInstallment = c.NextInstallmentDue.HasValue
+        ? L("dashboards.stat.nextDue", Date(c.NextInstallmentDue, "d MMM yyyy"), Money(c.NextInstallmentAmount))
+        : null;
+    var nextRent = c.NextRentDue.HasValue ? L("dashboards.stat.dueOn", Date(c.NextRentDue, "d MMM yyyy")) : null;
+}
+
+<div class="dash-welcome">
+    <div>
+        <h2>@L("dashboards.user.welcome", displayName)</h2>
+        <p>@L("dashboards.user.subtitle")</p>
+    </div>
+    <div class="dash-welcome-actions">
+        <a class="btn btn-primary" href="/Property">@L("dashboards.user.browse")</a>
+        <a class="btn btn-outline-light" href="/services">@L("dashboards.user.browseServices")</a>
+    </div>
+</div>
+
+@* ---------- My account at a glance (every card is permission gated and scoped to the signed-in user) ---------- *@
+<div class="stat-grid">
+    @if (Can(Permissions.Customer.Bookings))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.myBookings"), Num(c.ActiveBookings), "calendar-check", "", "/User/Bookings"))" />
+    }
+    @if (Can(Permissions.Customer.Installments))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.myInstallments"), Num(c.OutstandingInstallments), "calendar2-range", c.OverdueInstallments > 0 ? "danger" : "info", "/User/Installments", c.OverdueInstallments > 0 ? L("dashboards.stat.overdueCount", c.OverdueInstallments) : nextInstallment, c.OverdueInstallments > 0))" />
+    }
+    @if (Can(Permissions.Customer.RentInvoices))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.myRent"), Money(c.RentOutstanding), "receipt", c.RentOutstanding > 0 ? "warning" : "success", "/User/RentInvoices", c.UnpaidRentInvoices > 0 ? L("dashboards.stat.unpaidCount", c.UnpaidRentInvoices) + (nextRent == null ? "" : " - " + nextRent) : null))" />
+    }
+    @if (Can(Permissions.Customer.Leases))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.myLease"), L("dashboards.stat.viewLease"), "house-door", "success", "/User/Leases"))" />
+    }
+    @if (Can(Permissions.Customer.ServiceRequests))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.myServiceRequests"), Num(c.OpenServiceRequests), "tools", "warning", "/User/ServiceRequests", c.AwaitingPaymentServiceRequests > 0 ? L("dashboards.stat.awaitingPayment", c.AwaitingPaymentServiceRequests) : null, c.AwaitingPaymentServiceRequests > 0))" />
+    }
+    @if (Can(Permissions.Services.Handle))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.assignedJobs"), Num(c.AssignedJobs), "wrench-adjustable", "info", "/User/ProviderRequests"))" />
+    }
+    @if (Can(Permissions.Customer.Payments))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.myPayments"), Num(c.PaidPayments), "credit-card", "success", "/User/Payments"))" />
+    }
+    @if (Can(Permissions.Customer.Favorites))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.saved"), Num(Model.Counts.SavedProperties), "heart", "", "/User/Dashboard/SavedProperties"))" />
+    }
+    @if (Can(Permissions.Customer.Messages))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.myMessages"), Num(Model.Counts.TotalMessages), "chat-dots", "info", "/User/Messages", Model.Counts.UnreadMessages > 0 ? L("dashboards.stat.unreadCount", Model.Counts.UnreadMessages) : null, Model.Counts.UnreadMessages > 0))" />
+    }
+    @if (Can(Permissions.Customer.Properties))
+    {
+        <partial name="_DashStatCard" model="@(new DashStat(L("dashboards.stat.myListings"), Num(Model.Counts.MyListings), "building", "", "/User/Properties", Model.Counts.PendingListings > 0 ? L("dashboards.stat.pendingCount", Model.Counts.PendingListings) : null))" />
+    }
+</div>
+
+<div class="dash-panels">
+    <section class="panel" aria-labelledby="featTitle">
+        <div class="panel-head">
+            <h2 id="featTitle"><i class="bi bi-star text-primary" aria-hidden="true"></i> @L("dashboards.user.featured")</h2>
+            <a class="btn btn-sm btn-outline" href="/Property">@L("shared.viewAll")</a>
+        </div>
+        <div class="panel-body">
+            @if (Model.FeaturedProperties.Any())
+            {
+                <div class="grid grid-auto">
+                    @foreach (var property in Model.FeaturedProperties)
+                    {
+                        var url = BakkahHolding.Application.Common.PropertyUrl.For(property);
+                        <article class="card card-lift">
+                            <a href="@url" tabindex="-1" aria-hidden="true">
+                                <img class="card-media" src="@(string.IsNullOrEmpty(property.FeaturedImage) ? "/images/property-placeholder.jpg" : property.FeaturedImage)" alt="" loading="lazy" decoding="async" />
+                            </a>
+                            <div class="card-body">
+                                @if (!string.IsNullOrWhiteSpace(property.PropertyType?.Name))
+                                {
+                                    <span class="badge badge-primary">@property.PropertyType!.Name</span>
+                                }
+                                <h3 class="card-title mt-1"><a href="@url">@Pick(property.Title, property.TitleBn)</a></h3>
+                                <p class="text-muted mb-1"><i class="bi bi-geo-alt" aria-hidden="true"></i> @string.Join(", ", new[] { property.Address, property.City }.Where(s => !string.IsNullOrWhiteSpace(s)))</p>
+                                <strong>@Money(property.Price, property.CurrencyCode)</strong>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state"><i class="bi bi-building" aria-hidden="true"></i>@L("dashboards.user.noFeatured")</div>
+            }
+        </div>
+    </section>
+
+    <div class="stack">
+        <section class="panel" aria-labelledby="uqTitle">
+            <div class="panel-head"><h2 id="uqTitle"><i class="bi bi-lightning-charge text-primary" aria-hidden="true"></i> @L("dashboards.quick.title")</h2></div>
+            <div class="quick-actions">
+                <a class="quick-action-btn" asp-permission="@Permissions.Customer.Bookings" href="/User/Bookings"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>@L("dashboards.stat.myBookings")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Customer.Installments" href="/User/Installments"><i class="bi bi-calendar2-range" aria-hidden="true"></i><span>@L("dashboards.stat.myInstallments")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Customer.RentInvoices" href="/User/RentInvoices"><i class="bi bi-receipt" aria-hidden="true"></i><span>@L("dashboards.stat.myRent")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Customer.ServiceRequests" href="/User/ServiceRequests"><i class="bi bi-tools" aria-hidden="true"></i><span>@L("dashboards.stat.myServiceRequests")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Customer.Payments" href="/User/Payments"><i class="bi bi-credit-card" aria-hidden="true"></i><span>@L("dashboards.stat.myPayments")</span></a>
+                <a class="quick-action-btn" asp-permission="@Permissions.Customer.Profile" href="/User/Dashboard/Profile"><i class="bi bi-person-gear" aria-hidden="true"></i><span>@L("dashboards.user.myProfile")</span></a>
+            </div>
+        </section>
+
+        <section class="panel" aria-labelledby="newsTitle">
+            <div class="panel-head">
+                <h2 id="newsTitle"><i class="bi bi-journal-text text-primary" aria-hidden="true"></i> @L("dashboards.user.news")</h2>
+                <a class="btn btn-sm btn-outline" asp-controller="Blog" asp-action="Index" asp-area="">@L("shared.viewAll")</a>
+            </div>
+            @if (Model.RecentBlogs.Any())
+            {
+                <ul class="dash-list">
+                    @foreach (var blog in Model.RecentBlogs)
+                    {
+                        <li>
+                            <img class="dash-thumb" src="@(string.IsNullOrEmpty(blog.FeaturedImage) ? "/images/blog-placeholder.jpg" : blog.FeaturedImage)" alt="" loading="lazy" />
+                            <a class="dash-list-main" asp-controller="Blog" asp-action="Details" asp-route-id="@blog.Slug" asp-area="">
+                                <strong>@Pick(blog.Title, blog.TitleBn)</strong>
+                                <small>@(Date((blog.PublishedAt ?? blog.CreatedAt), "d MMM yyyy"))</small>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <div class="empty-state">@L("dashboards.user.noNews")</div>
+            }
+        </section>
+    </div>
+</div>

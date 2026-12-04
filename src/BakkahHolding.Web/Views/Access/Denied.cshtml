@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = L("shared.accessDenied.title");
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+<section class="section">
+    <div class="container container-narrow text-center">
+        <p class="eyebrow">403</p>
+        <h1 class="h2">@L("shared.accessDenied.heading")</h1>
+        <p class="text-muted">@L("shared.accessDenied.message")</p>
+        <p class="text-muted">@L("roles.denied.hint")</p>
+        <div class="stack-row mt-3">
+            <a class="btn btn-primary" href="/">@L("shared.backToHome")</a>
+            @if (Can("dashboard.view"))
+            {
+                <a class="btn btn-outline" href="/Admin">@L("shared.dashboard")</a>
+            }
+            else if (Can("user.dashboard"))
+            {
+                <a class="btn btn-outline" href="/User">@L("shared.dashboard")</a>
+            }
+            @if (Can("user.profile"))
+            {
+                <a class="btn btn-ghost" href="/User/MyPermissions">@L("roles.my.title")</a>
+            }
+            @if (!string.IsNullOrEmpty(returnUrl))
+            {
+                <a class="btn btn-ghost" href="@returnUrl">@L("shared.goBack")</a>
+            }
+        </div>
+    </div>
+</section>

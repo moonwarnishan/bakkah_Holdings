@@ -1,0 +1,609 @@
+@model Property
+@{
+    ViewData["Title"] = L("legacy.edit-property");
+}
+
+<div class="mb-4">
+    <a asp-action="Index" asp-route-page="@ViewBag.ReturnPage" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-properties")
+    </a>
+</div>
+
+<form asp-action="Edit" method="post" enctype="multipart/form-data">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" name="returnPage" value="@ViewBag.ReturnPage" />
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.basic-information")</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.title") <span class="text-danger">*</span></label>
+                        <input asp-for="Title" class="form-control" required />
+                    <label class="form-label mt-2">@L("admin.field.titleBn")</label>
+                    <input asp-for="TitleBn" class="form-control" maxlength="300" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.description")</label>
+                        <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+                    <label class="form-label mt-2">@L("admin.field.descriptionBn")</label>
+                    <textarea asp-for="DescriptionBn" class="form-control" rows="4"></textarea>
+                    <div class="row mt-3">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("admin.field.rentAmount")</label>
+                            <input asp-for="RentAmount" class="form-control" type="number" step="0.01" min="0" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("admin.field.rentPeriod")</label>
+                            <select asp-for="RentPeriod" class="form-select">
+                                <option value="">-</option>
+                                <option value="@((int)BakkahHolding.Domain.Enums.RentPeriod.Monthly)">@L("admin.rentPeriod.monthly")</option>
+                                <option value="@((int)BakkahHolding.Domain.Enums.RentPeriod.Quarterly)">@L("admin.rentPeriod.quarterly")</option>
+                                <option value="@((int)BakkahHolding.Domain.Enums.RentPeriod.Yearly)">@L("admin.rentPeriod.yearly")</option>
+                            </select>
+                        </div>
+                    </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.price") <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">@Site.Currency.Symbol</span>
+                                <input asp-for="Price" class="form-control" type="number" step="0.01" required />
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.price-label")</label>
+                            <select asp-for="PriceLabel" class="form-select">
+                                <option value="">@L("legacy.select-label")</option>
+                                <option value="Per Month">@L("legacy.per-month")</option>
+                                <option value="Per Year">@L("legacy.per-year")</option>
+                                <option value="Per Day">@L("legacy.per-day")</option>
+                                <option value="Per Sqft">@L("legacy.per-sqft")</option>
+                                <option value="Per Katha">@L("legacy.per-katha")</option>
+                                <option value="Per Bigha">@L("legacy.per-bigha")</option>
+                                <option value="Fixed">@L("legacy.fixed")</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-3 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input asp-for="IsNegotiable" class="form-check-input" type="checkbox" id="IsNegotiable">
+                                <label class="form-check-label fw-semibold" for="IsNegotiable">@L("legacy.negotiable")</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.location")</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.country")</label>
+                            <select id="CountrySelect" class="form-select">
+                                <option value="">@L("legacy.select-country")</option>
+                                @foreach (SelectListItem item in ViewBag.Countries)
+                                {
+                                    var isSelected = item.Text == Model.Country;
+                                    if (isSelected)
+                                    {
+                                        <option value="@item.Value" data-name="@item.Text" selected>@item.Text</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@item.Value" data-name="@item.Text">@item.Text</option>
+                                    }
+                                }
+                            </select>
+                            <input type="hidden" asp-for="Country" id="CountryHidden" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.division-district")</label>
+                            <select id="StateSelect" class="form-select">
+                                <option value="">@L("legacy.select-division")</option>
+                            </select>
+                            <input type="hidden" asp-for="State" id="StateHidden" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.area")</label>
+                            <select id="CitySelect" class="form-select">
+                                <option value="">@L("legacy.select-area")</option>
+                            </select>
+                            <input type="hidden" asp-for="City" id="CityHidden" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.address")</label>
+                        <input asp-for="Address" class="form-control" placeholder="@L("legacy.street-address-building-name-etc")" />
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.zip-code")</label>
+                            <input asp-for="ZipCode" class="form-control" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.latitude")</label>
+                            <input asp-for="Latitude" class="form-control" type="number" step="any" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">@L("legacy.longitude")</label>
+                            <input asp-for="Longitude" class="form-control" type="number" step="any" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.property-details")</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@L("legacy.bedrooms")</label>
+                            <input asp-for="Bedrooms" class="form-control" type="number" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@L("legacy.bathrooms")</label>
+                            <input asp-for="Bathrooms" class="form-control" type="number" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@L("legacy.garages")</label>
+                            <input asp-for="Garages" class="form-control" type="number" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@L("legacy.year-built")</label>
+                            <input asp-for="YearBuilt" class="form-control" type="number" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.area")</label>
+                            <input asp-for="Area" class="form-control" type="number" step="0.01" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.area-unit")</label>
+                            <select asp-for="AreaUnit" class="form-select">
+                                <option value="sqft">@L("legacy.square-feet-sqft")</option>
+                                <option value="sqm">@L("legacy.square-meters-sqm")</option>
+                                <option value="katha">@L("legacy.katha")</option>
+                                <option value="bigha">@L("legacy.bigha")</option>
+                                <option value="acres">@L("legacy.acres")</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.facilities-comma-separated")</label>
+                        <textarea asp-for="Facilities" class="form-control" rows="2" placeholder="@L("legacy.e-g-pool-gym-parking-security")"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.category-type")</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.property-type")</label>
+                        <select id="PropertyMainTypeSelect" class="form-select">
+                            <option value="">@L("legacy.select-type")</option>
+                            @foreach (var mainType in (List<PropertyMainType>)ViewBag.PropertyMainTypes)
+                            {
+                                <option value="@mainType.Id">@mainType.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.property-sub-type")</label>
+                        <select asp-for="PropertyTypeId" id="PropertyTypeIdSelect" class="form-select" disabled>
+                            <option value="">@L("legacy.select-type-first")</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.property-category")</label>
+                        <select asp-for="PropertyCategoryId" class="form-select" asp-items="@ViewBag.PropertyCategories">
+                            <option value="">@L("legacy.select-category")</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.agent")</label>
+                        <select asp-for="AgentId" class="form-select" asp-items="@ViewBag.Agents">
+                            <option value="">@L("legacy.select-agent")</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.status")</label>
+                        <select asp-for="Status" class="form-select">
+                            <option value="@PropertyStatus.Available">@L("legacy.available")</option>
+                            <option value="@PropertyStatus.Pending">@L("legacy.pending")</option>
+                            <option value="@PropertyStatus.Reserved">@L("legacy.reserved")</option>
+                            <option value="@PropertyStatus.Sold">@L("legacy.sold")</option>
+                            <option value="@PropertyStatus.Rented">@L("legacy.rented")</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.featured-image")</h6></div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.FeaturedImage))
+                    {
+                        <img src="@Model.FeaturedImage" alt="@L("legacy.current-image")" class="img-fluid rounded mb-3" style="max-height: 200px; object-fit: cover;" />
+                    }
+                    <div class="mb-3">
+                        <input type="file" name="featuredImage" class="form-control" accept="image/*" />
+                        <small class="text-muted">@L("legacy.leave-empty-to-keep-current-image")</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="bi bi-images me-2"></i>@L("legacy.gallery-images")</h6>
+                    <label for="galleryUpload" class="btn btn-sm btn-outline-primary mb-0">
+                        <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-images")
+                    </label>
+                </div>
+                <div class="card-body">
+                    <input type="file" id="galleryUpload" multiple accept="image/*" class="d-none" />
+
+                    <div class="gallery-images-grid" id="galleryImagesGrid">
+                        @if (Model.Images != null && Model.Images.Any(i => !i.IsDeleted))
+                        {
+                            @foreach (var image in Model.Images.Where(i => !i.IsDeleted).OrderByDescending(i => i.IsFeatured).ThenBy(i => i.SortOrder))
+                            {
+                                <div class="gallery-image-item" data-id="@image.Id">
+                                    <img src="@image.ImagePath" alt="@L("legacy.gallery-image")" />
+                                    <div class="gallery-image-actions">
+                                        <button type="button" class="btn btn-sm btn-toggle-featured @(image.IsFeatured ? "active" : "")" data-id="@image.Id" title="@(image.IsFeatured ? "Unmark Featured" : "Mark as Featured")">
+                                            <i class="bi bi-star@(image.IsFeatured ? "-fill" : "")"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-delete-image" data-id="@image.Id" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                    @if (image.IsFeatured)
+                                    {
+                                        <span class="featured-badge">@L("legacy.featured")</span>
+                                    }
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="empty-gallery text-center text-muted py-4">
+                                <i class="bi bi-images fs-2 d-block mb-2"></i>
+                                <p class="mb-0">@L("legacy.no-gallery-images-yet-click-add-images-to-upload")</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.options")</h6></div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="IsFeatured" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.featured-property")</label>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="IsPremiumListing" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.premium-listing") <small class="text-muted">@L("legacy.only-1-at-a-time")</small></label>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="IsPrimeLocation" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.prime-location") <small class="text-muted">@L("legacy.only-1-at-a-time")</small></label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-check-lg me-2"></i>@L("legacy.update-property")
+            </button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script asp-add-nonce="true">
+    (function () {
+        var subTypes = @Html.Raw(Json.Serialize(((List<PropertyType>)ViewBag.PropertyTypes).Select(t => new { id = t.Id, name = t.Name, mainTypeId = t.PropertyMainTypeId })));
+        var existingSubTypeId = @(Model.PropertyTypeId?.ToString() ?? "null");
+        var mainTypeSelect = document.getElementById('PropertyMainTypeSelect');
+        var subTypeSelect = document.getElementById('PropertyTypeIdSelect');
+
+        function populateSubTypes(mainTypeId, selectSubTypeId) {
+            subTypeSelect.innerHTML = '';
+            if (!mainTypeId) {
+                subTypeSelect.innerHTML = '<option value="">Select type first</option>';
+                subTypeSelect.disabled = true;
+                return;
+            }
+            var placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Select Sub Type';
+            subTypeSelect.appendChild(placeholder);
+            subTypes.filter(function (t) { return String(t.mainTypeId) === String(mainTypeId); })
+                .forEach(function (t) {
+                    var opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = t.name;
+                    if (selectSubTypeId && Number(selectSubTypeId) === t.id) {
+                        opt.selected = true;
+                    }
+                    subTypeSelect.appendChild(opt);
+                });
+            subTypeSelect.disabled = false;
+        }
+
+        mainTypeSelect.addEventListener('change', function () {
+            populateSubTypes(this.value, null);
+        });
+
+        if (existingSubTypeId) {
+            var existing = subTypes.find(function (t) { return t.id === existingSubTypeId; });
+            if (existing && existing.mainTypeId) {
+                mainTypeSelect.value = String(existing.mainTypeId);
+                populateSubTypes(existing.mainTypeId, existingSubTypeId);
+            } else if (existing) {
+                // Ungrouped sub type - show it directly so it isn't silently dropped on save.
+                subTypeSelect.innerHTML = '';
+                var opt = document.createElement('option');
+                opt.value = existing.id;
+                opt.textContent = existing.name;
+                opt.selected = true;
+                subTypeSelect.appendChild(opt);
+                subTypeSelect.disabled = false;
+            }
+        }
+    })();
+        document.addEventListener('DOMContentLoaded', function() {
+            var propertyId = @Model.Id;
+            var existingCountry = @Json.Serialize(Model.Country ?? "");
+            var existingState = @Json.Serialize(Model.State ?? "");
+            var existingCity = @Json.Serialize(Model.City ?? "");
+
+            // Location dropdown elements
+            const countrySelect = document.getElementById('CountrySelect');
+            const stateSelect = document.getElementById('StateSelect');
+            const citySelect = document.getElementById('CitySelect');
+            const countryHidden = document.getElementById('CountryHidden');
+            const stateHidden = document.getElementById('StateHidden');
+            const cityHidden = document.getElementById('CityHidden');
+
+            // Initialize existing values
+            if (existingCountry) {
+                countryHidden.value = existingCountry;
+                // Trigger states loading for existing country
+                const countryId = countrySelect.value;
+                if (countryId) {
+                    loadStates(countryId, existingState, existingCity);
+                }
+            }
+
+            async function loadStates(countryId, selectState = null, thenLoadCity = null) {
+                stateSelect.innerHTML = '<option value="">Select State</option>';
+                stateSelect.disabled = true;
+                citySelect.innerHTML = '<option value="">Select City</option>';
+                citySelect.disabled = true;
+
+                if (!countryId) return;
+
+                try {
+                    const response = await fetch(`/Admin/Properties/GetStatesByCountry?countryId=${countryId}`);
+                    const data = await response.json();
+                    if (data.length > 0) {
+                        data.forEach(state => {
+                            const option = document.createElement('option');
+                            option.value = state.id;
+                            option.textContent = state.name;
+                            option.dataset.name = state.name;
+                            if (selectState && state.name === selectState) {
+                                option.selected = true;
+                            }
+                            stateSelect.appendChild(option);
+                        });
+                        stateSelect.disabled = false;
+
+                        // Load cities for selected state
+                        if (selectState && stateSelect.value) {
+                            stateHidden.value = selectState;
+                            loadCities(stateSelect.value, thenLoadCity);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading states:', error);
+                }
+            }
+
+            async function loadCities(stateId, selectCity = null) {
+                citySelect.innerHTML = '<option value="">Select City</option>';
+                citySelect.disabled = true;
+
+                if (!stateId) return;
+
+                try {
+                    const response = await fetch(`/Admin/Properties/GetCitiesByState?stateId=${stateId}`);
+                    const data = await response.json();
+                    if (data.length > 0) {
+                        data.forEach(city => {
+                            const option = document.createElement('option');
+                            option.value = city.id;
+                            option.textContent = city.name;
+                            option.dataset.name = city.name;
+                            if (selectCity && city.name === selectCity) {
+                                option.selected = true;
+                            }
+                            citySelect.appendChild(option);
+                        });
+                        citySelect.disabled = false;
+                        if (selectCity) {
+                            cityHidden.value = selectCity;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading cities:', error);
+                }
+            }
+
+            // Country change handler
+            countrySelect.addEventListener('change', function() {
+                const countryId = this.value;
+                const countryName = this.options[this.selectedIndex].dataset.name || '';
+                countryHidden.value = countryName;
+                stateHidden.value = '';
+                cityHidden.value = '';
+                loadStates(countryId);
+            });
+
+            // State change handler
+            stateSelect.addEventListener('change', function() {
+                const stateId = this.value;
+                const stateName = this.options[this.selectedIndex].dataset.name || '';
+                stateHidden.value = stateName;
+                cityHidden.value = '';
+                loadCities(stateId);
+            });
+
+            // City change handler
+            citySelect.addEventListener('change', function() {
+                const cityName = this.options[this.selectedIndex].dataset.name || '';
+                cityHidden.value = cityName;
+            });
+            var galleryUpload = document.getElementById('galleryUpload');
+            var galleryGrid = document.getElementById('galleryImagesGrid');
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+            // Upload gallery images — one at a time to avoid 413 on large batches
+            galleryUpload?.addEventListener('change', async function() {
+                if (!this.files.length) return;
+
+                var files = Array.from(this.files);
+                var uploaded = 0;
+                var failed = 0;
+
+                for (var i = 0; i < files.length; i++) {
+                    var formData = new FormData();
+                    formData.append('propertyId', propertyId);
+                    formData.append('__RequestVerificationToken', token);
+                    formData.append('images', files[i]);
+
+                    try {
+                        var response = await fetch('@Url.Action("UploadGalleryImages", "Properties", new { area = "Admin" })', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        var result = await response.json();
+
+                        if (result.success) {
+                            var emptyMsg = galleryGrid.querySelector('.empty-gallery');
+                            if (emptyMsg) emptyMsg.remove();
+
+                            result.images.forEach(function(img) {
+                                var html = '<div class="gallery-image-item" data-id="' + img.id + '">' +
+                                    '<img src="' + img.path + '" alt="Gallery Image" />' +
+                                    '<div class="gallery-image-actions">' +
+                                    '<button type="button" class="btn btn-sm btn-toggle-featured" data-id="' + img.id + '" title="Mark as Featured"><i class="bi bi-star"></i></button>' +
+                                    '<button type="button" class="btn btn-sm btn-delete-image" data-id="' + img.id + '" title="Delete"><i class="bi bi-trash"></i></button>' +
+                                    '</div></div>';
+                                galleryGrid.insertAdjacentHTML('beforeend', html);
+                            });
+                            attachImageHandlers();
+                            uploaded++;
+                        } else {
+                            failed++;
+                        }
+                    } catch (error) {
+                        failed++;
+                    }
+                }
+
+                if (uploaded > 0) {
+                    alert(uploaded + ' image(s) uploaded successfully.' + (failed > 0 ? ' ' + failed + ' failed.' : ''));
+                } else {
+                    alert('Upload failed. Please try again.');
+                }
+                this.value = '';
+            });
+
+            // Attach handlers to existing buttons
+            function attachImageHandlers() {
+                // Toggle featured
+                document.querySelectorAll('.btn-toggle-featured').forEach(function(btn) {
+                    btn.onclick = async function() {
+                        var imageId = this.dataset.id;
+                        try {
+                            var response = await fetch('@Url.Action("ToggleImageFeatured", "Properties", new { area = "Admin" })', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/x-www-form-urlencoded'
+                                },
+                                body: 'imageId=' + imageId + '&__RequestVerificationToken=' + encodeURIComponent(token)
+                            });
+                            var result = await response.json();
+                            if (result.success) {
+                                var item = this.closest('.gallery-image-item');
+                                var icon = this.querySelector('i');
+                                var badge = item.querySelector('.featured-badge');
+
+                                if (result.isFeatured) {
+                                    this.classList.add('active');
+                                    icon.className = 'bi bi-star-fill';
+                                    if (!badge) {
+                                        item.insertAdjacentHTML('beforeend', '<span class="featured-badge">Featured</span>');
+                                    }
+                                } else {
+                                    this.classList.remove('active');
+                                    icon.className = 'bi bi-star';
+                                    if (badge) badge.remove();
+                                }
+                            }
+                        } catch (error) {
+                            alert('Error toggling featured status');
+                        }
+                    };
+                });
+
+                // Delete image
+                document.querySelectorAll('.btn-delete-image').forEach(function(btn) {
+                    btn.onclick = async function() {
+                        if (!confirm('Delete this image?')) return;
+
+                        var imageId = this.dataset.id;
+                        try {
+                            var response = await fetch('@Url.Action("DeleteGalleryImage", "Properties", new { area = "Admin" })', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/x-www-form-urlencoded'
+                                },
+                                body: 'imageId=' + imageId + '&__RequestVerificationToken=' + encodeURIComponent(token)
+                            });
+                            var result = await response.json();
+                            if (result.success) {
+                                this.closest('.gallery-image-item').remove();
+                                // Show empty message if no images left
+                                if (!galleryGrid.querySelector('.gallery-image-item')) {
+                                    galleryGrid.innerHTML = '<div class="empty-gallery text-center text-muted py-4">' +
+                                        '<i class="bi bi-images fs-2 d-block mb-2"></i>' +
+                                        '<p class="mb-0">No gallery images yet. Click "Add Images" to upload.</p></div>';
+                                }
+                            }
+                        } catch (error) {
+                            alert('Error deleting image');
+                        }
+                    };
+                });
+            }
+
+            attachImageHandlers();
+        });
+    </script>
+
+    <link rel="stylesheet" href="~/css/modules/property-form-admin-edit.css" asp-append-version="true" />
+}

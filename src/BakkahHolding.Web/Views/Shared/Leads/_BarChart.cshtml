@@ -1,0 +1,39 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadBarChartModel
+@using BakkahHolding.Web.Models.Leads.Insights
+@* Horizontal bar chart as inline SVG. Colours come from CSS classes (design tokens), never from the data. A table with the same numbers sits next to it on every report page. *@
+@{
+    var items = Model.Items;
+    const int rowHeight = 34, labelWidth = 190, barMax = 300, valueGap = 8;
+    var height = Math.Max(rowHeight, items.Count * rowHeight) + 4;
+    var max = items.Count == 0 ? 0m : items.Max(i => i.Value);
+    var uid = "lc" + Guid.NewGuid().ToString("N")[..8];
+    static string Cut(string text) => text.Length <= 26 ? text : text[..25] + "…";
+}
+@if (items.Count == 0)
+{
+    <p class="text-muted">@L("leads.insights.noData")</p>
+}
+else
+{
+    <svg class="lc-chart" viewBox="0 0 640 @height" role="img" aria-labelledby="@(uid)t" focusable="false">
+        <title id="@(uid)t">@Model.Title</title>
+        @for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var y = i * rowHeight + 2;
+            var width = max <= 0 ? 0 : (double)(item.Value / max) * barMax;
+            var overlay = item.Overlay.HasValue && max > 0 ? (double)(Math.Min(item.Overlay.Value, item.Value) / max) * barMax : 0;
+            @:<text class="lc-label" x="@labelWidth" y="@(y + 19)" text-anchor="end">@Cut(item.Label)</text>
+            <rect class="lc-track" x="@(labelWidth + 10)" y="@(y + 5)" width="@barMax" height="20" rx="6"></rect>
+            @if (width > 0)
+            {
+                <rect class="lc-tone-@LeadChartTones.Safe(item.Tone)" x="@(labelWidth + 10)" y="@(y + 5)" width="@width.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" height="20" rx="6"></rect>
+            }
+            @if (overlay > 0)
+            {
+                <rect class="lc-tone-@LeadChartTones.Safe(item.OverlayTone)" x="@(labelWidth + 10)" y="@(y + 5)" width="@overlay.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" height="20" rx="6"></rect>
+            }
+            @:<text class="lc-value" x="@(labelWidth + 10 + barMax + valueGap)" y="@(y + 19)">@item.ValueText</text>
+        }
+    </svg>
+}

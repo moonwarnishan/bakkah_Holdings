@@ -1,0 +1,14 @@
+@model BakkahHolding.Domain.Enums.PaymentStatus
+@{
+    var tone = Model switch
+    {
+        BakkahHolding.Domain.Enums.PaymentStatus.Paid => "success",
+        BakkahHolding.Domain.Enums.PaymentStatus.Pending => "info",
+        BakkahHolding.Domain.Enums.PaymentStatus.Review => "warning",
+        BakkahHolding.Domain.Enums.PaymentStatus.Refunded => "neutral",
+        BakkahHolding.Domain.Enums.PaymentStatus.Cancelled => "neutral",
+        BakkahHolding.Domain.Enums.PaymentStatus.Expired => "neutral",
+        _ => "danger"
+    };
+}
+<span class="badge badge-@tone">@L("payments.status." + Model.ToString().ToLowerInvariant())</span>

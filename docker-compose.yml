@@ -1,0 +1,67 @@
+name: bakkah
+
+services:
+  # MSSQL Database Service
+  bakkah-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: bakkah-mssql
+    restart: unless-stopped
+    environment:
+      MSSQL_SA_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+    ports:
+      - "1434:1433"  # Changed to 1434 to avoid port conflict
+    volumes:
+      - mssql_data:/var/opt/mssql
+    networks:
+      - bakkah-network
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U SA -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -C || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # .NET Web Application Service
+  bakkah-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bakkah-web
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=bakkah-db;Database=bakkah;User Id=sa;Password=${DB_PASSWORD:?Set DB_PASSWORD in .env};TrustServerCertificate=True;
+      - Seed__AdminPassword=${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD in .env}
+      # Demo content (sample properties, team, services, booking, lease). Keep false in production.
+      - Seed__Demo=${SEED_DEMO:-false}
+      - Seed__DemoPassword=${SEED_DEMO_PASSWORD:-}
+      # SSLCommerz credentials are NOT configured here: use Admin > Payment settings.
+    ports:
+      - "9090:8080"  # Changed to 9090 to avoid port conflict
+      - "9091:8081"  # HTTPS port (changed to 9091)
+    depends_on:
+      bakkah-db:
+        condition: service_healthy
+    networks:
+      - bakkah-network
+    volumes:
+      - app_logs:/app/logs
+      # Data Protection keys encrypt the SSLCommerz store password and auth cookies. Losing them
+      # means the store password must be re-entered in Admin > Payment settings.
+      - dp_keys:/app/DataProtection-Keys
+
+# Networks
+networks:
+  bakkah-network:
+    driver: bridge
+
+# Volumes for data persistence
+volumes:
+  mssql_data:
+    driver: local
+  app_logs:
+    driver: local
+  dp_keys:
+    driver: local

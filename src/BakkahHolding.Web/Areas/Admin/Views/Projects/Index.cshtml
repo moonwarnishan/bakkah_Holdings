@@ -1,0 +1,78 @@
+@model List<Project>
+@{
+    ViewData["Title"] = L("legacy.projects");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.projects")</h4>
+        <p class="text-muted mb-0">@L("legacy.manage-development-projects")</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary" asp-permission="@Permissions.Projects.Create">
+        <i class="bi bi-plus-lg me-2"></i>@L("legacy.add-project")
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>@L("legacy.project")</th>
+                        <th>@L("legacy.location")</th>
+                        <th>@L("legacy.status")</th>
+                        <th>@L("legacy.active")</th>
+                        <th class="text-end">@L("legacy.actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var project in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <img src="@(string.IsNullOrEmpty(project.FeaturedImage) ? "/images/project-placeholder.jpg" : project.FeaturedImage)"
+                                             class="rounded me-3" style="width: 80px; height: 50px; object-fit: cover;">
+                                        <strong>@project.Title</strong>
+                                    </div>
+                                </td>
+                                <td>@project.Location</td>
+                                <td><span class="badge bg-info">@project.Status</span></td>
+                                <td>
+                                    <span class="badge @(project.IsActive ? "bg-success" : "bg-secondary")">
+                                        @(project.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a asp-action="Edit" asp-route-id="@project.Id" class="btn btn-sm btn-outline-primary" asp-permission="@Permissions.Projects.Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form asp-action="Delete" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-project")" asp-permission="@Permissions.Projects.Delete">
+                                            <input type="hidden" name="id" value="@project.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5">
+                                <i class="bi bi-diagram-3 text-muted" style="font-size: 3rem;"></i>
+                                <p class="text-muted mt-2 mb-0">@L("legacy.no-projects-found")</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

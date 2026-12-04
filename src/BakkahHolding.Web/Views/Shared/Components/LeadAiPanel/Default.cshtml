@@ -1,0 +1,120 @@
+@using BakkahHolding.Web.ViewModels.Ai
+@model LeadAiPanelModel
+@{
+    string Api(string action) => Url.Action(action, "AiAssist", new { area = "Admin" })!;
+    var detailUrl = "/Admin/Leads/Details/" + Model.LeadId;
+}
+
+<link rel="stylesheet" href="~/css/modules/ai.css" asp-append-version="true" />
+
+<section class="card ai-panel" id="ai" data-ai-panel data-lead-id="@Model.LeadId"
+         data-msg-working="@L("ai.ui.panel.working")" data-msg-copied="@L("ai.ui.panel.copied")" data-msg-error="@L("ai.ui.panel.errorGeneric")"
+         data-msg-no-target="@L("ai.ui.panel.noReplyTarget")" data-msg-used="@L("ai.ui.panel.replyUsed")"
+         data-title-summary="@L("ai.ui.panel.resultSummary")" data-title-reply="@L("ai.ui.panel.resultReply")"
+         data-title-next="@L("ai.ui.panel.resultNext")" data-title-score="@L("ai.ui.panel.resultScore")"
+         data-title-translate="@L("ai.ui.panel.resultTranslate")" data-msg-score-label="@L("ai.ui.panel.scoreLabel")"
+         data-msg-temp-label="@L("ai.ui.panel.tempLabel")" data-msg-temp-cold="@L("leads.temp.cold")"
+         data-msg-temp-warm="@L("leads.temp.warm")" data-msg-temp-hot="@L("leads.temp.hot")">
+    <div class="card-body stack">
+        <div class="ai-panel__head">
+            <h3 class="ai-panel__title"><i class="bi bi-stars"></i> @L("ai.ui.panel.title")</h3>
+            <span class="badge badge-info">@L("ai.ui.panel.badge")</span>
+        </div>
+        <p class="ai-note">@L("ai.ui.panel.privacy")</p>
+
+        <div class="cluster ai-actions">
+            @if (Model.CanSummary)
+            {
+                <button type="button" class="btn btn-outline btn-sm" data-ai-action="summary" data-ai-url="@Api("Summary")"><i class="bi bi-card-text"></i> @L("ai.ui.panel.summary")</button>
+            }
+            @if (Model.CanReply)
+            {
+                <button type="button" class="btn btn-outline btn-sm" data-ai-action="reply" data-ai-url="@Api("SuggestReply")"><i class="bi bi-reply"></i> @L("ai.ui.panel.reply")</button>
+            }
+            @if (Model.CanNextAction)
+            {
+                <button type="button" class="btn btn-outline btn-sm" data-ai-action="next" data-ai-url="@Api("NextAction")"><i class="bi bi-signpost-split"></i> @L("ai.ui.panel.nextAction")</button>
+            }
+            @if (Model.CanScore)
+            {
+                <button type="button" class="btn btn-outline btn-sm" data-ai-action="score" data-ai-url="@Api("Score")"><i class="bi bi-speedometer2"></i> @L("ai.ui.panel.score")</button>
+            }
+        </div>
+
+        @if (Model.CanReply)
+        {
+            <div class="ai-grid ai-reply-options">
+                <div class="form-group">
+                    <label class="label" for="ai-reply-lang">@L("ai.ui.panel.replyLanguage")</label>
+                    <select class="select" id="ai-reply-lang" data-ai-reply-lang>
+                        <option value="en" selected="@(Model.ReplyLanguage == "en")">@L("shared.english")</option>
+                        <option value="bn" selected="@(Model.ReplyLanguage == "bn")">@L("shared.bangla")</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="label" for="ai-intent">@L("ai.ui.panel.intent")</label>
+                    <input class="input" id="ai-intent" data-ai-intent maxlength="300" autocomplete="off" placeholder="@L("ai.ui.panel.intentPlaceholder")" />
+                </div>
+            </div>
+        }
+
+        <div class="ai-error alert alert-danger" role="alert" data-ai-error hidden></div>
+
+        <div class="ai-result" data-ai-result hidden>
+            <div class="ai-result__head">
+                <strong data-ai-result-title></strong>
+                <span class="badge badge-neutral">@L("ai.ui.panel.aiLabel")</span>
+            </div>
+            <div class="ai-result__text" data-ai-output dir="auto" aria-live="polite"></div>
+            <div class="cluster ai-result__actions">
+                <button type="button" class="btn btn-ghost btn-sm" data-ai-copy><i class="bi bi-clipboard"></i> @L("ai.ui.panel.copy")</button>
+                @if (Model.CanReply)
+                {
+                    <button type="button" class="btn btn-primary btn-sm" data-ai-use-reply hidden><i class="bi bi-box-arrow-in-down"></i> @L("ai.ui.panel.useReply")</button>
+                }
+            </div>
+            <p class="ai-note" data-ai-status role="status" aria-live="polite"></p>
+        </div>
+
+        @if (Model.CanScore && Model.CanApplyScore)
+        {
+            <form method="post" action="/Admin/LeadScore/SetManual" class="ai-score-form" data-ai-score-form hidden>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="leadId" value="@Model.LeadId" />
+                <input type="hidden" name="returnUrl" value="@detailUrl" />
+                <input type="hidden" name="score" value="" data-ai-score-value />
+                <input type="hidden" name="temperature" value="" data-ai-score-temp />
+                <div class="ai-score-form__body">
+                    <div>
+                        <div class="ai-score-form__summary" data-ai-score-summary></div>
+                        <p class="ai-note" data-ai-score-reason></p>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2-circle"></i> @L("ai.ui.panel.applyScore")</button>
+                </div>
+                <p class="ai-note">@L("ai.ui.panel.applyScoreHelp")</p>
+            </form>
+        }
+
+        @if (Model.CanTranslate)
+        {
+            <div class="ai-translate">
+                <h4 class="ai-sub-title">@L("ai.ui.panel.translate")</h4>
+                <div class="form-group">
+                    <label class="label" for="ai-translate-text">@L("ai.ui.panel.translateInput")</label>
+                    <textarea class="textarea" id="ai-translate-text" data-ai-translate-text rows="3" maxlength="4000"></textarea>
+                </div>
+                <div class="cluster">
+                    <select class="select ai-translate__lang" data-ai-translate-lang aria-label="@L("ai.ui.panel.translateTarget")">
+                        <option value="bn">@L("ai.ui.panel.toBangla")</option>
+                        <option value="en">@L("ai.ui.panel.toEnglish")</option>
+                    </select>
+                    <button type="button" class="btn btn-outline btn-sm" data-ai-action="translate" data-ai-url="@Api("Translate")"><i class="bi bi-translate"></i> @L("ai.ui.panel.translateRun")</button>
+                </div>
+            </div>
+        }
+
+        <p class="ai-note"><i class="bi bi-shield-check"></i> @L("ai.ui.panel.confirmNote")</p>
+    </div>
+</section>
+
+<script src="~/js/modules/ai-assist.js" asp-append-version="true"></script>

@@ -1,0 +1,68 @@
+@model LeadTeamFormVm
+@{
+    var f = Model.Form;
+    var isEdit = f.Id > 0;
+    ViewData["Title"] = isEdit ? L("leads.comm.teams.edit") : L("leads.comm.teams.new");
+}
+
+<link rel="stylesheet" href="~/css/modules/leads-comm.css" asp-append-version="true" />
+
+<div class="page-header">
+    <a asp-action="Index" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> @L("leads.comm.teams.title")</a>
+    <h1 class="h3">@ViewData["Title"]</h1>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? f.Id : (int?)null)" method="post">
+            <div asp-validation-summary="All" class="alert alert-danger"></div>
+            <div class="grid grid-2 gap-3">
+                <div class="form-group">
+                    <label class="label" for="Form_NameEn">@L("leads.comm.team.nameEn")</label>
+                    <input class="input" id="Form_NameEn" name="NameEn" value="@f.NameEn" maxlength="100" required />
+                </div>
+                <div class="form-group">
+                    <label class="label" for="Form_NameBn">@L("leads.comm.team.nameBn")</label>
+                    <input class="input" id="Form_NameBn" name="NameBn" value="@f.NameBn" maxlength="100" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="label" for="Form_Manager">@L("leads.comm.team.manager")</label>
+                <select class="select" id="Form_Manager" name="ManagerUserId">
+                    <option value="">-</option>
+                    @foreach (var p in Model.People)
+                    {
+                        <option value="@p.Key" selected="@(f.ManagerUserId == p.Key)">@p.Value</option>
+                    }
+                </select>
+                <span class="form-hint">@L("leads.comm.team.managerHint")</span>
+            </div>
+            <fieldset class="form-group lcomm-people">
+                <legend class="label">@L("leads.comm.team.members")</legend>
+                @if (Model.People.Count == 0)
+                {
+                    <p class="text-muted">@L("leads.comm.noEligibleUsers")</p>
+                }
+                @foreach (var p in Model.People)
+                {
+                    <label class="check">
+                        <input type="checkbox" name="MemberUserIds" value="@p.Key" checked="@f.MemberUserIds.Contains(p.Key)" />
+                        <span>@p.Value</span>
+                    </label>
+                }
+                <span class="form-hint">@L("leads.comm.team.scopeHint")</span>
+            </fieldset>
+            <div class="form-group">
+                <label class="check">
+                    <input type="checkbox" name="IsActive" value="true" checked="@f.IsActive" />
+                    <span>@L("leads.comm.active")</span>
+                </label>
+                <input type="hidden" name="IsActive" value="false" />
+            </div>
+            <div class="cluster gap-2 mt-2">
+                <button type="submit" class="btn btn-primary">@L("leads.comm.save")</button>
+                <a asp-action="Index" class="btn btn-outline">@L("leads.comm.cancel")</a>
+            </div>
+        </form>
+    </div>
+</div>

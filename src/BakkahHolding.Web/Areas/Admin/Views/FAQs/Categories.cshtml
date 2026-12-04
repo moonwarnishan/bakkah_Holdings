@@ -1,0 +1,112 @@
+@model IEnumerable<FAQCategory>
+@{
+    ViewData["Title"] = L("legacy.faq-categories");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="btn-group">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-question-circle me-1"></i>@L("legacy.faqs")
+        </a>
+        <a asp-action="CreateCategory" class="btn btn-primary" asp-permission="@Permissions.Faqs.Manage">
+            <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-category")
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-folder me-2"></i>@L("legacy.faq-categories")</h5>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>@L("legacy.name")</th>
+                            <th>@L("legacy.faqs-count")</th>
+                            <th>@L("legacy.order")</th>
+                            <th>@L("legacy.status")</th>
+                            <th>@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var category in Model)
+                        {
+                            <tr>
+                                <td>@category.Id</td>
+                                <td><strong>@category.Name</strong></td>
+                                <td>
+                                    <span class="badge bg-info">@L("legacy.0-faqs", (object?)(category.FAQs.Count))</span>
+                                </td>
+                                <td>@category.Order</td>
+                                <td>
+                                    <form asp-action="ToggleCategoryStatus" asp-route-id="@category.Id" method="post" class="d-inline" asp-permission="@Permissions.Faqs.Manage">
+                                        @if (category.IsActive)
+                                        {
+                                            <button type="submit" class="badge bg-success border-0" style="cursor: pointer;">@L("legacy.active")</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="badge bg-secondary border-0" style="cursor: pointer;">@L("legacy.inactive")</button>
+                                        }
+                                    </form>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="EditCategory" asp-route-id="@category.Id" class="btn btn-outline-primary" title="@L("legacy.edit")" asp-permission="@Permissions.Faqs.Manage">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-@category.Id" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="modal fade" id="deleteModal-@category.Id" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">@L("legacy.delete-category")</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p>@L("legacy.are-you-sure-you-want-to-delete")<strong>@category.Name</strong>"?</p>
+                                                    @if (category.FAQs.Any())
+                                                    {
+                                                        <div class="alert alert-warning mb-0">
+                                                            <i class="bi bi-exclamation-triangle me-1"></i>
+                                                            @L("legacy.this-category-has-0-faq-s-they-will-be-uncategoriz", (object?)(category.FAQs.Count))
+                                                        </div>
+                                                    }
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                                                    <form asp-action="DeleteCategory" asp-route-id="@category.Id" method="post" asp-permission="@Permissions.Faqs.Manage">
+                                                        <button type="submit" class="btn btn-danger">@L("legacy.delete")</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-folder text-muted" style="font-size: 4rem;"></i>
+                <h5 class="mt-3">@L("legacy.no-categories-found-aa21")</h5>
+                <a asp-action="CreateCategory" class="btn btn-primary mt-2" asp-permission="@Permissions.Faqs.Manage">
+                    <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-category")
+                </a>
+            </div>
+        }
+    </div>
+</div>

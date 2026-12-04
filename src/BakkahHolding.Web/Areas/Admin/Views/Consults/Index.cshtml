@@ -1,0 +1,163 @@
+@model IEnumerable<Consult>
+@{
+    ViewData["Title"] = L("legacy.consults");
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex gap-2">
+            <a asp-action="Index" class="btn @(ViewBag.Status == null ? "btn-primary" : "btn-outline-secondary")">
+                @L("legacy.all-0", (object?)(ViewBag.TotalItems))
+            </a>
+            <a asp-action="Index" asp-route-status="@ConsultStatus.Unread" class="btn @(ViewBag.Status?.ToString() == "Unread" ? "btn-warning" : "btn-outline-warning")">
+                @L("legacy.unread-0", (object?)(ViewBag.UnreadCount))
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-chat-dots me-2"></i>@L("legacy.consults")</h5>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>@L("legacy.name")</th>
+                            <th>@L("legacy.email")</th>
+                            <th>@L("legacy.property-project")</th>
+                            <th>@L("legacy.status")</th>
+                            <th>@L("legacy.date")</th>
+                            <th>@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var consult in Model)
+                        {
+                            <tr class="@(consult.Status == ConsultStatus.Unread ? "table-warning" : "")">
+                                <td>@consult.Id</td>
+                                <td>
+                                    <strong>@consult.Name</strong>
+                                    @if (consult.Status == ConsultStatus.Unread)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-1">@L("legacy.new")</span>
+                                    }
+                                </td>
+                                <td>@consult.Email</td>
+                                <td>
+                                    @if (consult.Property != null)
+                                    {
+                                        <span class="badge bg-info">@consult.Property.Title</span>
+                                    }
+                                    else if (consult.Project != null)
+                                    {
+                                        <span class="badge bg-secondary">@consult.Project.Title</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    @switch (consult.Status)
+                                    {
+                                        case ConsultStatus.Unread:
+                                            <span class="badge bg-warning text-dark">@L("legacy.unread")</span>
+                                            break;
+                                        case ConsultStatus.Read:
+                                            <span class="badge bg-info">@L("legacy.read")</span>
+                                            break;
+                                        case ConsultStatus.Replied:
+                                            <span class="badge bg-success">@L("legacy.replied")</span>
+                                            break;
+                                    }
+                                </td>
+                                <td>@Date(consult.CreatedAt, "yyyy-MM-dd")</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Details" asp-route-id="@consult.Id" asp-route-returnPage="@ViewBag.CurrentPage" class="btn btn-outline-primary" title="@L("legacy.view")">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-@consult.Id" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="modal fade" id="deleteModal-@consult.Id" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">@L("legacy.delete-consult")</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p>@L("legacy.delete-consult-from")<strong>@consult.Name</strong>"?</p>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                                                    <form asp-action="Delete" asp-route-id="@consult.Id" method="post" asp-permission="@Permissions.Consults.Manage">
+                                                        <button type="submit" class="btn btn-danger">@L("legacy.delete")</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (ViewBag.TotalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav>
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            @{
+                                int curPage = (int)ViewBag.CurrentPage;
+                                int totalPages = (int)ViewBag.TotalPages;
+                                int startPage = Math.Max(1, curPage - 2);
+                                int endPage = Math.Min(totalPages, curPage + 2);
+                            }
+                            <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(curPage - 1)" asp-route-status="@ViewBag.Status"><i class="bi bi-chevron-left"></i></a>
+                            </li>
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="1" asp-route-status="@ViewBag.Status">1</a></li>
+                                if (startPage > 2) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                            }
+                            @for (int i = startPage; i <= endPage; i++)
+                            {
+                                <li class="page-item @(i == curPage ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-status="@ViewBag.Status">@i</a>
+                                </li>
+                            }
+                            @if (endPage < totalPages)
+                            {
+                                if (endPage < totalPages - 1) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@totalPages" asp-route-status="@ViewBag.Status">@totalPages</a></li>
+                            }
+                            <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(curPage + 1)" asp-route-status="@ViewBag.Status"><i class="bi bi-chevron-right"></i></a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-chat-dots text-muted" style="font-size: 4rem;"></i>
+                <h5 class="mt-3">@L("legacy.no-consults-found")</h5>
+            </div>
+        }
+    </div>
+</div>

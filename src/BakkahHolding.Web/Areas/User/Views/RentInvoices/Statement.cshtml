@@ -1,0 +1,16 @@
+@model BakkahHolding.Web.Models.Rent.InvoiceDetailsViewModel
+@{
+    ViewData["Title"] = L("rent.statement.title") + " " + Model.Invoice.InvoiceNo;
+}
+<link rel="stylesheet" href="~/css/modules/rent.css" asp-append-version="true" />
+<div class="page-header no-print">
+    <h1>@L("rent.statement.title")</h1>
+    <div class="cluster">
+        <a class="btn btn-outline" asp-action="Details" asp-route-id="@Model.Invoice.Id">@L("shared.back")</a>
+        <button type="button" class="btn btn-primary" id="rent-print"><i class="bi bi-printer" aria-hidden="true"></i> @L("rent.statement.print")</button>
+    </div>
+</div>
+<partial name="~/Views/Shared/Rent/_StatementSheet.cshtml" model="Model" />
+<script asp-add-nonce="true">
+    document.getElementById('rent-print')?.addEventListener('click', function () { window.print(); });
+</script>

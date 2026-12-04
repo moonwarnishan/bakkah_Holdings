@@ -1,0 +1,95 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadReportPageModel
+@using System.Globalization
+@{
+    var f = Model.Filter;
+    var o = Model.Options;
+    var basePath = Context.Request.Path.Value ?? "";
+    var resetUrl = string.IsNullOrEmpty(Model.Dimension) ? basePath : basePath + "?dimension=" + Uri.EscapeDataString(Model.Dimension);
+}
+<form method="get" action="@basePath" class="card card-body mb-2">
+    <div class="lr-filter">
+        @if (!string.IsNullOrEmpty(Model.Dimension))
+        {
+            <input type="hidden" name="dimension" value="@Model.Dimension" />
+        }
+        <div class="form-group">
+            <label class="label" for="rf-from">@L("leads.insights.filter.from")</label>
+            <input class="input" id="rf-from" name="From" type="date" value="@(f.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+        </div>
+        <div class="form-group">
+            <label class="label" for="rf-to">@L("leads.insights.filter.to")</label>
+            <input class="input" id="rf-to" name="To" type="date" value="@(f.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+        </div>
+        <div class="form-group">
+            <label class="label" for="rf-source">@L("leads.insights.filter.source")</label>
+            <select class="select" id="rf-source" name="SourceId">
+                <option value="">@L("shared.all")</option>
+                @foreach (var s in o.Sources)
+                {
+                    <option value="@s.Key" selected="@(f.SourceId?.ToString() == s.Key)">@Pick(s.NameEn, s.NameBn)</option>
+                }
+            </select>
+        </div>
+        @if (Model.ScopeLevel != BakkahHolding.Application.Interfaces.LeadScopeLevel.Own)
+        {
+            <div class="form-group">
+                <label class="label" for="rf-owner">@L("leads.insights.filter.agent")</label>
+                <select class="select" id="rf-owner" name="OwnerUserId">
+                    <option value="">@L("shared.all")</option>
+                    @foreach (var s in o.Owners)
+                    {
+                        <option value="@s.Key" selected="@(f.OwnerUserId == s.Key)">@s.NameEn</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="rf-team">@L("leads.insights.filter.team")</label>
+                <select class="select" id="rf-team" name="TeamId">
+                    <option value="">@L("shared.all")</option>
+                    @foreach (var s in o.Teams)
+                    {
+                        <option value="@s.Key" selected="@(f.TeamId?.ToString() == s.Key)">@Pick(s.NameEn, s.NameBn)</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="form-group">
+            <label class="label" for="rf-property">@L("leads.insights.filter.property")</label>
+            <select class="select" id="rf-property" name="PropertyId">
+                <option value="">@L("shared.all")</option>
+                @foreach (var s in o.Properties)
+                {
+                    <option value="@s.Key" selected="@(f.PropertyId?.ToString() == s.Key)">@Pick(s.NameEn, s.NameBn)</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="label" for="rf-project">@L("leads.insights.filter.project")</label>
+            <select class="select" id="rf-project" name="ProjectId">
+                <option value="">@L("shared.all")</option>
+                @foreach (var s in o.Projects)
+                {
+                    <option value="@s.Key" selected="@(f.ProjectId?.ToString() == s.Key)">@Pick(s.NameEn, s.NameBn)</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="label" for="rf-campaign">@L("leads.insights.filter.campaign")</label>
+            <select class="select" id="rf-campaign" name="Campaign">
+                <option value="">@L("shared.all")</option>
+                @foreach (var s in o.Campaigns)
+                {
+                    <option value="@s.Key" selected="@(f.Campaign == s.Key)">@s.NameEn</option>
+                }
+            </select>
+        </div>
+        <div class="lr-filter-actions">
+            <button type="submit" class="btn btn-dark">@L("shared.filter")</button>
+            <a class="btn btn-ghost" href="@resetUrl">@L("shared.reset")</a>
+        </div>
+    </div>
+    <p class="lr-scope-note mb-0">
+        <i class="bi bi-shield-check" aria-hidden="true"></i>
+        @L("leads.insights.scope." + Model.ScopeLevel.ToString().ToLowerInvariant())
+    </p>
+</form>

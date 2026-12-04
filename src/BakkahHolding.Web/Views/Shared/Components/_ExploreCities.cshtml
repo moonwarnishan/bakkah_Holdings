@@ -1,0 +1,22 @@
+@model IEnumerable<BakkahHolding.Domain.Entities.FeaturedArea>
+@* Explore areas: admin-managed FeaturedAreas. The whole section is hidden when there are none. *@
+@if (Model != null && Model.Any())
+{
+    <section class="section">
+        <div class="container">
+            @await Html.PartialAsync("Components/_SectionHeader", new SectionHeaderModel(L("public.home.areasEyebrow"), L("public.home.areasTitle"), L("public.home.areasLead")))
+            <div class="grid grid-4">
+                @foreach (var area in Model.Take(8))
+                {
+                    <a class="area-card" asp-controller="Property" asp-action="Index" asp-route-city="@area.Slug" data-reveal>
+                        <img src="@(string.IsNullOrEmpty(area.Image) ? "/images/property-placeholder.jpg" : area.Image)" alt="" loading="lazy" />
+                        <div class="ac-text">
+                            <h3>@Pick(area.Name, area.NameBn)</h3>
+                            @if (area.PropertyCount > 0) { <span>@L("public.home.areaCount", area.PropertyCount)</span> }
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+}

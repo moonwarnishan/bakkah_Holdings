@@ -1,0 +1,25 @@
+@model IEnumerable<Testimonial>
+@{
+    ViewData["Title"] = L("public.testimonials.title");
+    var items = Model.ToList();
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(L("public.testimonials.title"),
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(L("public.nav.testimonials")) }, null, L("public.testimonials.lead", Pick(Site.Branding.SiteName))))
+
+<section class="section">
+    <div class="container">
+        @if (items.Count == 0)
+        {
+            <div class="empty-state card"><i class="bi bi-chat-quote empty-icon" aria-hidden="true"></i><p>@L("public.testimonials.empty")</p></div>
+        }
+        else
+        {
+            <div class="grid grid-3">
+                @foreach (var t in items) { <div data-reveal>@await Html.PartialAsync("Components/_TestimonialCard", t)</div> }
+            </div>
+        }
+    </div>
+</section>
+
+@await Html.PartialAsync("Components/_CtaSection", new CtaModel(L("public.home.ctaTitle"), L("public.home.ctaText"), L("public.home.ctaButton")))

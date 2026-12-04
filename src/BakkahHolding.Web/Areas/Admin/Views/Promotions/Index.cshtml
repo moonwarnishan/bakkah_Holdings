@@ -1,0 +1,184 @@
+@model List<Promotion>
+@{
+    ViewData["Title"] = L("legacy.promotions");
+    var totalPromotions = ViewBag.TotalPromotions as int? ?? 0;
+    var activePromotions = ViewBag.ActivePromotions as int? ?? 0;
+    var expiredPromotions = ViewBag.ExpiredPromotions as int? ?? 0;
+    var totalPages = ViewBag.TotalPages as int? ?? 1;
+    var currentPage = ViewBag.CurrentPage as int? ?? 1;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.promotions-offers")</h4>
+        <p class="text-muted mb-0">@L("legacy.manage-promotional-offers-and-discount-codes")</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-2"></i>@L("legacy.new-promotion")
+    </a>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">@L("legacy.total-promotions")</h6>
+                        <h2 class="mb-0">@totalPromotions</h2>
+                    </div>
+                    <i class="bi bi-percent fs-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">@L("legacy.active")</h6>
+                        <h2 class="mb-0">@activePromotions</h2>
+                    </div>
+                    <i class="bi bi-check-circle-fill fs-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-secondary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">@L("legacy.expired")</h6>
+                        <h2 class="mb-0">@expiredPromotions</h2>
+                    </div>
+                    <i class="bi bi-clock-history fs-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-percent text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-3">@L("legacy.no-promotions-yet")</p>
+                <a asp-action="Create" class="btn btn-primary">@L("legacy.create-first-promotion")</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@L("legacy.promotion")</th>
+                            <th>@L("legacy.discount")</th>
+                            <th>@L("legacy.code")</th>
+                            <th>@L("legacy.duration")</th>
+                            <th>@L("legacy.usage")</th>
+                            <th>@L("legacy.status")</th>
+                            <th width="150" class="text-end">@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var promo in Model)
+                        {
+                            var now = DateTime.UtcNow;
+                            var isActive = promo.IsActive && promo.StartDate <= now && promo.EndDate >= now;
+                            var isExpired = promo.EndDate < now;
+                            var isScheduled = promo.IsActive && promo.StartDate > now;
+
+                            <tr>
+                                <td>
+                                    <strong>@promo.Title</strong>
+                                    @if (!string.IsNullOrEmpty(promo.Description))
+                                    {
+                                        <br><small class="text-muted">@promo.Description.Substring(0, Math.Min(40, promo.Description.Length))...</small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (promo.DiscountType == "Percentage")
+                                    {
+                                        <span class="badge bg-success">@promo.DiscountValue%</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-info">$@promo.DiscountValue</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(promo.Code))
+                                    {
+                                        <code>@promo.Code</code>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <small>@Date(promo.StartDate, "MMM dd") - @Date(promo.EndDate, "MMM dd, yyyy")</small>
+                                </td>
+                                <td>
+                                    <small>@promo.UsageCount@(promo.UsageLimit.HasValue ? $" / {promo.UsageLimit}" : "")</small>
+                                </td>
+                                <td>
+                                    @if (!promo.IsActive)
+                                    {
+                                        <span class="badge bg-secondary">@L("legacy.inactive")</span>
+                                    }
+                                    else if (isActive)
+                                    {
+                                        <span class="badge bg-success">@L("legacy.active")</span>
+                                    }
+                                    else if (isScheduled)
+                                    {
+                                        <span class="badge bg-info">@L("legacy.scheduled")</span>
+                                    }
+                                    else if (isExpired)
+                                    {
+                                        <span class="badge bg-dark">@L("legacy.expired")</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <form asp-action="ToggleStatus" asp-route-id="@promo.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-@(promo.IsActive ? "warning" : "success")" title="@(promo.IsActive ? "Deactivate" : "Activate")">
+                                            <i class="bi bi-@(promo.IsActive ? "pause" : "play")"></i>
+                                        </button>
+                                    </form>
+                                    <a asp-action="Edit" asp-route-id="@promo.Id" class="btn btn-sm btn-outline-primary" title="@L("legacy.edit")">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@promo.Id" method="post" class="d-inline" data-confirm="@L("legacy.delete-this-promotion")">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>

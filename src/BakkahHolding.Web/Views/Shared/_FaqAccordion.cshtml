@@ -1,0 +1,15 @@
+@model IEnumerable<FAQ>
+@inject Ganss.Xss.HtmlSanitizer HtmlSanitizer
+@* Accessible accordion built on <details>; answers are sanitized HTML. *@
+<div class="accordion">
+    @foreach (var faq in Model)
+    {
+        <details class="accordion-item">
+            <summary>@Pick(faq.Question, faq.QuestionBn)</summary>
+            <div class="accordion-body">
+                @if (faq.Category != null) { <span class="badge badge-neutral mb-1">@Pick(faq.Category.Name, faq.Category.NameBn)</span> }
+                <div class="prose">@Html.Raw(HtmlSanitizer.Sanitize(Pick(faq.Answer, faq.AnswerBn)))</div>
+            </div>
+        </details>
+    }
+</div>

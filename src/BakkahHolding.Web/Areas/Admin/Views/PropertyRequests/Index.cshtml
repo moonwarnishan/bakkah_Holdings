@@ -1,0 +1,588 @@
+@model PropertyRequestsListViewModel
+@{
+    ViewData["Title"] = L("legacy.property-requests");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">@L("legacy.property-requests")</h4>
+        <p class="text-muted mb-0">@L("legacy.review-and-manage-property-submissions")</p>
+    </div>
+</div>
+
+<!-- Status Tabs -->
+<div class="card mb-4">
+    <div class="card-body py-2">
+        <ul class="nav nav-pills">
+            <li class="nav-item">
+                <a class="nav-link @(Model.StatusFilter == null ? "active" : "")" asp-action="Index">
+                    @L("legacy.all") <span class="badge bg-secondary ms-1">@Model.TotalItems</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(Model.StatusFilter == "pending" ? "active" : "")"
+                   asp-action="Index" asp-route-status="pending">
+                    @L("legacy.pending") <span class="badge bg-warning text-dark ms-1">@Model.PendingCount</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(Model.StatusFilter == "approved" ? "active" : "")"
+                   asp-action="Index" asp-route-status="approved">
+                    @L("legacy.approved") <span class="badge bg-success ms-1">@Model.ApprovedCount</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<!-- Properties List -->
+<div class="card">
+    <div class="card-body p-0">
+        @if (!Model.Properties.Any())
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-house-check fs-1 text-muted"></i>
+                <p class="mt-2 text-muted">@L("legacy.no-property-requests-found")</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@L("legacy.property")</th>
+                            <th>@L("legacy.owner")</th>
+                            <th>@L("legacy.price")</th>
+                            <th>@L("legacy.submitted")</th>
+                            <th>@L("legacy.status")</th>
+                            <th class="text-end">@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Properties)
+                        {
+                            var statusClass = item.Property.IsActive ? "success" : "warning";
+                            var statusText = item.Property.IsActive ? "Approved" : "Pending";
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        @if (!string.IsNullOrEmpty(item.Property.FeaturedImage))
+                                        {
+                                            <img src="@item.Property.FeaturedImage" alt="@item.Property.Title" class="rounded me-2" style="width: 60px; height: 45px; object-fit: cover;">
+                                        }
+                                        else
+                                        {
+                                            <div class="rounded bg-secondary text-white d-flex align-items-center justify-content-center me-2" style="width: 60px; height: 45px;">
+                                                <i class="bi bi-house"></i>
+                                            </div>
+                                        }
+                                        <div>
+                                            <div class="fw-semibold">@item.Property.Title</div>
+                                            <small class="text-muted">
+                                                <i class="bi bi-geo-alt me-1"></i>
+                                                @item.Property.City@(item.Property.State != null ? $", {item.Property.State}" : "")
+                                            </small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (item.Agent != null)
+                                    {
+                                        <div class="d-flex align-items-center">
+                                            @if (!string.IsNullOrEmpty(item.Agent.Photo))
+                                            {
+                                                <img src="@item.Agent.Photo" alt="@item.Agent.Name" class="rounded-circle me-2" style="width: 32px; height: 32px; object-fit: cover;">
+                                            }
+                                            else
+                                            {
+                                                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                                    <i class="bi bi-person" style="font-size: 0.8rem;"></i>
+                                                </div>
+                                            }
+                                            <div>
+                                                <div class="small fw-medium">@item.Agent.Name</div>
+                                                <small class="text-muted">@item.Agent.Email</small>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@Money(item.Property.Price)</strong>
+                                    @if (!string.IsNullOrEmpty(item.Property.PriceLabel))
+                                    {
+                                        <br><small class="text-muted">@item.Property.PriceLabel</small>
+                                    }
+                                </td>
+                                <td>
+                                    @Date(item.Property.CreatedAt, "MMM dd, yyyy")
+                                    @if (item.Property.PropertyType != null)
+                                    {
+                                        <br><small class="badge bg-light text-dark">@item.Property.PropertyType.Name</small>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-@statusClass">@statusText</span>
+                                    @if (!string.IsNullOrEmpty(item.Property.AdminFeedback))
+                                    {
+                                        <br><small class="text-info"><i class="bi bi-chat-dots me-1"></i>@L("legacy.has-feedback")</small>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-primary btn-view-property" data-property-id="@item.Property.Id">
+                                        <i class="bi bi-eye me-1"></i>@L("legacy.review")
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Pagination -->
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            @{
+                int startPage = Math.Max(1, Model.CurrentPage - 2);
+                int endPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+            }
+            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(Model.CurrentPage - 1)" asp-route-status="@Model.StatusFilter"><i class="bi bi-chevron-left"></i></a>
+            </li>
+            @if (startPage > 1)
+            {
+                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="1" asp-route-status="@Model.StatusFilter">1</a></li>
+                if (startPage > 2) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+            }
+            @for (int i = startPage; i <= endPage; i++)
+            {
+                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-status="@Model.StatusFilter">@i</a>
+                </li>
+            }
+            @if (endPage < Model.TotalPages)
+            {
+                if (endPage < Model.TotalPages - 1) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@Model.TotalPages" asp-route-status="@Model.StatusFilter">@Model.TotalPages</a></li>
+            }
+            <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(Model.CurrentPage + 1)" asp-route-status="@Model.StatusFilter"><i class="bi bi-chevron-right"></i></a>
+            </li>
+        </ul>
+    </nav>
+}
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-house-check me-2"></i>@L("legacy.review-property")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="reviewModalBody">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="mt-2 text-muted">@L("legacy.loading-property-details")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script asp-add-nonce="true">
+    // HTML-escape data before it goes into innerHTML / template strings, and only allow
+    // http(s) or site-relative links (blocks javascript: URLs submitted by users).
+    function h(v) { return v == null ? '' : String(v).replace(/[&<>"'`]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]; }); }
+    function safeUrl(v) { var s = String(v == null ? '' : v).trim(); return /^(https?:\/\/|\/(?!\/))/i.test(s) ? h(s) : '#'; }
+        var reviewModal = new bootstrap.Modal(document.getElementById('reviewModal'));
+        var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ||
+                    document.querySelector('meta[name="csrf-token"]')?.content;
+        var currentPropertyId = null;
+
+        // Event listener for view property buttons
+        document.querySelectorAll('.btn-view-property').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                viewProperty(this.dataset.propertyId);
+            });
+        });
+
+        function viewProperty(id) {
+            currentPropertyId = id;
+            document.getElementById('reviewModalBody').innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div><p class="mt-2 text-muted">Loading...</p></div>';
+            reviewModal.show();
+
+            fetch('/Admin/PropertyRequests/GetPropertyDetails/' + id)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) {
+                        alert(data.message);
+                        reviewModal.hide();
+                        return;
+                    }
+                    renderPropertyDetails(data.property, data.agent, data.user);
+                })
+                .catch(err => {
+                    alert('Error loading property');
+                    reviewModal.hide();
+                });
+        }
+
+        function renderPropertyDetails(prop, agent, user) {
+            var statusBadge = prop.isActive ? 'success' : 'warning';
+            var statusText = prop.isActive ? 'Approved' : 'Pending Review';
+            var propStatusBadge = { 'Available': 'success', 'Sold': 'danger', 'Rented': 'info', 'Pending': 'warning' };
+
+            var imagesHtml = '';
+            if (prop.images && prop.images.length > 0) {
+                imagesHtml = '<div class="row g-2 mb-3">';
+                prop.images.forEach(function(img, index) {
+                    imagesHtml += `<div class="col-3"><img src="${safeUrl(img.imagePath)}" class="w-100 rounded" style="height: 80px; object-fit: cover; cursor: pointer;" data-open-url="${safeUrl(img.imagePath)}" title="${h(img.caption || 'Image ' + (index+1))}"></div>`;
+                });
+                imagesHtml += '</div>';
+            }
+
+            var facilitiesHtml = '';
+            if (prop.facilities) {
+                var facilityList = prop.facilities.split(',').map(f => f.trim()).filter(f => f);
+                if (facilityList.length > 0) {
+                    facilitiesHtml = '<div class="mb-3"><h6 class="text-muted mb-2"><i class="bi bi-check2-square me-1"></i>Facilities & Amenities</h6>';
+                    facilityList.forEach(function(f) {
+                        facilitiesHtml += `<span class="badge bg-light text-dark me-1 mb-1"><i class="bi bi-check me-1"></i>${h(f)}</span>`;
+                    });
+                    facilitiesHtml += '</div>';
+                }
+            }
+
+            var html = `
+                <div class="row">
+                    <!-- Left Column - Images & Owner -->
+                    <div class="col-lg-5">
+                        <!-- Property Image -->
+                        <div class="mb-3 position-relative">
+                            ${prop.featuredImage ? `<img src="${safeUrl(prop.featuredImage)}" class="w-100 rounded" style="max-height: 280px; object-fit: cover; cursor: pointer;" data-open-url="${safeUrl(prop.featuredImage)}">` : '<div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 200px;"><i class="bi bi-house fs-1 text-muted"></i></div>'}
+                            <div class="position-absolute top-0 end-0 p-2">
+                                ${prop.isFeatured ? '<span class="badge bg-warning"><i class="bi bi-star-fill me-1"></i>Featured</span>' : ''}
+                            </div>
+                        </div>
+
+                        <!-- Gallery Images -->
+                        ${prop.imageCount > 0 ? `<p class="small text-muted mb-2"><i class="bi bi-images me-1"></i>${h(prop.imageCount)} Gallery Image(s)</p>` : ''}
+                        ${imagesHtml}
+
+                        <!-- Video & Virtual Tour -->
+                        ${prop.videoUrl || prop.virtualTourUrl ? `
+                            <div class="mb-3">
+                                ${prop.videoUrl ? `<a href="${safeUrl(prop.videoUrl)}" target="_blank" class="btn btn-outline-danger btn-sm me-2"><i class="bi bi-play-circle me-1"></i>Video Tour</a>` : ''}
+                                ${prop.virtualTourUrl ? `<a href="${safeUrl(prop.virtualTourUrl)}" target="_blank" class="btn btn-outline-primary btn-sm"><i class="bi bi-badge-vr me-1"></i>Virtual Tour</a>` : ''}
+                            </div>
+                        ` : ''}
+
+                        <!-- Owner Info -->
+                        <div class="card bg-light border-0 mb-3">
+                            <div class="card-body">
+                                <h6 class="card-title mb-3"><i class="bi bi-person me-1"></i>Property Owner / Agent</h6>
+                                ${agent ? `
+                                    <div class="d-flex align-items-center mb-2">
+                                        ${agent.photo ? `<img src="${safeUrl(agent.photo)}" class="rounded-circle me-2" style="width: 48px; height: 48px; object-fit: cover;">` : '<div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2" style="width: 48px; height: 48px;"><i class="bi bi-person"></i></div>'}
+                                        <div>
+                                            <div class="fw-semibold">${h(agent.name || 'N/A')}</div>
+                                            <small class="text-muted">${h(agent.email || '')}</small>
+                                        </div>
+                                    </div>
+                                    ${agent.phone ? `<p class="mb-0 small"><i class="bi bi-telephone me-1"></i>${h(agent.phone)}</p>` : ''}
+                                    <p class="mb-0 small text-muted mt-1"><i class="bi bi-hash me-1"></i>Agent ID: ${h(prop.agentId)}</p>
+                                ` : '<p class="text-muted mb-0">No owner information</p>'}
+                            </div>
+                        </div>
+
+                        <!-- System Info -->
+                        <div class="card bg-light border-0">
+                            <div class="card-body small">
+                                <h6 class="card-title mb-2"><i class="bi bi-info-circle me-1"></i>System Info</h6>
+                                <table class="table table-sm table-borderless mb-0">
+                                    <tr><td class="text-muted">Property ID:</td><td><strong>#${h(prop.id)}</strong></td></tr>
+                                    <tr><td class="text-muted">Slug:</td><td><code>${h(prop.slug || '-')}</code></td></tr>
+                                    <tr><td class="text-muted">Created:</td><td>${h(prop.createdAt || 'N/A')}</td></tr>
+                                    ${prop.updatedAt ? `<tr><td class="text-muted">Updated:</td><td>${h(prop.updatedAt)}</td></tr>` : ''}
+                                    <tr><td class="text-muted">Verified:</td><td>${prop.isVerified ? '<span class="text-success"><i class="bi bi-check-circle"></i> Yes</span>' : '<span class="text-warning"><i class="bi bi-clock"></i> No</span>'}</td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column - Property Details -->
+                    <div class="col-lg-7">
+                        <!-- Header -->
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h4 class="mb-1">${h(prop.title || 'Untitled')}</h4>
+                                <div class="mb-2">
+                                    <span class="badge bg-${statusBadge} me-1">${statusText}</span>
+                                    <span class="badge bg-${propStatusBadge[prop.status] || 'secondary'}">${h(prop.status)}</span>
+                                    ${prop.propertyType ? `<span class="badge bg-light text-dark me-1">${h(prop.propertyType)}</span>` : ''}
+                                    ${prop.propertyCategory ? `<span class="badge bg-light text-dark">${h(prop.propertyCategory)}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Price -->
+                        <div class="bg-primary bg-opacity-10 rounded p-3 mb-3">
+                            <h3 class="text-primary mb-0">${h(window.BakkahCurrencySymbol || "")}${Number(prop.price).toLocaleString()}${prop.priceLabel ? ` <small class="text-muted fw-normal">/ ${h(prop.priceLabel)}</small>` : ''}</h3>
+                        </div>
+
+                        <!-- Location -->
+                        <div class="mb-3">
+                            <h6 class="text-muted mb-2"><i class="bi bi-geo-alt me-1"></i>Location</h6>
+                            <table class="table table-sm table-borderless mb-0">
+                                <tr><td class="text-muted" style="width:100px;">Address:</td><td><strong>${h(prop.address || '-')}</strong></td></tr>
+                                <tr><td class="text-muted">City:</td><td>${h(prop.city || '-')}</td></tr>
+                                <tr><td class="text-muted">State:</td><td>${h(prop.state || '-')}</td></tr>
+                                <tr><td class="text-muted">Zip Code:</td><td>${h(prop.zipCode || '-')}</td></tr>
+                                <tr><td class="text-muted">Country:</td><td>${h(prop.country || '-')}</td></tr>
+                                ${prop.latitude && prop.longitude ? `<tr><td class="text-muted">Coordinates:</td><td><a href="https://maps.google.com/?q=${h(prop.latitude)},${h(prop.longitude)}" target="_blank">${h(prop.latitude)}, ${h(prop.longitude)} <i class="bi bi-box-arrow-up-right ms-1"></i></a></td></tr>` : ''}
+                            </table>
+                        </div>
+
+                        <!-- Property Specs -->
+                        <div class="mb-3">
+                            <h6 class="text-muted mb-2"><i class="bi bi-house-door me-1"></i>Property Details</h6>
+                            <div class="row g-2">
+                                <div class="col-4 col-md-2 text-center">
+                                    <div class="bg-light rounded p-2">
+                                        <i class="bi bi-door-open d-block text-primary"></i>
+                                        <strong>${h(prop.bedrooms || '-')}</strong>
+                                        <small class="d-block text-muted">Beds</small>
+                                    </div>
+                                </div>
+                                <div class="col-4 col-md-2 text-center">
+                                    <div class="bg-light rounded p-2">
+                                        <i class="bi bi-droplet d-block text-primary"></i>
+                                        <strong>${h(prop.bathrooms || '-')}</strong>
+                                        <small class="d-block text-muted">Baths</small>
+                                    </div>
+                                </div>
+                                <div class="col-4 col-md-2 text-center">
+                                    <div class="bg-light rounded p-2">
+                                        <i class="bi bi-car-front d-block text-primary"></i>
+                                        <strong>${h(prop.garages || '-')}</strong>
+                                        <small class="d-block text-muted">Garage</small>
+                                    </div>
+                                </div>
+                                <div class="col-4 col-md-2 text-center">
+                                    <div class="bg-light rounded p-2">
+                                        <i class="bi bi-arrows-fullscreen d-block text-primary"></i>
+                                        <strong>${h(prop.area || '-')}</strong>
+                                        <small class="d-block text-muted">${h(prop.areaUnit || 'sqft')}</small>
+                                    </div>
+                                </div>
+                                <div class="col-4 col-md-2 text-center">
+                                    <div class="bg-light rounded p-2">
+                                        <i class="bi bi-calendar-event d-block text-primary"></i>
+                                        <strong>${h(prop.yearBuilt || '-')}</strong>
+                                        <small class="d-block text-muted">Built</small>
+                                    </div>
+                                </div>
+                                <div class="col-4 col-md-2 text-center">
+                                    <div class="bg-light rounded p-2">
+                                        <i class="bi bi-images d-block text-primary"></i>
+                                        <strong>${h(prop.imageCount || 0)}</strong>
+                                        <small class="d-block text-muted">Photos</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Facilities -->
+                        ${facilitiesHtml}
+
+                        <!-- Description -->
+                        ${prop.description ? `
+                            <div class="mb-3">
+                                <h6 class="text-muted mb-2"><i class="bi bi-text-paragraph me-1"></i>Description</h6>
+                                <div class="bg-light rounded p-3" style="max-height: 150px; overflow-y: auto;">
+                                    <p class="mb-0 small">${h(prop.description)}</p>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <!-- Admin Feedback -->
+                        ${prop.adminFeedback ? `
+                            <div class="alert alert-info mb-3">
+                                <h6 class="alert-heading mb-1"><i class="bi bi-chat-dots me-1"></i>Previous Admin Feedback</h6>
+                                <p class="mb-0 small">${h(prop.adminFeedback)}</p>
+                            </div>
+                        ` : ''}
+
+                        <!-- Actions -->
+                        ${!prop.isActive ? `
+                            <hr>
+                            <h6 class="mb-3"><i class="bi bi-check2-square me-1"></i>Take Action</h6>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-4">
+                                    <button type="button" class="btn btn-success w-100 btn-approve-prop" data-prop-id="${h(prop.id)}">
+                                        <i class="bi bi-check-circle me-1"></i>Approve
+                                    </button>
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="button" class="btn btn-warning w-100 btn-show-suggest" data-prop-id="${h(prop.id)}">
+                                        <i class="bi bi-chat-dots me-1"></i>Suggest
+                                    </button>
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="button" class="btn btn-outline-danger w-100 btn-show-reject" data-prop-id="${h(prop.id)}">
+                                        <i class="bi bi-x-circle me-1"></i>Reject
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Suggestion Form -->
+                            <div id="suggestForm" class="d-none mb-3">
+                                <div class="mb-3">
+                                    <label class="form-label">Suggestion for Owner <span class="text-danger">*</span></label>
+                                    <textarea id="suggestionText" class="form-control" rows="3" placeholder="Provide feedback or suggestions for improvements..."></textarea>
+                                </div>
+                                <button type="button" class="btn btn-warning btn-confirm-suggest" data-prop-id="${h(prop.id)}">
+                                    <i class="bi bi-send me-1"></i>Send Suggestion
+                                </button>
+                                <button type="button" class="btn btn-link text-muted btn-cancel-action">Cancel</button>
+                            </div>
+
+                            <!-- Reject Form -->
+                            <div id="rejectForm" class="d-none mb-3">
+                                <div class="mb-3">
+                                    <label class="form-label">Rejection Reason <span class="text-danger">*</span></label>
+                                    <textarea id="rejectionReason" class="form-control" rows="3" placeholder="Explain why this property is being rejected..."></textarea>
+                                </div>
+                                <button type="button" class="btn btn-danger btn-confirm-reject" data-prop-id="${h(prop.id)}">
+                                    <i class="bi bi-x-circle me-1"></i>Confirm Rejection
+                                </button>
+                                <button type="button" class="btn btn-link text-muted btn-cancel-action">Cancel</button>
+                            </div>
+                        ` : `
+                            <div class="alert alert-success mb-0">
+                                <i class="bi bi-check-circle me-1"></i>This property has been approved and is live on the website.
+                                <a href="${prop.slug ? '/property/' + encodeURIComponent(prop.slug) : '/Property/Details/' + (parseInt(prop.id, 10) || 0)}" target="_blank" class="alert-link ms-2">View Property <i class="bi bi-box-arrow-up-right"></i></a>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('reviewModalBody').innerHTML = html;
+        }
+
+        function approveProperty(id) {
+            if (!confirm('Are you sure you want to approve this property? It will be published on the website.')) return;
+
+            fetch('/Admin/PropertyRequests/Approve', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: 'id=' + id + '&__RequestVerificationToken=' + encodeURIComponent(token)
+            })
+            .then(r => r.json())
+            .then(data => {
+                alert(data.message);
+                if (data.success) {
+                    reviewModal.hide();
+                    location.reload();
+                }
+            });
+        }
+
+        function sendSuggestion(id) {
+            var suggestion = document.getElementById('suggestionText').value;
+            if (!suggestion.trim()) {
+                alert('Please provide a suggestion.');
+                return;
+            }
+
+            fetch('/Admin/PropertyRequests/SendSuggestion', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: 'id=' + id + '&suggestion=' + encodeURIComponent(suggestion) + '&__RequestVerificationToken=' + encodeURIComponent(token)
+            })
+            .then(r => r.json())
+            .then(data => {
+                alert(data.message);
+                if (data.success) {
+                    reviewModal.hide();
+                    location.reload();
+                }
+            });
+        }
+
+        function rejectProperty(id) {
+            var reason = document.getElementById('rejectionReason').value;
+            if (!reason.trim()) {
+                alert('Please provide a rejection reason.');
+                return;
+            }
+
+            fetch('/Admin/PropertyRequests/Reject', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: 'id=' + id + '&rejectionReason=' + encodeURIComponent(reason) + '&__RequestVerificationToken=' + encodeURIComponent(token)
+            })
+            .then(r => r.json())
+            .then(data => {
+                alert(data.message);
+                if (data.success) {
+                    reviewModal.hide();
+                    location.reload();
+                }
+            });
+        }
+
+        // Event delegation for dynamically created elements
+        document.getElementById('reviewModalBody').addEventListener('click', function(e) {
+            // Handle approve button
+            if (e.target.closest('.btn-approve-prop')) {
+                var btn = e.target.closest('.btn-approve-prop');
+                approveProperty(btn.dataset.propId);
+            }
+            // Handle show suggest form button
+            if (e.target.closest('.btn-show-suggest')) {
+                document.getElementById('suggestForm').classList.remove('d-none');
+                document.getElementById('rejectForm').classList.add('d-none');
+            }
+            // Handle show reject form button
+            if (e.target.closest('.btn-show-reject')) {
+                document.getElementById('rejectForm').classList.remove('d-none');
+                document.getElementById('suggestForm').classList.add('d-none');
+            }
+            // Handle cancel buttons
+            if (e.target.closest('.btn-cancel-action')) {
+                document.getElementById('suggestForm')?.classList.add('d-none');
+                document.getElementById('rejectForm')?.classList.add('d-none');
+            }
+            // Handle confirm suggest button
+            if (e.target.closest('.btn-confirm-suggest')) {
+                var btn = e.target.closest('.btn-confirm-suggest');
+                sendSuggestion(btn.dataset.propId);
+            }
+            // Handle confirm reject button
+            if (e.target.closest('.btn-confirm-reject')) {
+                var btn = e.target.closest('.btn-confirm-reject');
+                rejectProperty(btn.dataset.propId);
+            }
+        });
+    </script>
+}

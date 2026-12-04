@@ -1,0 +1,111 @@
+@model IEnumerable<BlogTag>
+@{
+    ViewData["Title"] = L("legacy.blog-tags");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a asp-action="Create" class="btn btn-primary" asp-permission="@Permissions.Blogs.Create">
+        <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-tag")
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-tags me-2"></i>@L("legacy.blog-tags-0", (object?)(Model.Count()))</h5>
+        <form method="get" class="d-flex gap-2">
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="@L("legacy.search-2a37")" value="@ViewBag.Search" style="width: 200px;">
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>@L("legacy.name")</th>
+                            <th>@L("legacy.slug")</th>
+                            <th>@L("legacy.posts")</th>
+                            <th>@L("legacy.status")</th>
+                            <th>@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var tag in Model)
+                        {
+                            <tr>
+                                <td>@tag.Id</td>
+                                <td><strong>@tag.Name</strong></td>
+                                <td><code>@tag.Slug</code></td>
+                                <td>
+                                    <span class="badge bg-info">@L("legacy.0-posts", (object?)(tag.BlogPostTags.Count))</span>
+                                </td>
+                                <td>
+                                    <form asp-action="ToggleStatus" asp-route-id="@tag.Id" method="post" class="d-inline" asp-permission="@Permissions.Blogs.Edit">
+                                        @if (tag.IsActive)
+                                        {
+                                            <button type="submit" class="badge bg-success border-0" style="cursor: pointer;">@L("legacy.active")</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="badge bg-secondary border-0" style="cursor: pointer;">@L("legacy.inactive")</button>
+                                        }
+                                    </form>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Edit" asp-route-id="@tag.Id" class="btn btn-outline-primary" title="@L("legacy.edit")" asp-permission="@Permissions.Blogs.Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-@tag.Id" title="@L("legacy.delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="modal fade" id="deleteModal-@tag.Id" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">@L("legacy.delete-tag")</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p>@L("legacy.are-you-sure-you-want-to-delete")<strong>@tag.Name</strong>"?</p>
+                                                    @if (tag.BlogPostTags.Any())
+                                                    {
+                                                        <div class="alert alert-warning mb-0">
+                                                            <i class="bi bi-exclamation-triangle me-1"></i>
+                                                            @L("legacy.this-tag-is-used-by-0-post-s-the-association-will", (object?)(tag.BlogPostTags.Count))
+                                                        </div>
+                                                    }
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                                                    <form asp-action="Delete" asp-route-id="@tag.Id" method="post" asp-permission="@Permissions.Blogs.Delete">
+                                                        <button type="submit" class="btn btn-danger">@L("legacy.delete")</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-tags text-muted" style="font-size: 4rem;"></i>
+                <h5 class="mt-3">@L("legacy.no-tags-found")</h5>
+                <a asp-action="Create" class="btn btn-primary mt-2" asp-permission="@Permissions.Blogs.Create">
+                    <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-tag")
+                </a>
+            </div>
+        }
+    </div>
+</div>

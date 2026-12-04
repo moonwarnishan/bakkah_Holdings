@@ -1,0 +1,22 @@
+@model string?
+@using BakkahHolding.Application.Interfaces
+@inject ILeadSettingsService LeadSettingsForConsent
+@* Consent checkbox for public lead forms. The text is the configured one in the visitor's language; the server re-checks the post
+   (and stores the exact text) so this markup is only the user interface. Model (optional) = id prefix when a page has several forms. *@
+@{
+    var s = await LeadSettingsForConsent.GetAsync();
+    var text = IsBangla && !string.IsNullOrWhiteSpace(s.ConsentTextBn) ? s.ConsentTextBn : s.ConsentTextEn;
+    var id = (Model ?? "lead") + "Consent";
+}
+<div class="form-group lead-consent">
+    <label class="check" for="@id">
+        <input type="checkbox" id="@id" name="Consent" value="true" @(s.RequireConsent ? "required" : null) />
+        <span>@text</span>
+    </label>
+    <input type="hidden" name="Consent" value="false" />
+    <label class="check" for="@(id)Marketing">
+        <input type="checkbox" id="@(id)Marketing" name="MarketingConsent" value="true" />
+        <span>@L("leads.consent.marketing")</span>
+    </label>
+    <input type="hidden" name="MarketingConsent" value="false" />
+</div>

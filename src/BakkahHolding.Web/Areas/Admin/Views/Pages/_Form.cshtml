@@ -1,0 +1,90 @@
+@model PageFormModel
+@using BakkahHolding.Domain.Entities
+@* Shared create/edit form. English and Bangla variants of every text field live in two tabs; Bangla falls back to English when empty. *@
+@{
+    var isNew = Model.Id == 0;
+    string? Error(string field) => ViewData.ModelState.TryGetValue(field, out var entry) && entry.Errors.Count > 0 ? entry.Errors[0].ErrorMessage : null;
+    string Cls(string field) => Error(field) != null ? "is-invalid" : "";
+
+    void TextField(string name, string labelKey, string? value, string lang, int max, bool required = false)
+    {
+        <div class="form-group">
+            <label class="label" for="p_@name">@L(labelKey)@if (required) { <span class="text-danger" aria-hidden="true"> *</span> }</label>
+            <input class="input @Cls(name)" type="text" id="p_@name" name="@name" value="@value" maxlength="@max" lang="@lang" @(required ? "required" : null) />
+            @if (Error(name) != null) { <p class="form-error" role="alert">@Error(name)</p> }
+        </div>
+    }
+
+    void AreaField(string name, string labelKey, string? value, string lang, int rows, string? hintKey = null)
+    {
+        <div class="form-group">
+            <label class="label" for="p_@name">@L(labelKey)</label>
+            <textarea class="textarea @Cls(name)" id="p_@name" name="@name" rows="@rows" lang="@lang">@value</textarea>
+            @if (hintKey != null) { <p class="form-hint">@L(hintKey)</p> }
+            @if (Error(name) != null) { <p class="form-error" role="alert">@Error(name)</p> }
+        </div>
+    }
+}
+<form method="post" asp-area="Admin" asp-controller="Pages" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? (int?)null : Model.Id)" class="stack gap-3">
+    <div class="grid sc-page-grid">
+        <div class="stack gap-3">
+            <section class="card">
+                <div class="card-body">
+                    <div class="tabs" role="tablist">
+                        <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="pg-en">@L("settings.lang.en")</button>
+                        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="pg-bn">@L("settings.lang.bn")</button>
+                    </div>
+
+                    <div class="tab-panel stack gap-2" id="pg-en">
+                        @{ TextField(nameof(PageFormModel.Title), "settings.pages.f.title", Model.Title, "en", 200, required: true); }
+                        @{ AreaField(nameof(PageFormModel.Content), "settings.pages.f.content", Model.Content, "en", 16, "settings.pages.f.contentHint"); }
+                        @{ AreaField(nameof(PageFormModel.Description), "settings.pages.f.description", Model.Description, "en", 2); }
+                        @{ TextField(nameof(PageFormModel.MetaTitle), "settings.pages.f.metaTitle", Model.MetaTitle, "en", 200); }
+                        @{ AreaField(nameof(PageFormModel.MetaDescription), "settings.pages.f.metaDescription", Model.MetaDescription, "en", 2); }
+                    </div>
+
+                    <div class="tab-panel stack gap-2" id="pg-bn" hidden>
+                        <p class="form-hint">@L("settings.pages.bnFallback")</p>
+                        @{ TextField(nameof(PageFormModel.TitleBn), "settings.pages.f.title", Model.TitleBn, "bn", 200); }
+                        @{ AreaField(nameof(PageFormModel.ContentBn), "settings.pages.f.content", Model.ContentBn, "bn", 16, "settings.pages.f.contentHint"); }
+                        @{ AreaField(nameof(PageFormModel.DescriptionBn), "settings.pages.f.description", Model.DescriptionBn, "bn", 2); }
+                        @{ TextField(nameof(PageFormModel.MetaTitleBn), "settings.pages.f.metaTitle", Model.MetaTitleBn, "bn", 200); }
+                        @{ AreaField(nameof(PageFormModel.MetaDescriptionBn), "settings.pages.f.metaDescription", Model.MetaDescriptionBn, "bn", 2); }
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <aside class="stack gap-3">
+            <section class="card">
+                <div class="card-header"><h2 class="card-title h4">@L("settings.pages.section.publish")</h2></div>
+                <div class="card-body stack gap-2">
+                    <label class="check"><input type="checkbox" name="IsActive" value="true" @(Model.IsActive ? "checked" : null) /> <span>@L("shared.active")</span></label>
+                    <input type="hidden" name="IsActive" value="false" />
+
+                    <div class="form-group">
+                        <label class="label" for="p_Template">@L("settings.pages.f.template")</label>
+                        <select class="select" id="p_Template" name="Template">
+                            @foreach (var t in Enum.GetValues<PageTemplate>())
+                            {
+                                <option value="@((int)t)" selected="@(Model.Template == t)">@L("settings.pages.template." + t.ToString().ToLowerInvariant())</option>
+                            }
+                        </select>
+                        @if (Error("Template") != null) { <p class="form-error" role="alert">@Error("Template")</p> }
+                    </div>
+
+                    @if (!isNew && !string.IsNullOrEmpty(Model.Slug))
+                    {
+                        <div class="kv">
+                            <span>@L("settings.pages.slug")</span><code>/@Model.Slug</code>
+                        </div>
+                        <p class="form-hint">@L("settings.pages.slugHint")</p>
+                    }
+                </div>
+            </section>
+
+            <button type="submit" class="btn btn-primary btn-block"><i class="bi bi-check-lg"></i> @(isNew ? L("shared.create") : L("shared.saveChanges"))</button>
+            <a class="btn btn-outline btn-block" asp-area="Admin" asp-controller="Pages" asp-action="Index">@L("shared.cancel")</a>
+        </aside>
+    </div>
+</form>

@@ -1,0 +1,35 @@
+@model LeadAssignmentSettingsForm
+@{
+    ViewData["Title"] = L("leads.comm.settings.title");
+}
+
+<div class="page-header">
+    <a asp-action="Index" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left" aria-hidden="true"></i> @L("leads.comm.rules.title")</a>
+    <h1 class="h3">@ViewData["Title"]</h1>
+    <p class="text-muted">@L("leads.comm.settings.subtitle")</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Settings" method="post">
+            <div class="form-group">
+                <label class="check">
+                    <input asp-for="AutoAssignOnCreate" type="checkbox" />
+                    <span>@L("leads.comm.settings.autoOnCreate")</span>
+                </label>
+                <span class="form-hint">@L("leads.comm.settings.autoOnCreateHint")</span>
+            </div>
+            <div class="form-group">
+                <label class="check">
+                    <input asp-for="RoundRobinEnabled" type="checkbox" />
+                    <span>@L("leads.comm.settings.roundRobin")</span>
+                </label>
+                <span class="form-hint">@L("leads.comm.settings.roundRobinHint")</span>
+            </div>
+            <div class="cluster gap-2 mt-2">
+                <button type="submit" class="btn btn-primary">@L("leads.comm.save")</button>
+                <a asp-action="Index" class="btn btn-outline">@L("leads.comm.cancel")</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,171 @@
+@model List<Property>
+@{
+    ViewData["Title"] = L("legacy.properties");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <p class="text-muted mb-0">@L("legacy.manage-all-property-listings")</p>
+    <a asp-action="Create" class="btn btn-primary" asp-permission="@Permissions.Properties.Create">
+        <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-property")
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h5 class="mb-0"><i class="bi bi-building me-2"></i>@L("legacy.properties-0", (object?)(ViewBag.TotalItems))</h5>
+        <form method="get" class="d-flex gap-2 flex-wrap">
+            <input type="text" name="search" class="form-control form-control-sm" style="width: 160px;" placeholder="@L("legacy.search-2a37")" value="@ViewBag.Search">
+            <select name="typeId" class="form-select form-select-sm" style="width: 120px;">
+                <option value="">@L("legacy.all-types")</option>
+                @foreach (var type in (List<PropertyType>)ViewBag.PropertyTypes)
+                {
+                    <option value="@type.Id" selected="@(ViewBag.TypeId == type.Id)">@type.Name</option>
+                }
+            </select>
+            <select name="categoryId" class="form-select form-select-sm" style="width: 130px;">
+                <option value="">@L("legacy.all-categories")</option>
+                @foreach (var cat in (List<PropertyCategory>)ViewBag.PropertyCategories)
+                {
+                    <option value="@cat.Id" selected="@(ViewBag.CategoryId == cat.Id)">@cat.Name</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
+            @if (!string.IsNullOrEmpty(ViewBag.Search as string) || ViewBag.TypeId != null || ViewBag.CategoryId != null)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg"></i></a>
+            }
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>@L("legacy.property")</th>
+                        <th>@L("legacy.price")</th>
+                        <th>@L("legacy.type")</th>
+                        <th>@L("legacy.status")</th>
+                        <th>@L("legacy.featured")</th>
+                        <th>@L("legacy.active")</th>
+                        <th class="text-end">@L("legacy.actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var property in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <img src="@(string.IsNullOrEmpty(property.FeaturedImage) ? "/images/property-placeholder.jpg" : property.FeaturedImage)"
+                                             alt="@property.Title"
+                                             class="rounded me-3"
+                                             style="width: 60px; height: 45px; object-fit: cover;">
+                                        <div>
+                                            <strong>@property.Title</strong>
+                                            <small class="d-block text-muted">@property.City, @property.State</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><strong>@Money(property.Price)</strong></td>
+                                <td>@(property.PropertyType?.Name ?? "-")</td>
+                                <td>
+                                    @{
+                                        var statusClass = property.Status switch
+                                        {
+                                            PropertyStatus.Available => "bg-success",
+                                            PropertyStatus.Sold => "bg-danger",
+                                            PropertyStatus.Rented => "bg-info",
+                                            PropertyStatus.Pending => "bg-warning",
+                                            _ => "bg-secondary"
+                                        };
+                                    }
+                                    <span class="badge @statusClass">@property.Status</span>
+                                </td>
+                                <td>
+                                    <form asp-action="ToggleFeatured" method="post" class="d-inline" asp-permission="@Permissions.Properties.Edit">
+                                        <input type="hidden" name="id" value="@property.Id" />
+                                        <button type="submit" class="btn btn-sm @(property.IsFeatured ? "btn-warning" : "btn-outline-secondary")" title="@L("legacy.toggle-featured")">
+                                            <i class="bi bi-star@(property.IsFeatured ? "-fill" : "")"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <form asp-action="ToggleActive" method="post" class="d-inline" asp-permission="@Permissions.Properties.Edit">
+                                        <input type="hidden" name="id" value="@property.Id" />
+                                        <button type="submit" class="btn btn-sm @(property.IsActive ? "btn-success" : "btn-outline-secondary")" title="@L("legacy.toggle-active")">
+                                            <i class="bi bi-@(property.IsActive ? "check-circle-fill" : "x-circle")"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a asp-action="Edit" asp-route-id="@property.Id" asp-route-returnPage="@ViewBag.CurrentPage" class="btn btn-sm btn-outline-primary" title="@L("legacy.edit")" asp-permission="@Permissions.Properties.Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a asp-controller="Property" asp-action="Details" asp-route-id="@property.Id" asp-area="" class="btn btn-sm btn-outline-info" title="@L("legacy.view")" target="_blank">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <form asp-action="Delete" method="post" class="d-inline" data-confirm="@L("legacy.are-you-sure-you-want-to-delete-this-property")" asp-permission="@Permissions.Properties.Delete">
+                                            <input type="hidden" name="id" value="@property.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="@L("legacy.delete")">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="bi bi-building text-muted" style="font-size: 3rem;"></i>
+                                <p class="text-muted mt-2 mb-0">@L("legacy.no-properties-found")</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if ((int)ViewBag.TotalPages > 1)
+    {
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination pagination-sm mb-0 justify-content-center">
+                    @{
+                        int curPage = (int)ViewBag.CurrentPage;
+                        int totalPages = (int)ViewBag.TotalPages;
+                        int startPage = Math.Max(1, curPage - 2);
+                        int endPage = Math.Min(totalPages, curPage + 2);
+                    }
+                    <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(curPage - 1)" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId" asp-route-categoryId="@ViewBag.CategoryId"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    @if (startPage > 1)
+                    {
+                        <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="1" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId" asp-route-categoryId="@ViewBag.CategoryId">1</a></li>
+                        if (startPage > 2) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                    }
+                    @for (int i = startPage; i <= endPage; i++)
+                    {
+                        <li class="page-item @(i == curPage ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId" asp-route-categoryId="@ViewBag.CategoryId">@i</a>
+                        </li>
+                    }
+                    @if (endPage < totalPages)
+                    {
+                        if (endPage < totalPages - 1) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                        <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@totalPages" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId" asp-route-categoryId="@ViewBag.CategoryId">@totalPages</a></li>
+                    }
+                    <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(curPage + 1)" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId" asp-route-categoryId="@ViewBag.CategoryId"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

@@ -1,0 +1,95 @@
+@model BakkahHolding.Web.Models.Rent.InvoiceListViewModel
+@using BakkahHolding.Domain.Enums
+@using System.Globalization
+@{
+    var f = Model.Filter;
+    ViewData["Title"] = Model.OverdueView ? L("rent.invoices.overdueTitle") : L("rent.invoices.title");
+    var pager = new BakkahHolding.Web.Models.Rent.RentPagerModel(Model.Invoices.Page, Model.Invoices.TotalPages, Model.Invoices.Total,
+        p => Url.Action("Index", new { status = f.Status, leaseId = f.LeaseId, propertyId = f.PropertyId, q = f.Query, dueFrom = f.DueFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), dueTo = f.DueTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), overdue = f.OverdueOnly, page = p })!);
+}
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <div class="cluster">
+        @if (Model.OverdueView || f.OverdueOnly)
+        {
+            <a class="btn btn-outline" asp-action="Index">@L("rent.invoices.all")</a>
+        }
+        else
+        {
+            <a class="btn btn-outline" asp-action="Overdue"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @L("rent.invoices.overdueView")</a>
+        }
+        <form method="post" asp-action="RunNow">
+            <button type="submit" class="btn btn-dark">@L("rent.invoices.runNow")</button>
+        </form>
+    </div>
+</div>
+
+<div class="stat-grid rent-summary mb-2">
+    <div class="stat-card"><div class="stat-label">@L("rent.summary.invoices")</div><div class="stat-value">@Model.Totals.Count</div></div>
+    <div class="stat-card"><div class="stat-label">@L("rent.summary.billed")</div><div class="stat-value">@Money(Model.Totals.Billed)</div></div>
+    <div class="stat-card"><div class="stat-label">@L("rent.summary.collected")</div><div class="stat-value">@Money(Model.Totals.Paid)</div></div>
+    <div class="stat-card"><div class="stat-label">@L("rent.summary.outstanding")</div><div class="stat-value">@Money(Model.Totals.Outstanding)</div></div>
+</div>
+
+<form method="get" class="card card-body mb-2">
+    <div class="stack-row gap-2 center-y">
+        <div class="form-group">
+            <label class="label" for="q">@L("shared.search")</label>
+            <input class="input" id="q" name="q" value="@f.Query" placeholder="@L("rent.invoices.searchPlaceholder")" maxlength="100" />
+        </div>
+        <div class="form-group">
+            <label class="label" for="status">@L("shared.status")</label>
+            <select class="select" id="status" name="status">
+                <option value="">@L("shared.all")</option>
+                @foreach (var s in Enum.GetValues<RentInvoiceStatus>())
+                {
+                    <option value="@s" selected="@(f.Status == s)">@L("rent.invoiceStatus." + s)</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="label" for="dueFrom">@L("rent.filter.dueFrom")</label>
+            <input class="input" id="dueFrom" name="dueFrom" type="date" value="@(f.DueFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+        </div>
+        <div class="form-group">
+            <label class="label" for="dueTo">@L("rent.filter.dueTo")</label>
+            <input class="input" id="dueTo" name="dueTo" type="date" value="@(f.DueTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+        </div>
+        <label class="check"><input type="checkbox" name="overdue" value="true" checked="@f.OverdueOnly" /> @L("rent.filter.overdueOnly")</label>
+        <button type="submit" class="btn btn-dark">@L("shared.filter")</button>
+        <a class="btn btn-ghost" asp-action="Index">@L("shared.reset")</a>
+    </div>
+</form>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("rent.field.invoiceNo")</th><th>@L("rent.field.property")</th><th>@L("rent.field.tenant")</th>
+                <th>@L("rent.field.dueDate")</th><th>@L("shared.total")</th><th>@L("rent.field.outstanding")</th>
+                <th>@L("shared.status")</th><th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var i in Model.Invoices.Items)
+            {
+                var tenant = i.Lease != null && Model.Tenants.TryGetValue(i.Lease.TenantUserId, out var t) ? t.Name : "-";
+                <tr>
+                    <td>@i.InvoiceNo</td>
+                    <td>@(i.Lease?.Property == null ? "-" : Pick(i.Lease.Property.Title, i.Lease.Property.TitleBn))</td>
+                    <td>@tenant</td>
+                    <td>@Date(i.DueDate, "dd MMM yyyy")</td>
+                    <td>@Money(i.Amount + i.LateFee, i.Currency)</td>
+                    <td>@Money(i.OutstandingAmount, i.Currency)</td>
+                    <td><partial name="~/Views/Shared/Rent/_InvoiceBadge.cshtml" model="i" /></td>
+                    <td class="actions"><a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@i.Id">@L("shared.details")</a></td>
+                </tr>
+            }
+            @if (!Model.Invoices.Items.Any())
+            {
+                <tr><td colspan="8" class="table-empty">@L("rent.invoices.empty")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<partial name="~/Views/Shared/Rent/_Pager.cshtml" model="pager" />

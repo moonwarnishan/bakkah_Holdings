@@ -1,0 +1,56 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadConvertPanelModel
+@using BakkahHolding.Application.Interfaces
+@{
+    var lead = Model.Lead;
+    var canConvert = !Model.Converted && !lead.IsClosed && lead.AnonymizedAt == null && Can(Permissions.Leads.Convert);
+}
+@if (Model.Converted || canConvert)
+{
+    <link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+    <section class="card" id="convert" aria-labelledby="lv-title">
+        <div class="card-body lv-panel">
+            <h2 class="lr-card-title" id="lv-title">@L("leads.insights.convert.title")</h2>
+
+            @if (Model.Converted)
+            {
+                <div class="lv-linked">
+                    <span class="badge badge-success"><i class="bi bi-check2-circle" aria-hidden="true"></i> @L("leads.insights.convert.done")</span>
+                    @if (lead.ConvertedBookingId.HasValue && Can(Permissions.Bookings.View))
+                    {
+                        <a class="btn btn-outline btn-sm" href="/Admin/Bookings/Details/@lead.ConvertedBookingId">@L("leads.insights.convert.openBooking")</a>
+                    }
+                    @if (lead.ConvertedLeaseId.HasValue && Can(Permissions.Leases.View))
+                    {
+                        <a class="btn btn-outline btn-sm" href="/Admin/Leases/Details/@lead.ConvertedLeaseId">@L("leads.insights.convert.openLease")</a>
+                    }
+                    @if (lead.ConvertedServiceRequestId.HasValue && Can(Permissions.Services.Requests))
+                    {
+                        <a class="btn btn-outline btn-sm" href="/Admin/ServiceRequests/Details/@lead.ConvertedServiceRequestId">@L("leads.insights.convert.openService")</a>
+                    }
+                </div>
+                @if (lead.ConvertedAt.HasValue)
+                {
+                    <p class="form-hint mb-0">@L("leads.insights.convert.on", LocalDateTime(lead.ConvertedAt))</p>
+                }
+            }
+            else
+            {
+                <p class="text-muted mb-0">@L("leads.insights.convert.intro")</p>
+                @switch (Model.Account.State)
+                {
+                    case LeadAccountState.Unconfirmed:
+                        <p class="lv-account mb-0">@L("leads.insights.convert.account.unconfirmed")</p>
+                        break;
+                    case LeadAccountState.NoEmail:
+                        <p class="lv-account mb-0">@L("leads.insights.convert.account.noEmail")</p>
+                        break;
+                }
+                <div class="lv-actions">
+                    @if (Can(Permissions.Bookings.Manage)) { <a class="btn btn-primary btn-sm" href="/Admin/LeadConversion/Booking/@lead.Id"><i class="bi bi-bookmark-check" aria-hidden="true"></i> @L("leads.insights.convert.booking")</a> }
+                    @if (Can(Permissions.Leases.Manage)) { <a class="btn btn-primary btn-sm" href="/Admin/LeadConversion/Lease/@lead.Id"><i class="bi bi-key" aria-hidden="true"></i> @L("leads.insights.convert.lease")</a> }
+                    @if (Can(Permissions.Services.Requests)) { <a class="btn btn-primary btn-sm" href="/Admin/LeadConversion/ServiceRequest/@lead.Id"><i class="bi bi-tools" aria-hidden="true"></i> @L("leads.insights.convert.serviceRequest")</a> }
+                </div>
+            }
+        </div>
+    </section>
+}

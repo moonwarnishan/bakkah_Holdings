@@ -1,0 +1,192 @@
+@using BakkahHolding.Web.ViewComponents.Leads
+@using BakkahHolding.Domain.Enums
+@model LeadCommunicationPanelModel
+@{
+    var lead = Model.Lead;
+    var canEdit = Can(Permissions.Leads.Edit);
+    string Camel(string s) => char.ToLowerInvariant(s[0]) + s[1..];
+}
+
+<link rel="stylesheet" href="~/css/modules/leads-comm.css" asp-append-version="true" />
+
+<section class="card lcomm" id="communication" aria-labelledby="lcomm-title">
+    <div class="card-header lcomm-head">
+        <h2 class="h5" id="lcomm-title">@L("leads.comm.title")</h2>
+        <div class="cluster gap-2">
+            @if (Model.TelLink != null)
+            {
+                <a class="btn btn-outline btn-sm" href="@Model.TelLink"><i class="bi bi-telephone" aria-hidden="true"></i> @L("leads.comm.call")</a>
+            }
+            @if (Model.WhatsAppLink != null)
+            {
+                <a class="btn btn-outline btn-sm" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> @L("leads.comm.whatsapp")</a>
+            }
+        </div>
+    </div>
+    <div class="card-body stack gap-3">
+        @if (Model.TelLink == null && Model.WhatsAppLink == null)
+        {
+            <p class="text-muted">@L("leads.comm.noPhone")</p>
+        }
+        else
+        {
+            <p class="text-muted lcomm-hint">@L("leads.comm.manualHint")</p>
+        }
+
+        @if (canEdit)
+        {
+            if (Model.TelLink != null || Model.WhatsAppLink != null)
+            {
+                <div class="cluster gap-2">
+                    <form asp-area="Admin" asp-controller="LeadCommunication" asp-action="Log" method="post">
+                        <input type="hidden" name="LeadId" value="@lead.Id" />
+                        <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                        <input type="hidden" name="Channel" value="call" />
+                        <button type="submit" class="btn btn-ghost btn-sm">@L("leads.comm.iCalled")</button>
+                    </form>
+                    <form asp-area="Admin" asp-controller="LeadCommunication" asp-action="Log" method="post">
+                        <input type="hidden" name="LeadId" value="@lead.Id" />
+                        <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                        <input type="hidden" name="Channel" value="whatsapp" />
+                        <button type="submit" class="btn btn-ghost btn-sm">@L("leads.comm.iMessaged")</button>
+                    </form>
+                </div>
+            }
+
+            <details class="lcomm-box">
+                <summary>@L("leads.comm.logTitle")</summary>
+                <form asp-area="Admin" asp-controller="LeadCommunication" asp-action="Log" method="post" class="lcomm-form">
+                    <input type="hidden" name="LeadId" value="@lead.Id" />
+                    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                    <div class="grid grid-2 gap-3">
+                        <div class="form-group">
+                            <label class="label" for="lcomm-channel">@L("leads.comm.channel")</label>
+                            <select class="select" id="lcomm-channel" name="Channel" required>
+                                <option value="call">@L("leads.comm.channel.call")</option>
+                                <option value="whatsapp">@L("leads.comm.channel.whatsapp")</option>
+                                <option value="meeting">@L("leads.comm.channel.meeting")</option>
+                                <option value="visit">@L("leads.comm.channel.visit")</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="lcomm-direction">@L("leads.comm.direction")</label>
+                            <select class="select" id="lcomm-direction" name="Direction">
+                                <option value="out">@L("leads.comm.direction.out")</option>
+                                <option value="in">@L("leads.comm.direction.in")</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="lcomm-outcome">@L("leads.comm.outcome")</label>
+                            <select class="select" id="lcomm-outcome" name="Outcome">
+                                <option value="">@L("leads.comm.outcome.none")</option>
+                                @foreach (var o in new[] { "connected", "noAnswer", "busy", "leftMessage", "wrongNumber", "interested", "notInterested", "callBack" })
+                                {
+                                    <option value="@o">@L("leads.comm.outcome." + o)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="lcomm-duration">@L("leads.comm.duration")</label>
+                            <input class="input" id="lcomm-duration" type="number" name="DurationMinutes" min="0" max="1440" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="lcomm-note">@L("leads.comm.note")</label>
+                        <textarea class="textarea" id="lcomm-note" name="Note" rows="3" maxlength="2000"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">@L("leads.comm.logSave")</button>
+                </form>
+            </details>
+
+            <details class="lcomm-box" data-lead-email>
+                <summary>@L("leads.comm.emailTitle")</summary>
+                @if (!Model.HasEmail)
+                {
+                    <p class="text-muted">@L("leads.comm.noEmail")</p>
+                }
+                else if (!Model.SmtpConfigured)
+                {
+                    <p class="text-muted">@L("leads.comm.err.smtpOff")</p>
+                }
+                else
+                {
+                    <form asp-area="Admin" asp-controller="LeadCommunication" asp-action="SendEmail" method="post" class="lcomm-form"
+                          data-preview-url="@Url.Action("Preview", "LeadCommunication", new { area = "Admin" })" data-lead-id="@lead.Id"
+                          data-error-text="@L("leads.comm.err.templateNotFound")">
+                        <input type="hidden" name="LeadId" value="@lead.Id" />
+                        <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                        @if (Model.Templates.Count > 0)
+                        {
+                            <div class="form-group">
+                                <label class="label" for="lcomm-template">@L("leads.comm.template")</label>
+                                <select class="select" id="lcomm-template" name="TemplateId" data-template-select>
+                                    <option value="">@L("leads.comm.template.none")</option>
+                                    @foreach (var t in Model.Templates)
+                                    {
+                                        <option value="@t.Id">@t.NameEn</option>
+                                    }
+                                </select>
+                                <span class="form-hint">@L("leads.comm.template.hint")</span>
+                            </div>
+                        }
+                        <div class="form-group">
+                            <label class="label" for="lcomm-subject">@L("leads.comm.subject")</label>
+                            <input class="input" id="lcomm-subject" name="Subject" maxlength="250" required data-email-subject />
+                        </div>
+                        <div class="form-group">
+                            <label class="label" for="lcomm-body">@L("leads.comm.body")</label>
+                            <textarea class="textarea" id="lcomm-body" name="Body" rows="8" maxlength="20000" required data-email-body></textarea>
+                            <span class="form-hint">@L("leads.comm.aiHint")</span>
+                        </div>
+                        <p class="text-muted lcomm-hint" data-preview-error hidden></p>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send" aria-hidden="true"></i> @L("leads.comm.send")</button>
+                    </form>
+                }
+            </details>
+        }
+
+        <div>
+            <h3 class="h6">@L("leads.comm.recent")</h3>
+            @if (Model.Recent.Count == 0)
+            {
+                <p class="text-muted">@L("leads.comm.recentEmpty")</p>
+            }
+            else
+            {
+                <ul class="lcomm-list">
+                    @foreach (var a in Model.Recent)
+                    {
+                        <li class="lcomm-item">
+                            <div class="lcomm-item-top">
+                                <span class="badge badge-neutral">@L("leads.activity." + Camel(a.Type.ToString()))</span>
+                                @if (a.Direction == LeadActivityDirection.Inbound)
+                                {
+                                    <span class="badge badge-info">@L("leads.comm.direction.in")</span>
+                                }
+                                else if (a.Direction == LeadActivityDirection.Outbound)
+                                {
+                                    <span class="badge badge-primary">@L("leads.comm.direction.out")</span>
+                                }
+                                <span class="text-muted">@LocalDateTime(a.OccurredAt)</span>
+                                @if (!string.IsNullOrEmpty(a.ActorName))
+                                {
+                                    <span class="text-muted">- @a.ActorName</span>
+                                }
+                            </div>
+                            @if (!string.IsNullOrEmpty(a.Title))
+                            {
+                                <div class="lcomm-item-title">@a.Title</div>
+                            }
+                            @if (!string.IsNullOrEmpty(a.Body))
+                            {
+                                <div class="lcomm-item-body">@a.Body</div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</section>
+
+<script src="~/js/modules/leads-comm.js" asp-append-version="true"></script>

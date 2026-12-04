@@ -1,0 +1,48 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadReportAgingModel
+@using BakkahHolding.Web.Models.Leads.Insights
+@{
+    ViewData["Title"] = L("leads.insights.aging.title");
+    var chart = Model.Buckets.Select((b, i) => new LeadChartItem(L(b.LabelKey), b.Count, Num(b.Count), i >= 4 ? "danger" : i >= 2 ? "warning" : "info")).ToList();
+    var total = Model.Buckets.Sum(b => b.Count);
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header"><h1>@L("leads.insights.reports.title")</h1></div>
+
+<partial name="~/Views/Shared/Leads/_ReportTabs.cshtml" model="Model" />
+<partial name="~/Views/Shared/Leads/_ReportFilter.cshtml" model="Model" />
+
+<p class="text-muted">@L("leads.insights.aging.hint")</p>
+<div class="lr-grid">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="lr-card-title">@L("leads.insights.aging.title")</h2>
+            <partial name="~/Views/Shared/Leads/_BarChart.cshtml" model='new LeadBarChartModel(L("leads.insights.aging.title"), chart)' />
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <caption class="sr-only">@L("leads.insights.aging.title")</caption>
+            <thead>
+                <tr>
+                    <th scope="col">@L("leads.insights.col.age")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.openLeads")</th>
+                    <th scope="col" class="lr-num">@L("leads.insights.col.share")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.Buckets)
+                {
+                    <tr>
+                        <td>@L(b.LabelKey)</td>
+                        <td class="lr-num">@Num(b.Count)</td>
+                        <td class="lr-num">@Num(total == 0 ? 0m : Math.Round(b.Count * 100m / total, 1), 1)%</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><th scope="row">@L("shared.total")</th><td class="lr-num">@Num(total)</td><td></td></tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

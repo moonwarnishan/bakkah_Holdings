@@ -1,0 +1,201 @@
+@model BakkahHolding.Web.ViewModels.Payments.PaymentDetailsViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    var p = Model.Payment;
+    ViewData["Title"] = L("payments.details.title") + " " + p.TranId;
+}
+
+<link rel="stylesheet" href="~/css/modules/payments.css" asp-append-version="true" />
+
+@await Html.PartialAsync("_PaymentsFlash")
+
+<div class="page-header">
+    <div>
+        <h1>@L("payments.details.title")</h1>
+        <p class="pay-mono">@p.TranId</p>
+    </div>
+    <div class="cluster">
+        @await Html.PartialAsync("_PaymentStatusBadge", p.Status)
+        <a class="btn btn-outline btn-sm" asp-action="Index">@L("shared.back")</a>
+        @if (Can("payments.manage") && p.Method == PaymentMethod.SslCommerz && p.Status is PaymentStatus.Pending or PaymentStatus.Failed or PaymentStatus.Cancelled or PaymentStatus.Expired)
+        {
+            <form asp-action="Query" asp-route-id="@p.Id" method="post" class="pay-inline-form">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-arrow-repeat"></i> @L("payments.details.queryGateway")</button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (p.Status == PaymentStatus.Review)
+{
+    <div class="alert alert-warning" role="alert">
+        <strong>@L("payments.details.reviewTitle")</strong> - @L("payments.details.reviewHelp")
+        @if (!string.IsNullOrEmpty(p.FailureReason))
+        {
+            <div class="pay-wrap">@p.FailureReason</div>
+        }
+    </div>
+    @if (Can("payments.manage"))
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <form method="post" class="stack">
+                    @Html.AntiForgeryToken()
+                    <div class="form-group">
+                        <label class="label" for="reviewNote">@L("payments.field.note")</label>
+                        <textarea class="textarea" id="reviewNote" name="Note" maxlength="1000"></textarea>
+                    </div>
+                    <div class="cluster">
+                        <button type="submit" class="btn btn-primary" asp-action="Approve" asp-route-id="@p.Id">@L("payments.details.approve")</button>
+                        <button type="submit" class="btn btn-danger" asp-action="RejectReview" asp-route-id="@p.Id">@L("payments.details.reject")</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}
+
+<div class="pay-two">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="pay-section-title">@L("payments.details.summary")</h2>
+            <dl class="kv">
+                <dt>@L("shared.amount")</dt><dd class="pay-amount">@Money(p.Amount, p.Currency)</dd>
+                <dt>@L("payments.field.purpose")</dt><dd>@L("payments.purpose." + p.PurposeType.ToString().ToLowerInvariant()) #@p.PurposeRefId</dd>
+                <dt>@L("payments.field.method")</dt><dd>@L("payments.method." + p.Method.ToString().ToLowerInvariant())</dd>
+                <dt>@L("shared.description")</dt><dd class="pay-wrap">@(p.Description ?? "-")</dd>
+                <dt>@L("shared.createdAt")</dt><dd>@LocalDateTime(p.CreatedAt)</dd>
+                <dt>@L("payments.field.paidAt")</dt><dd>@(p.PaidAt.HasValue ? LocalDateTime(p.PaidAt.Value) : "-")</dd>
+                <dt>@L("payments.field.expiresAt")</dt><dd>@(p.ExpiresAt.HasValue ? LocalDateTime(p.ExpiresAt.Value) : "-")</dd>
+                <dt>@L("payments.field.lastChecked")</dt><dd>@(p.LastCheckedAt.HasValue ? LocalDateTime(p.LastCheckedAt.Value) : "-")</dd>
+                @if (!string.IsNullOrEmpty(p.FailureReason) && p.Status != PaymentStatus.Review)
+                {
+                    <dt>@L("payments.field.failure")</dt><dd class="pay-wrap">@p.FailureReason</dd>
+                }
+            </dl>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <h2 class="pay-section-title">@L("payments.details.customer")</h2>
+            <dl class="kv">
+                <dt>@L("shared.name")</dt><dd class="pay-wrap">@(p.CustomerName ?? "-")</dd>
+                <dt>@L("shared.email")</dt><dd class="pay-wrap">@(p.CustomerEmail ?? "-")</dd>
+                <dt>@L("shared.phone")</dt><dd>@(p.CustomerPhone ?? "-")</dd>
+            </dl>
+            @if (p.Method == PaymentMethod.SslCommerz)
+            {
+                <h2 class="pay-section-title">@L("payments.details.gateway")</h2>
+                <dl class="kv">
+                    <dt>@L("payments.field.gatewayStatus")</dt><dd>@(p.GatewayStatus ?? "-")</dd>
+                    <dt>val_id</dt><dd class="pay-mono">@(p.ValId ?? "-")</dd>
+                    <dt>bank_tran_id</dt><dd class="pay-mono">@(p.BankTranId ?? "-")</dd>
+                    <dt>@L("payments.field.cardType")</dt><dd>@(p.CardType ?? "-")</dd>
+                    <dt>@L("payments.field.storeAmount")</dt><dd>@(p.StoreAmount.HasValue ? Money(p.StoreAmount.Value, p.Currency) : "-")</dd>
+                    <dt>@L("payments.field.risk")</dt><dd>@(p.RiskLevel.HasValue ? (p.RiskLevel == 1 ? L("payments.risk.risky") : L("payments.risk.safe")) : "-")@(string.IsNullOrEmpty(p.RiskTitle) ? "" : " (" + p.RiskTitle + ")")</dd>
+                    <dt>@L("payments.field.callbacks")</dt><dd>@p.CallbackCount</dd>
+                </dl>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.BankTransfer != null)
+{
+    var bt = Model.BankTransfer;
+    <h2 class="pay-section-title">@L("payments.details.bankTransfer")</h2>
+    <div class="card">
+        <div class="card-body cluster between">
+            <div>
+                <div class="fw-semibold pay-wrap">@bt.ReferenceNo</div>
+                <div class="pay-note">@L("payments.bank.status." + bt.Status.ToString().ToLowerInvariant())</div>
+            </div>
+            <a class="btn btn-outline btn-sm" asp-controller="BankTransfers" asp-action="Details" asp-route-id="@bt.Id">@L("shared.details")</a>
+        </div>
+    </div>
+}
+
+<h2 class="pay-section-title">@L("payments.details.ledger")</h2>
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("shared.date")</th>
+                <th>@L("payments.field.entry")</th>
+                <th>@L("payments.field.direction")</th>
+                <th>@L("shared.amount")</th>
+                <th>@L("shared.notes")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Ledger.Count == 0)
+            {
+                <tr><td colspan="5" class="table-empty">@L("payments.ledger.empty")</td></tr>
+            }
+            @foreach (var e in Model.Ledger)
+            {
+                <tr>
+                    <td class="nowrap">@LocalDateTime(e.CreatedAt)</td>
+                    <td>@L("payments.ledger.type." + e.EntryType.ToString().ToLowerInvariant())</td>
+                    <td class="@(e.Direction == LedgerDirection.Credit ? "pay-credit" : e.Direction == LedgerDirection.Debit ? "pay-debit" : "")">@L("payments.ledger.direction." + e.Direction.ToString().ToLowerInvariant())</td>
+                    <td class="pay-amount">@Money(e.Amount, e.Currency)</td>
+                    <td class="pay-wrap">@e.Note</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="pay-section-title">@L("payments.details.refunds")</h2>
+@if (Model.Refunds.Count > 0)
+{
+    <div class="table-wrap mb-2">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>@L("shared.date")</th>
+                    <th>@L("shared.amount")</th>
+                    <th>@L("shared.status")</th>
+                    <th>@L("payments.field.reason")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Refunds)
+                {
+                    <tr>
+                        <td class="nowrap">@LocalDateTime(r.CreatedAt)</td>
+                        <td class="pay-amount">@Money(r.Amount, r.Currency)</td>
+                        <td>@L("payments.refund.status." + r.Status.ToString().ToLowerInvariant())</td>
+                        <td class="pay-wrap">@r.Reason</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <p class="pay-note">@L("payments.refund.none")</p>
+}
+
+@if (Can("payments.refund") && Model.RefundableAmount > 0m)
+{
+    <div class="card mt-2">
+        <div class="card-body">
+            <form asp-action="Refund" asp-route-id="@p.Id" method="post" class="stack">
+                <p class="pay-note">@L("payments.refund.help", Money(Model.RefundableAmount, p.Currency))</p>
+                <div class="pay-two">
+                    <div class="form-group">
+                        <label class="label" for="refundAmount">@L("shared.amount")</label>
+                        <input class="input" id="refundAmount" name="Amount" type="number" step="0.01" min="0.01" max="@Model.RefundableAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" value="@Model.RefundableAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="refundReason">@L("payments.field.reason")</label>
+                        <input class="input" id="refundReason" name="Reason" maxlength="1000" />
+                    </div>
+                </div>
+                <div><button type="submit" class="btn btn-danger">@L("payments.refund.record")</button></div>
+            </form>
+        </div>
+    </div>
+}

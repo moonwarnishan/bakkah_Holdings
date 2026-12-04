@@ -1,0 +1,8 @@
+{
+  "gaps.imap.password.sameAsSmtp": "Blank = same as SMTP password",
+  "gaps.smtp.password.keep": "Leave blank to keep the saved password.",
+  "gaps.smtp.password.set": "Saved (encrypted). Leave blank to keep.",
+  "gaps.smtp.warn.action": "Configure email now",
+  "gaps.smtp.warn.body": "SMTP is not configured, so the site cannot send emails: password resets, email verification, contact replies and rent reminders are being skipped. Set it up and use \"Send test email\" to confirm.",
+  "gaps.smtp.warn.title": "Email sending is not configured"
+}

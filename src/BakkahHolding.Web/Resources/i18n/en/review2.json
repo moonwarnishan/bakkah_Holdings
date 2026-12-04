@@ -1,0 +1,7 @@
+{
+  "booking.error.paymentInFlight": "A payment for this booking is still being processed. Please wait for it to finish before cancelling.",
+  "booking.error.belowGatewayMin": "The remaining balance is below the minimum online payment. Please pay it by bank transfer or contact us.",
+  "services.err.paymentPending": "A payment for this request is still pending, so the quote cannot be changed yet.",
+  "rent.error.cannotVoidPending": "A payment for this invoice is still pending, so it cannot be voided.",
+  "payments.error.transferDate": "The transfer date cannot be in the future or more than a year ago."
+}

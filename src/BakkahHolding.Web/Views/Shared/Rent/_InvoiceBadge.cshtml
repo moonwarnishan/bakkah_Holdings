@@ -1,0 +1,12 @@
+@model BakkahHolding.Domain.Entities.RentInvoice
+@{
+    var cls = Model.Status switch
+    {
+        BakkahHolding.Domain.Enums.RentInvoiceStatus.Paid => "badge-success",
+        BakkahHolding.Domain.Enums.RentInvoiceStatus.PartiallyPaid => "badge-info",
+        BakkahHolding.Domain.Enums.RentInvoiceStatus.Overdue => "badge-danger",
+        BakkahHolding.Domain.Enums.RentInvoiceStatus.Void => "badge-neutral",
+        _ => "badge-warning"
+    };
+}
+<span class="badge @cls">@L("rent.invoiceStatus." + Model.Status)</span>

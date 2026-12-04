@@ -1,0 +1,107 @@
+@model ThemeFormViewModel
+@{
+    ViewData["Title"] = L("settings.theme.title");
+    var hexPattern = new System.Text.RegularExpressions.Regex("^#[0-9a-fA-F]{6}$");
+
+    void Column(string mode, string headingKey)
+    {
+        <section class="card">
+            <div class="card-header"><h2 class="card-title h4">@L(headingKey)</h2></div>
+            <div class="card-body stack gap-2">
+                @foreach (var token in Model.Tokens)
+                {
+                    var key = mode == "light" ? SettingKeys.Theme.Light(token.Name) : SettingKeys.Theme.Dark(token.Name);
+                    var id = "t_" + mode + "_" + token.Name;
+                    var value = Model.Value(key);
+                    var def = mode == "light" ? token.LightDefault : token.DarkDefault;
+                    var error = Model.Error(key);
+                    <div class="form-group sc-token">
+                        <label class="label" for="@id">@Pick(token.LabelEn, token.LabelBn) <code class="sc-var">@token.CssVar</code></label>
+                        <div class="color-field">
+                            <input type="color" data-sc-color-for="@id" value="@(hexPattern.IsMatch(value) ? value : "#000000")" aria-label="@Pick(token.LabelEn, token.LabelBn)" />
+                            <input class="input @(error != null ? "is-invalid" : "")" type="text" id="@id" name="@key" value="@value" maxlength="64"
+                                   data-sc-theme-input data-mode="@mode" data-css-var="@token.CssVar" data-default="@def" />
+                            <button type="button" class="btn btn-ghost btn-sm" data-sc-reset-field="@id" title="@L("settings.theme.resetField")"><i class="bi bi-arrow-counterclockwise"></i></button>
+                        </div>
+                        @if (error != null) { <p class="form-error" role="alert">@error</p> }
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    void Preview(string mode, string labelKey)
+    {
+        <div class="sc-theme-preview" data-sc-theme-preview="@mode">
+            <div class="sc-pv-header"><strong>@Pick(Site.Branding.SiteName)</strong><span class="sc-pv-nav">@L("settings.theme.pvNav")</span></div>
+            <div class="sc-pv-body">
+                <p class="sc-pv-eyebrow">@L("settings.theme.pvEyebrow")</p>
+                <h3 class="sc-pv-title">@L("settings.theme.pvTitle")</h3>
+                <p class="sc-pv-muted">@L("settings.theme.pvText")</p>
+                <div class="sc-pv-card">
+                    <span>@L("settings.theme.pvCard")</span>
+                    <span class="sc-pv-badges"><i class="sc-pv-ok"></i><i class="sc-pv-warn"></i><i class="sc-pv-bad"></i><i class="sc-pv-info"></i></span>
+                </div>
+                <span class="sc-pv-btn">@L("settings.theme.pvButton")</span>
+            </div>
+            <div class="sc-pv-footer">@L("settings.theme.pvFooter")</div>
+            <span class="sc-pv-label">@L(labelKey)</span>
+        </div>
+    }
+}
+<partial name="_Assets" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("settings.eyebrow")</p>
+        <h1 class="h2">@L("settings.theme.title")</h1>
+        <p class="text-muted">@L("settings.theme.desc")</p>
+    </div>
+</div>
+
+<partial name="_SettingsNav" />
+
+@if (Model.Errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-circle"></i> @L("settings.fixErrors")</div>
+}
+
+<div class="sc-previews" aria-label="@L("settings.theme.preview")">
+    @{ Preview("light", "settings.theme.light"); }
+    @{ Preview("dark", "settings.theme.dark"); }
+</div>
+
+<form method="post" asp-area="Admin" asp-controller="SiteSettings" asp-action="Theme" class="stack gap-3" id="sc-theme-form">
+    <div class="grid grid-2">
+        @{ Column("light", "settings.theme.light"); }
+        @{ Column("dark", "settings.theme.dark"); }
+    </div>
+
+    <section class="card">
+        <div class="card-header"><h2 class="card-title h4">@L("settings.theme.fontSection")</h2></div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="label" for="t_font">@L("settings.theme.fontFamily")</label>
+                <input class="input @(Model.Error(SettingKeys.Theme.FontFamily) != null ? "is-invalid" : "")" id="t_font" type="text" name="@SettingKeys.Theme.FontFamily"
+                       value="@Model.Value(SettingKeys.Theme.FontFamily)" maxlength="120" data-default="@SettingsDefaults.ValueOf(SettingKeys.Theme.FontFamily)" />
+                <p class="form-hint">@L("settings.theme.fontHint")</p>
+                @if (Model.Error(SettingKeys.Theme.FontFamily) != null) { <p class="form-error" role="alert">@Model.Error(SettingKeys.Theme.FontFamily)</p> }
+            </div>
+        </div>
+    </section>
+
+    <div class="cluster gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> @L("shared.saveChanges")</button>
+        <button type="button" class="btn btn-outline" data-sc-reset-theme-form><i class="bi bi-arrow-counterclockwise"></i> @L("settings.theme.resetForm")</button>
+        <a class="btn btn-ghost" asp-area="Admin" asp-controller="SiteSettings" asp-action="Index">@L("shared.cancel")</a>
+    </div>
+</form>
+
+<form method="post" asp-area="Admin" asp-controller="SiteSettings" asp-action="ThemeReset" class="mt-3" data-sc-confirm="@L("settings.theme.resetConfirm")">
+    <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-arrow-repeat"></i> @L("settings.theme.resetSaved")</button>
+    <span class="form-hint">@L("settings.theme.resetHint")</span>
+</form>
+
+@section Scripts {
+    <script src="~/js/modules/settings-cms.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,83 @@
+@model IReadOnlyList<BakkahHolding.Domain.Entities.TeamGroup>
+@{
+    ViewData["Title"] = L("team.admin.groups.title");
+    var counts = (Dictionary<int, int>)ViewBag.MemberCounts;
+}
+
+<div class="page-header between center-y">
+    <div>
+        <h1 class="h3">@L("team.admin.groups.title")</h1>
+        <p class="text-muted">@L("team.admin.groups.subtitle")</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> @L("team.admin.groups.add")</a>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>@L("team.admin.field.name")</th>
+                    <th>@L("team.admin.field.slug")</th>
+                    <th>@L("team.admin.field.members")</th>
+                    <th>@L("team.admin.field.sortOrder")</th>
+                    <th>@L("team.admin.field.status")</th>
+                    <th class="actions">@L("team.admin.action.actions")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="table-empty">@L("team.admin.groups.empty")</td></tr>
+                }
+                @foreach (var g in Model)
+                {
+                    var memberCount = counts.TryGetValue(g.Id, out var c) ? c : 0;
+                    <tr>
+                        <td><strong>@g.NameEn</strong>@if (!string.IsNullOrWhiteSpace(g.NameBn)) { <div class="text-muted">@g.NameBn</div> }</td>
+                        <td>@g.Slug</td>
+                        <td><a asp-controller="TeamMembers" asp-action="Index" asp-route-groupId="@g.Id">@memberCount</a></td>
+                        <td>@g.SortOrder</td>
+                        <td>
+                            @if (g.IsActive)
+                            {
+                                <span class="badge badge-success">@L("team.admin.status.active")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-neutral">@L("team.admin.status.hidden")</span>
+                            }
+                        </td>
+                        <td class="actions">
+                            <a asp-action="Edit" asp-route-id="@g.Id" class="btn btn-outline btn-sm">@L("team.admin.action.edit")</a>
+                            <button type="button" class="btn btn-danger btn-sm" data-modal-open="del-@g.Id">@L("team.admin.action.delete")</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@foreach (var g in Model)
+{
+    <div class="modal" id="del-@g.Id" role="dialog" aria-modal="true" aria-labelledby="del-title-@g.Id">
+        <div class="modal-backdrop" data-modal-close></div>
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 class="modal-title" id="del-title-@g.Id">@L("team.admin.action.delete")</h2>
+                <button type="button" class="modal-close" data-modal-close aria-label="@L("team.admin.action.cancel")">&times;</button>
+            </div>
+            <form asp-action="Delete" asp-route-id="@g.Id" method="post">
+                <div class="modal-body">
+                    <p>@L("team.admin.groups.deleteConfirm")</p>
+                    <p><strong>@g.Name(Lang)</strong></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-modal-close>@L("team.admin.action.cancel")</button>
+                    <button type="submit" class="btn btn-danger">@L("team.admin.action.delete")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

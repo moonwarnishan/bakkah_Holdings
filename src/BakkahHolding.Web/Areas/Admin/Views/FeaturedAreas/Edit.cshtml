@@ -1,0 +1,65 @@
+@model BakkahHolding.Domain.Entities.FeaturedArea
+@{
+    ViewData["Title"] = L("legacy.edit-featured-area");
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-featured-areas")
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">@L("legacy.edit-featured-area")</h6></div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.name") <span class="text-danger">*</span></label>
+                        <input asp-for="Name" class="form-control" required />
+                        <label class="form-label mt-2">@L("admin.field.nameBn")</label>
+                        <input asp-for="NameBn" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.description")</label>
+                        <input asp-for="Description" class="form-control" />
+                        <label class="form-label mt-2">@L("admin.field.descriptionBn")</label>
+                        <input asp-for="DescriptionBn" class="form-control" />
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.property-count")</label>
+                            <input asp-for="PropertyCount" class="form-control" type="number" min="0" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.display-order")</label>
+                            <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.image")</label>
+                        @if (!string.IsNullOrEmpty(Model.Image))
+                        {
+                            <div class="mb-2">
+                                <img src="@Model.Image" alt="@Model.Name" class="rounded" style="max-height:120px; max-width:100%; object-fit:cover;">
+                            </div>
+                        }
+                        <input type="file" name="image" class="form-control" accept="image/*" />
+                        <small class="text-muted">@L("legacy.leave-empty-to-keep-current-image-will-be-converte")</small>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                            <label class="form-check-label">@L("legacy.active")</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>@L("legacy.save-changes")
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

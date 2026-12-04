@@ -1,0 +1,59 @@
+@model FAQ
+@{
+    ViewData["Title"] = L("legacy.edit-faq");
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-faqs")
+    </a>
+</div>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.faq-details")</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.question") <span class="text-danger">*</span></label>
+                        <input asp-for="Question" class="form-control" required />
+                        <label class="form-label mt-2">@L("admin.field.questionBn")</label>
+                        <input asp-for="QuestionBn" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.answer")</label>
+                        <textarea asp-for="Answer" class="form-control" rows="8"></textarea>
+                        <label class="form-label mt-2">@L("admin.field.answerBn")</label>
+                        <textarea asp-for="AnswerBn" class="form-control" rows="4"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.options")</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.category")</label>
+                        <select asp-for="CategoryId" class="form-select" asp-items="@(ViewBag.Categories as SelectList)">
+                            <option value="">@L("legacy.no-category")</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.order")</label>
+                        <input asp-for="Order" class="form-control" type="number" />
+                    </div>
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-check-lg me-2"></i>@L("legacy.update-faq")
+            </button>
+        </div>
+    </div>
+</form>

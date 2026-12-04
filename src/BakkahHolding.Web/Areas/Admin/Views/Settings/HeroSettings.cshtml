@@ -1,0 +1,277 @@
+@model BakkahHolding.Application.Interfaces.HeroMediaSettings
+@using BakkahHolding.Application.Interfaces
+@{
+    ViewData["Title"] = L("legacy.hero-settings");
+    var effective = Model.EffectiveMode;
+    var defaultImage = "/assets/img/defaults/hero-default.jpg";
+}
+
+<div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+        <a asp-controller="SiteSettings" asp-action="Index" class="btn btn-outline-secondary btn-sm mb-2">
+            <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-settings")
+        </a>
+        <h4 class="mb-1">@L("legacy.home-page-hero")</h4>
+        <p class="text-muted mb-0">@L("legacy.choose-what-appears-behind-the-headline-on-the-hom")</p>
+    </div>
+    <a href="/" target="_blank" class="btn btn-outline-primary btn-sm"><i class="bi bi-box-arrow-up-right me-1"></i>@L("legacy.view-home-page")</a>
+</div>
+
+@if (effective != Model.Mode)
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        <strong>@(Model.Mode == HeroMediaSettings.ModeVideo ? "Video" : "Slideshow")</strong> is selected but
+        @(Model.Mode == HeroMediaSettings.ModeVideo ? "no video has been uploaded" : "there are no slides yet") —
+        visitors currently see the single background image.
+    </div>
+}
+
+<!-- 1. Display mode -->
+<div class="card mb-4">
+    <div class="card-header"><h6 class="mb-0"><i class="bi bi-display me-2"></i>@L("legacy.1-display-mode")</h6></div>
+    <div class="card-body">
+        <form asp-action="HeroDisplay" method="post" id="heroDisplayForm">
+            <div class="row g-3 mb-4">
+                @foreach (var option in new[]
+                {
+                    (Value: HeroMediaSettings.ModeImage, Icon: "bi-image", Title: "Single image", Text: "One full-width photo with a slow cinematic zoom."),
+                    (Value: HeroMediaSettings.ModeSlideshow, Icon: "bi-images", Title: "Slideshow", Text: $"Up to 10 photos that cross-fade automatically ({Model.Slides.Count} uploaded)."),
+                    (Value: HeroMediaSettings.ModeVideo, Icon: "bi-camera-reels", Title: "Video", Text: string.IsNullOrEmpty(Model.VideoPath) ? "A muted looping background video (none uploaded yet)." : "A muted looping background video (uploaded).")
+                })
+                {
+                    <div class="col-md-4">
+                        <label class="hero-mode-card w-100 h-100 @(Model.Mode == option.Value ? "selected" : "")">
+                            <input type="radio" name="mode" value="@option.Value" class="d-none" @(Model.Mode == option.Value ? "checked" : "") />
+                            <span class="hero-mode-icon"><i class="bi @option.Icon"></i></span>
+                            <span class="fw-semibold d-block mt-2">@option.Title</span>
+                            <small class="text-muted d-block">@option.Text</small>
+                            @if (effective == option.Value)
+                            {
+                                <span class="badge bg-success mt-2"><i class="bi bi-broadcast me-1"></i>@L("legacy.live-now")</span>
+                            }
+                        </label>
+                    </div>
+                }
+            </div>
+
+            <div class="row g-4 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label d-flex justify-content-between">
+                        <span>@L("legacy.overlay-darkness")</span><strong id="overlayValue">@Model.OverlayPercent%</strong>
+                    </label>
+                    <input type="range" class="form-range" name="overlayPercent" id="overlayRange" min="0" max="90" step="5" value="@Model.OverlayPercent" />
+                    <small class="text-muted">Darker = headline easier to read. 60–75% suits most photos.</small>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">@L("legacy.seconds-per-slide")</label>
+                    <input type="number" class="form-control" name="slideIntervalSeconds" min="3" max="30" value="@Model.SlideIntervalSeconds" />
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" name="kenBurns" value="true" id="kenBurns" @(Model.KenBurns ? "checked" : "") />
+                        <input type="hidden" name="kenBurns" value="false" />
+                        <label class="form-check-label" for="kenBurns">@L("legacy.slow-zoom-effect-on-images")</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-2"></i>@L("legacy.save-display-settings")</button>
+                </div>
+            </div>
+
+            <!-- live preview of image + overlay -->
+            <div class="hero-preview mt-4" id="heroPreview"
+                 data-bg="@(Model.EffectiveMode == HeroMediaSettings.ModeSlideshow ? Model.Slides[0].Image : (Model.BackgroundImage ?? defaultImage))">
+                <div class="hero-preview-overlay" id="heroPreviewOverlay" data-opacity="@((Model.OverlayPercent / 100.0).ToString(System.Globalization.CultureInfo.InvariantCulture))"></div>
+                <div class="hero-preview-text">
+                    <div class="small text-uppercase hero-preview-eyebrow">@L("admin.preview")</div>
+                    <div class="h3 text-white mb-0 hero-preview-heading">@L("admin.hero.previewHeading")</div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- 2. Single image -->
+    <div class="col-xl-4">
+        <div class="card h-100">
+            <div class="card-header"><h6 class="mb-0"><i class="bi bi-image me-2"></i>@L("legacy.2-single-image")</h6></div>
+            <div class="card-body">
+                <img src="@(Model.BackgroundImage ?? defaultImage)" alt="@L("legacy.hero-background")" class="img-fluid rounded mb-2 hero-single-img" />
+                <p class="small text-muted mb-3">
+                    @if (string.IsNullOrEmpty(Model.BackgroundImage))
+                    {
+                        <span><i class="bi bi-info-circle me-1"></i>@L("legacy.no-image-uploaded-the-built-in-default-photo-is-sh")</span>
+                    }
+                    else
+                    {
+                        <span>@L("legacy.also-used-as-the-fallback-for-the-slideshow-and-vi")</span>
+                    }
+                </p>
+                <form asp-action="HeroSettings" method="post" enctype="multipart/form-data">
+                    <input type="file" name="heroImage" class="form-control mb-2" accept="image/*" required />
+                    <small class="text-muted d-block mb-3">@L("legacy.converted-to-webp-automatically-best-1920-1080-or")</small>
+                    <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-upload me-2"></i>@L("legacy.upload-image")</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Slideshow -->
+    <div class="col-xl-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-images me-2"></i>@L("legacy.3-slideshow")</h6>
+                <span class="badge bg-light text-dark border">@L("legacy.0-10-slides", (object?)(Model.Slides.Count))</span>
+            </div>
+            <div class="card-body">
+                <form asp-action="HeroSlidesUpload" method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 mb-3">
+                    <input type="file" name="slides" class="form-control flex-grow-1 hero-upload-input" accept="image/*" multiple required />
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>@L("legacy.add-slides")</button>
+                    <small class="text-muted w-100">@L("legacy.you-can-select-several-images-at-once-landscape-19")</small>
+                </form>
+
+                @if (Model.Slides.Any())
+                {
+                    <form asp-action="HeroSlidesSave" method="post" id="slidesForm">
+                        <div class="list-group mb-3" id="slideList">
+                            @for (var i = 0; i < Model.Slides.Count; i++)
+                            {
+                                var slide = Model.Slides[i];
+                                <div class="list-group-item slide-row">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-auto d-flex flex-column gap-1">
+                                            <button type="button" class="btn btn-sm btn-light" data-move="up" title="@L("legacy.move-up")"><i class="bi bi-chevron-up"></i></button>
+                                            <button type="button" class="btn btn-sm btn-light" data-move="down" title="@L("legacy.move-down")"><i class="bi bi-chevron-down"></i></button>
+                                        </div>
+                                        <div class="col-auto">
+                                            <img src="@slide.Image" alt="Slide @(i + 1)" class="rounded hero-slide-thumb" />
+                                        </div>
+                                        <div class="col">
+                                            <input type="hidden" name="slides[@i].Image" value="@slide.Image" />
+                                            <input type="hidden" name="slides[@i].Order" value="@i" class="slide-order" />
+                                            <input type="text" name="slides[@i].Caption" value="@slide.Caption" maxlength="120" class="form-control form-control-sm mb-1" placeholder="@L("admin.ph.heroCaption")" />
+                                            <input type="text" name="slides[@i].Link" value="@slide.Link" class="form-control form-control-sm" placeholder="@L("admin.ph.heroCaptionLink")" />
+                                        </div>
+                                        <div class="col-auto">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="slides[@i].Remove" value="true" id="remove@(i)" />
+                                                <label class="form-check-label small text-danger" for="remove@(i)">@L("legacy.remove")</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-2"></i>@L("legacy.save-slides")</button>
+                    </form>
+                }
+                else
+                {
+                    <div class="p-4 bg-light rounded text-center text-muted">
+                        <i class="bi bi-images fs-2 d-block mb-2"></i>@L("legacy.no-slides-yet-add-a-few-images-above-then-choose-s")
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Video -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0"><i class="bi bi-camera-reels me-2"></i>@L("legacy.4-background-video")</h6></div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-lg-6">
+                        @if (!string.IsNullOrEmpty(Model.VideoPath))
+                        {
+                            <video src="@Model.VideoPath" poster="@(Model.VideoPoster ?? Model.BackgroundImage ?? defaultImage)" class="w-100 rounded bg-dark hero-video-preview" controls muted playsinline preload="metadata"></video>
+                            <form asp-action="HeroVideoRemove" method="post" class="mt-2" data-confirm="@L("legacy.remove-the-hero-video-and-its-poster")">
+                                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>@L("legacy.remove-video")</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="p-4 bg-light rounded text-center text-muted h-100 d-flex flex-column justify-content-center">
+                                <i class="bi bi-camera-reels fs-2 d-block mb-2"></i>@L("legacy.no-video-uploaded")
+                            </div>
+                        }
+                    </div>
+                    <div class="col-lg-6">
+                        <form asp-action="HeroVideoUpload" method="post" enctype="multipart/form-data">
+                            <label class="form-label">@L("legacy.video-file-mp4-or-webm-max-80-mb")</label>
+                            <input type="file" name="video" class="form-control mb-3" accept="video/mp4,video/webm" />
+                            <label class="form-label">@L("legacy.poster-image-shown-while-loading-and-on-data-saver")</label>
+                            <input type="file" name="poster" class="form-control mb-2" accept="image/*" />
+                            <ul class="small text-muted ps-3 mb-3">
+                                <li>Plays muted and looped behind the headline; no sound is ever played.</li>
+                                <li>@L("legacy.tip-10-30-s-1920-1080-h-264-mp4-around-5-8-mbps-ke")</li>
+                                <li>@L("legacy.the-video-file-is-stored-on-this-server-no-externa")</li>
+                            </ul>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-upload me-2"></i>@L("legacy.upload")</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style asp-add-nonce="true">
+    .hero-mode-card { display: block; cursor: pointer; padding: 18px; border: 2px solid var(--border-strong); border-radius: var(--radius); transition: border-color .2s, box-shadow .2s, transform .2s; }
+    .hero-mode-card:hover { border-color: var(--ink-soft); transform: translateY(-2px); }
+    .hero-mode-card.selected { border-color: var(--primary); box-shadow: var(--shadow-md); }
+    .hero-mode-icon { width: 44px; height: 44px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; color: var(--ink); background: var(--surface-alt); }
+    .hero-mode-card.selected .hero-mode-icon { background: var(--primary); color: var(--primary-contrast); }
+    .hero-preview { position: relative; height: 220px; border-radius: var(--radius); background-size: cover; background-position: center; overflow: hidden; }
+    .hero-preview-overlay { position: absolute; inset: 0; background: linear-gradient(100deg, var(--footer-bg) 0%, var(--ink) 55%, transparent 100%); }
+    .hero-preview-text { position: absolute; inset-inline: 28px; bottom: 26px; }
+    .hero-preview-eyebrow { letter-spacing: .2em; color: var(--primary); font-weight: 600; }
+    .hero-preview-heading { font-weight: 700; }
+    .hero-single-img { height: 170px; width: 100%; object-fit: cover; }
+    .hero-slide-thumb { width: 120px; height: 70px; object-fit: cover; }
+    .hero-upload-input { max-width: 420px; }
+    .hero-video-preview { max-height: 260px; object-fit: cover; }
+    .slide-row img { box-shadow: var(--shadow-sm); }
+</style>
+}
+
+@section Scripts {
+<script asp-add-nonce="true">
+    (function () {
+        // dynamic preview values come from data-* attributes (no inline style attributes needed)
+        var prev = document.getElementById('heroPreview');
+        if (prev && prev.dataset.bg) prev.style.backgroundImage = 'url("' + prev.dataset.bg.replace(/"/g, '%22') + '")';
+        var ov = document.getElementById('heroPreviewOverlay');
+        if (ov && ov.dataset.opacity) ov.style.opacity = ov.dataset.opacity;
+
+        // mode cards behave like radio buttons
+        document.querySelectorAll('.hero-mode-card input[type=radio]').forEach(function (r) {
+            r.addEventListener('change', function () {
+                document.querySelectorAll('.hero-mode-card').forEach(function (c) { c.classList.remove('selected'); });
+                r.closest('.hero-mode-card').classList.add('selected');
+            });
+        });
+
+        // live overlay preview
+        var range = document.getElementById('overlayRange');
+        if (range) range.addEventListener('input', function () {
+            document.getElementById('overlayValue').textContent = range.value + '%';
+            document.getElementById('heroPreviewOverlay').style.opacity = range.value / 100;
+        });
+
+        // reorder slides
+        var list = document.getElementById('slideList');
+        if (list) {
+            list.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-move]');
+                if (!btn) return;
+                var row = btn.closest('.slide-row');
+                if (btn.getAttribute('data-move') === 'up' && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+                if (btn.getAttribute('data-move') === 'down' && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+                list.querySelectorAll('.slide-order').forEach(function (input, i) { input.value = i; });
+            });
+        }
+    })();
+</script>
+}

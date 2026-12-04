@@ -1,0 +1,63 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadConvertHeaderModel
+@using BakkahHolding.Application.Interfaces
+@{
+    var lead = Model.Lead;
+    var account = Model.Account;
+    string Camel(string s) => char.ToLowerInvariant(s[0]) + s[1..];
+    var canSubmit = account.State is LeadAccountState.Linked or LeadAccountState.Matched or LeadAccountState.CanCreate;
+}
+@if (!string.IsNullOrEmpty(Model.Error))
+{
+    <div class="alert alert-danger" role="alert">@Model.Error</div>
+}
+<dl class="lv-summary">
+    <div><dt>@L("leads.insights.convert.lead")</dt><dd>@lead.ReferenceNo</dd></div>
+    <div><dt>@L("shared.name")</dt><dd>@(string.IsNullOrWhiteSpace(lead.Name) ? "-" : lead.Name)</dd></div>
+    <div><dt>@L("shared.phone")</dt><dd dir="ltr">@(lead.Phone ?? "-")</dd></div>
+    <div><dt>@L("shared.email")</dt><dd dir="ltr">@(lead.Email ?? "-")</dd></div>
+    <div><dt>@L("leads.insights.convert.interest")</dt><dd>@L("leads.interest." + Camel(lead.InterestType.ToString()))</dd></div>
+    @if (lead.Property != null)
+    {
+        <div><dt>@L("leads.insights.filter.property")</dt><dd>@Pick(lead.Property.Title, lead.Property.TitleBn)</dd></div>
+    }
+    @if (lead.ServiceItem != null)
+    {
+        <div><dt>@L("leads.insights.convert.service")</dt><dd>@Pick(lead.ServiceItem.NameEn, lead.ServiceItem.NameBn)</dd></div>
+    }
+</dl>
+<div class="lv-account" role="status">
+    <i class="bi bi-person-check" aria-hidden="true"></i>
+    @switch (account.State)
+    {
+        case LeadAccountState.Linked:
+            <span>@L("leads.insights.convert.account.linked") <strong>@account.AccountName</strong></span>
+            break;
+        case LeadAccountState.Matched:
+            <span>@L("leads.insights.convert.account.matched") <strong>@account.AccountName</strong></span>
+            break;
+        case LeadAccountState.CanCreate:
+            <span>@L("leads.insights.convert.account.canCreate")</span>
+            break;
+        case LeadAccountState.Unconfirmed:
+            <span>@L("leads.insights.convert.account.unconfirmed")</span>
+            break;
+        default:
+            <span>@L("leads.insights.convert.account.noEmail")</span>
+            break;
+    }
+</div>
+@if (account.State == LeadAccountState.CanCreate)
+{
+    <div class="form-group mt-2">
+        <label class="lv-check">
+            <input type="checkbox" name="CreateAccount" value="true" checked />
+            <input type="hidden" name="CreateAccount" value="false" />
+            <span>@L("leads.insights.convert.createAccount")</span>
+        </label>
+        <span class="form-hint">@L("leads.insights.convert.createAccountHint")</span>
+    </div>
+}
+@if (!canSubmit)
+{
+    <div class="alert alert-warning mt-2">@L("leads.insights.convert.cannotSubmit")</div>
+}

@@ -1,0 +1,108 @@
+@model RoleIndexViewModel
+@{
+    ViewData["Title"] = L("roles.title");
+}
+
+<div class="page-header">
+    <p class="text-muted">@L("roles.subtitle")</p>
+    <div class="cluster">
+        <a asp-permission="users.view" asp-controller="Users" asp-action="Index" class="btn btn-outline btn-sm"><i class="bi bi-people"></i> @L("roles.manageUsers")</a>
+        <a asp-permission="roles.manage" asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> @L("roles.new")</a>
+    </div>
+</div>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>@L("roles.col.role")</th>
+                <th>@L("roles.col.type")</th>
+                <th>@L("roles.col.users")</th>
+                <th>@L("roles.col.permissions")</th>
+                <th class="actions">@L("shared.actions")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Roles.Any())
+            {
+                <tr><td colspan="5" class="table-empty">@L("roles.empty")</td></tr>
+            }
+            @foreach (var role in Model.Roles)
+            {
+                var desc = L("roles.desc." + role.Name);
+                var hasDesc = desc != "roles.desc." + role.Name;
+                <tr>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@role.Name" class="fw-bold">@role.Name</a>
+                        @if (Model.PendingNew.TryGetValue(role.Name, out var newPerms) && newPerms.Count > 0)
+                        {
+                            <a asp-action="Edit" asp-route-id="@role.Name" class="badge badge-warning" title="@L("roles.newPerms.review")">
+                                <i class="bi bi-stars"></i> @L("roles.newPerms.badge", newPerms.Count)
+                            </a>
+                        }
+                        @if (hasDesc)
+                        {
+                            <div class="text-muted">@desc</div>
+                        }
+                    </td>
+                    <td>
+                        @if (role.IsProtected)
+                        {
+                            <span class="badge badge-primary"><i class="bi bi-shield-lock-fill"></i> @L("roles.type.protected")</span>
+                        }
+                        else if (role.IsSystem)
+                        {
+                            <span class="badge badge-info">@L("roles.type.system")</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-neutral">@L("roles.type.custom")</span>
+                        }
+                    </td>
+                    <td>@role.UserCount</td>
+                    <td>
+                        @if (role.IsProtected)
+                        {
+                            <span>@L("roles.allPermissions")</span>
+                        }
+                        else
+                        {
+                            <span>@role.PermissionCount / @Permissions.AllKeys.Count</span>
+                        }
+                    </td>
+                    <td class="actions">
+                        <div class="cluster">
+                            <a asp-action="Edit" asp-route-id="@role.Name" class="btn btn-outline btn-sm">
+                                @(role.IsProtected || !Can(Permissions.Roles.Manage) ? L("shared.view") : L("shared.edit"))
+                            </a>
+                            @if (Model.PendingNew.ContainsKey(role.Name))
+                            {
+                                <form asp-permission="roles.manage" asp-action="MarkReviewed" asp-route-id="@role.Name" method="post">
+                                    <button type="submit" class="btn btn-outline btn-sm"><i class="bi bi-check2-circle"></i> @L("roles.newPerms.markReviewed")</button>
+                                </form>
+                            }
+                            @if (!role.IsProtected)
+                            {
+                                <a asp-permission="roles.manage" asp-action="Create" asp-route-copyFrom="@role.Name" class="btn btn-ghost btn-sm" title="@L("roles.duplicate")">
+                                    <i class="bi bi-copy"></i><span class="sr-only">@L("roles.duplicate")</span>
+                                </a>
+                            }
+                            @if (!role.IsProtected && !role.IsSystem && role.UserCount == 0)
+                            {
+                                <form asp-permission="roles.manage" asp-action="Delete" asp-route-id="@role.Name" method="post" data-confirm="@L("roles.confirmDelete", role.Name)">
+                                    <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i><span class="sr-only">@L("shared.delete")</span></button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<p class="text-muted mt-2">@L("roles.note.systemRoles")</p>
+
+@section Scripts {
+    <script src="~/js/modules/roles.js" asp-append-version="true"></script>
+}

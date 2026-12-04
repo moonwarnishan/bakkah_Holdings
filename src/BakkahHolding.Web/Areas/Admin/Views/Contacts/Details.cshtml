@@ -1,0 +1,172 @@
+@model Contact
+@{
+    ViewData["Title"] = L("legacy.message-details");
+}
+
+<div class="mb-4">
+    @{ var returnPage = Context.Request.Query["returnPage"].ToString(); }
+    <a asp-action="Index" asp-route-page="@(string.IsNullOrEmpty(returnPage) ? 1 : int.Parse(returnPage))" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-messages")
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">@Model.Subject</h5>
+                <span class="badge @(Model.IsRead ? "bg-secondary" : "bg-primary")">
+                    @(Model.IsRead ? "Read" : "New")
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="mb-4 pb-3 border-bottom">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>@L("legacy.from")</strong> @Model.Name</p>
+                            <p class="mb-1"><strong>@L("legacy.email-6a1e")</strong> <a href="mailto:@Model.Email">@Model.Email</a></p>
+                            @if (!string.IsNullOrEmpty(Model.Phone))
+                            {
+                                <p class="mb-0"><strong>@L("legacy.phone-673a")</strong> @Model.Phone</p>
+                            }
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <small class="text-muted">
+                                <i class="bi bi-clock me-1"></i>@LocalDateTime(Model.CreatedAt, "MMMM dd, yyyy 'at' HH:mm")
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                <div class="message-content">
+                    <p style="white-space: pre-wrap;">@Model.Message</p>
+                </div>
+            </div>
+            <div class="card-footer">
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-primary" id="toggleReplyBtn" asp-permission="@Permissions.Contacts.Reply">
+                        <i class="bi bi-reply me-2"></i>@L("legacy.reply-via-email")
+                    </button>
+                    <form asp-action="CheckReplies" method="post" asp-permission="@Permissions.Contacts.Reply">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="returnPage" value="@returnPage" />
+                        <button type="submit" class="btn btn-outline-primary" title="@L("legacy.look-in-the-mailbox-for-the-visitor-s-email-answer")">
+                            <i class="bi bi-arrow-repeat me-2"></i>@L("legacy.check-for-new-replies")
+                        </button>
+                    </form>
+                    @if (Model.IsRead)
+                    {
+                        <form asp-action="MarkAsUnread" method="post">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button type="submit" class="btn btn-outline-secondary">
+                                <i class="bi bi-envelope me-2"></i>@L("legacy.mark-as-unread")
+                            </button>
+                        </form>
+                    }
+                    <form asp-action="Delete" method="post" data-confirm="@L("legacy.delete-this-message")" asp-permission="@Permissions.Contacts.Delete">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-outline-danger">
+                            <i class="bi bi-trash me-2"></i>@L("legacy.delete")
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conversation: our email replies and the visitor's email answers -->
+        <div class="card mt-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-chat-left-text me-2"></i>@L("legacy.email-conversation")</h6>
+                <small class="text-muted">@L("legacy.0-email-s-1", (object?)(Model.Replies.Count), (object?)(BakkahHolding.Web.Helpers.DisplayTime.ZoneLabel))</small>
+            </div>
+            <div class="card-body">
+                @if (!Model.Replies.Any())
+                {
+                    <p class="text-muted mb-0">@L("legacy.no-replies-yet-replies-you-send-with-reply-via-ema")</p>
+                }
+                else
+                {
+                    foreach (var reply in Model.Replies.OrderBy(r => r.MessageDate))
+                    {
+                        <div class="d-flex mb-3 @(reply.IsIncoming ? "" : "justify-content-end")">
+                            <div class="p-3 rounded border @(reply.IsIncoming ? "bg-light" : "bg-primary bg-opacity-10 border-primary-subtle")" style="max-width: 85%;">
+                                <div class="d-flex justify-content-between gap-3 mb-2">
+                                    <small class="fw-semibold">
+                                        @if (reply.IsIncoming)
+                                        {
+                                            <i class="bi bi-envelope-arrow-down me-1"></i>@reply.FromName <span class="text-muted fw-normal">&lt;@reply.FromEmail&gt;</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-reply me-1"></i>@reply.FromName <span class="text-muted fw-normal">→ @reply.ToEmail</span>
+                                        }
+                                    </small>
+                                    <small class="text-muted text-nowrap" title="@reply.MessageDate.ToString("u")">
+                                        @BakkahHolding.Web.Helpers.DisplayTime.Format(reply.MessageDate, "dd MMM yyyy, hh:mm tt")
+                                    </small>
+                                </div>
+                                <div style="white-space: pre-wrap;">@reply.Message</div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+        @if (TempData["ReplySuccess"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show mt-3">
+                <i class="bi bi-check-circle me-2"></i>@Flash(TempData["ReplySuccess"])
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["ReplyError"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show mt-3">
+                <i class="bi bi-exclamation-circle me-2"></i>@Flash(TempData["ReplyError"])
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <!-- Reply Form -->
+        <div id="replySection" asp-permission="@Permissions.Contacts.Reply" class="card mt-3 @(TempData.Peek("ReplyError") != null ? "" : "d-none")">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-reply me-2"></i>@L("legacy.reply-to-0", (object?)(Model.Name)) <small class="text-muted">(@Model.Email)</small></h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="Reply" method="post" asp-permission="@Permissions.Contacts.Reply">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="returnPage" value="@returnPage" />
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@L("legacy.subject")</label>
+                        <input type="text" class="form-control" value="Re: @Model.Subject" disabled />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@L("legacy.message") <span class="text-danger">*</span></label>
+                        <textarea name="replyMessage" class="form-control" rows="6" placeholder="@L("legacy.type-your-reply-here")" required></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-2"></i>@L("legacy.send-reply")
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="cancelReplyBtn">
+                            @L("legacy.cancel")
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script asp-add-nonce="true">
+    document.getElementById('toggleReplyBtn')?.addEventListener('click', function() {
+        document.getElementById('replySection').classList.toggle('d-none');
+        this.classList.toggle('active');
+    });
+    document.getElementById('cancelReplyBtn')?.addEventListener('click', function() {
+        document.getElementById('replySection').classList.add('d-none');
+    });
+</script>
+}

@@ -1,0 +1,135 @@
+@model BakkahHolding.Web.Models.Leads.Insights.LeadScoreRuleEditModel
+@using BakkahHolding.Domain.Enums
+@{
+    var f = Model.Form;
+    var isEdit = f.Id > 0;
+    ViewData["Title"] = isEdit ? L("leads.insights.rules.edit") : L("leads.insights.rules.new");
+    string Cond(LeadScoreCondition c) => L("leads.scoreCond." + char.ToLowerInvariant(c.ToString()[0]) + c.ToString()[1..]);
+    string Camel(string s) => char.ToLowerInvariant(s[0]) + s[1..];
+}
+<link rel="stylesheet" href="~/css/modules/leads-insights.css" asp-append-version="true" />
+
+<div class="page-header"><h1>@ViewData["Title"]</h1></div>
+
+<form method="post" class="card" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? f.Id : (int?)null)">
+    <div class="card-body stack">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="grid grid-2 gap-3">
+            <div class="form-group">
+                <label class="label" for="NameEn">@L("leads.insights.rules.nameEn")</label>
+                <input class="input" id="NameEn" name="NameEn" value="@f.NameEn" maxlength="150" required />
+            </div>
+            <div class="form-group">
+                <label class="label" for="NameBn">@L("leads.insights.rules.nameBn")</label>
+                <input class="input" id="NameBn" name="NameBn" value="@f.NameBn" maxlength="150" lang="bn" />
+            </div>
+        </div>
+
+        <div class="grid grid-2 gap-3">
+            <div class="form-group">
+                <label class="label" for="Condition">@L("leads.insights.rules.condition")</label>
+                <select class="select" id="Condition" name="Condition" data-lead-condition>
+                    @foreach (var c in Enum.GetValues<LeadScoreCondition>())
+                    {
+                        <option value="@c" selected="@(f.Condition == c)">@Cond(c)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group lsr-param" data-param-for="SourceIs">
+                <label class="label" for="ParamSource">@L("leads.insights.rules.param.source")</label>
+                <select class="select" id="ParamSource" name="ParamSource">
+                    <option value="">@L("shared.select")</option>
+                    @foreach (var o in Model.Options.Sources)
+                    {
+                        <option value="@o.Key" selected="@string.Equals(f.ParamSource, o.Key, StringComparison.OrdinalIgnoreCase)">@Pick(o.NameEn, o.NameBn)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group lsr-param" data-param-for="InterestTypeIs" hidden>
+                <label class="label" for="ParamInterest">@L("leads.insights.rules.param.interest")</label>
+                <select class="select" id="ParamInterest" name="ParamInterest">
+                    <option value="">@L("shared.select")</option>
+                    @foreach (var o in Enum.GetValues<LeadInterestType>())
+                    {
+                        <option value="@o" selected="@string.Equals(f.ParamInterest, o.ToString(), StringComparison.OrdinalIgnoreCase)">@L("leads.interest." + Camel(o.ToString()))</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group lsr-param" data-param-for="TimelineIs" hidden>
+                <label class="label" for="ParamTimeline">@L("leads.insights.rules.param.timeline")</label>
+                <select class="select" id="ParamTimeline" name="ParamTimeline">
+                    <option value="">@L("shared.select")</option>
+                    @foreach (var o in Enum.GetValues<LeadTimeline>())
+                    {
+                        <option value="@o" selected="@string.Equals(f.ParamTimeline, o.ToString(), StringComparison.OrdinalIgnoreCase)">@L("leads.timeline." + Camel(o.ToString()))</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group lsr-param" data-param-for="BudgetAtLeast" hidden>
+                <label class="label" for="ParamBudget">@L("leads.insights.rules.param.budget") (@Site.Currency.Code)</label>
+                <input class="input" id="ParamBudget" name="ParamBudget" type="number" min="0" step="0.01" value="@f.ParamBudget" />
+            </div>
+            <div class="form-group lsr-param" data-param-for="MessageContains" hidden>
+                <label class="label" for="ParamKeywords">@L("leads.insights.rules.param.keywords")</label>
+                <input class="input" id="ParamKeywords" name="ParamKeywords" value="@f.ParamKeywords" maxlength="200" />
+                <span class="form-hint">@L("leads.insights.rules.param.keywordsHint")</span>
+            </div>
+            <div class="form-group lsr-param" data-param-for="StageIs" hidden>
+                <label class="label" for="ParamStage">@L("leads.insights.rules.param.stage")</label>
+                <select class="select" id="ParamStage" name="ParamStage">
+                    <option value="">@L("shared.select")</option>
+                    @foreach (var o in Model.Options.Stages)
+                    {
+                        <option value="@o.Key" selected="@string.Equals(f.ParamStage, o.Key, StringComparison.OrdinalIgnoreCase)">@Pick(o.NameEn, o.NameBn)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group lsr-param" data-param-for="TagIs" hidden>
+                <label class="label" for="ParamTag">@L("leads.insights.rules.param.tag")</label>
+                <select class="select" id="ParamTag" name="ParamTag">
+                    <option value="">@L("shared.select")</option>
+                    @foreach (var o in Model.Options.Tags)
+                    {
+                        <option value="@o.Key" selected="@(f.ParamTag == o.Key)">@Pick(o.NameEn, o.NameBn)</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="grid grid-3 gap-3">
+            <div class="form-group">
+                <label class="label" for="Points">@L("leads.insights.rules.points")</label>
+                <input class="input" id="Points" name="Points" type="number" min="-100" max="100" value="@f.Points" required />
+                <span class="form-hint">@L("leads.insights.rules.pointsHint")</span>
+            </div>
+            <div class="form-group lsr-param" data-repeat-for="ActivityLogged,DuplicateSubmission" hidden>
+                <label class="label" for="MaxApplications">@L("leads.insights.rules.maxApplications")</label>
+                <input class="input" id="MaxApplications" name="MaxApplications" type="number" min="1" max="100" value="@f.MaxApplications" />
+                <span class="form-hint">@L("leads.insights.rules.maxApplicationsHint")</span>
+            </div>
+            <div class="form-group">
+                <label class="label" for="SortOrder">@L("leads.insights.rules.order")</label>
+                <input class="input" id="SortOrder" name="SortOrder" type="number" min="0" max="100000" value="@f.SortOrder" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="lv-check">
+                <input type="checkbox" name="IsActive" value="true" checked="@f.IsActive" />
+                <input type="hidden" name="IsActive" value="false" />
+                <span>@L("shared.active")</span>
+            </label>
+        </div>
+
+        <div class="cluster">
+            <button type="submit" class="btn btn-primary">@L("shared.save")</button>
+            <a class="btn btn-ghost" asp-action="Index">@L("shared.cancel")</a>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/modules/leads-insights.js" asp-append-version="true"></script>
+}

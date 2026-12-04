@@ -1,0 +1,151 @@
+@model LeadQuickAddPage
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Web.ViewModels.Leads
+@{
+    ViewData["Title"] = L("leads.capture.quickAdd.title");
+    var f = Model.Form;
+    string Key(object e) { var s = e.ToString()!; return char.ToLowerInvariant(s[0]) + s[1..]; }
+    string Err(string field) => ViewData.ModelState.TryGetValue(field, out var entry) && entry!.Errors.Count > 0 ? Flash(entry.Errors[0].ErrorMessage) : string.Empty;
+}
+<link rel="stylesheet" href="~/css/modules/leads-capture.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@L("leads.title")</p>
+        <h1 class="h2">@L("leads.capture.quickAdd.title")</h1>
+        <p class="text-muted">@L("leads.capture.quickAdd.desc")</p>
+    </div>
+    <a class="btn btn-outline" href="/Admin/Leads">@L("leads.capture.backToLeads")</a>
+</div>
+
+@if (!ViewData.ModelState.IsValid && ViewData.ModelState.TryGetValue(string.Empty, out var general) && general!.Errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        @foreach (var e in general.Errors) { <div>@Flash(e.ErrorMessage)</div> }
+    </div>
+}
+
+@await Component.InvokeAsync("LeadAiExtractBox", new { leadId = 0 })
+
+<form asp-area="Admin" asp-controller="LeadQuickAdd" asp-action="Create" method="post" class="card" autocomplete="off" data-lead-quickadd>
+    <div class="card-body stack">
+        <p class="text-muted lc-note"><i class="bi bi-info-circle" aria-hidden="true"></i> @L("leads.capture.quickAdd.dupNote")</p>
+
+        <div class="grid grid-2">
+            <div class="form-group">
+                <label class="label" for="qaName">@L("leads.capture.field.name")</label>
+                <input class="input @(Err("Name").Length > 0 ? "is-invalid" : "")" id="qaName" name="Name" value="@f.Name" maxlength="200" required autocomplete="off" data-lead-field="name" />
+                @if (Err("Name") is { Length: > 0 } en) { <span class="form-error">@en</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaSource">@L("leads.capture.field.source")</label>
+                <select class="select" id="qaSource" name="SourceCode" required>
+                    @foreach (var s in Model.Sources)
+                    {
+                        <option value="@s.Code" selected="@(string.Equals(f.SourceCode, s.Code, StringComparison.OrdinalIgnoreCase))">@s.Label</option>
+                    }
+                </select>
+                @if (Err("SourceCode") is { Length: > 0 } es) { <span class="form-error">@es</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaPhone">@L("leads.capture.field.phone")</label>
+                <input class="input @(Err("Phone").Length > 0 ? "is-invalid" : "")" id="qaPhone" name="Phone" type="tel" value="@f.Phone" maxlength="40" inputmode="tel" data-lead-field="phone" />
+                @if (Err("Phone") is { Length: > 0 } ep) { <span class="form-error">@ep</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaEmail">@L("leads.capture.field.email")</label>
+                <input class="input @(Err("Email").Length > 0 ? "is-invalid" : "")" id="qaEmail" name="Email" type="email" value="@f.Email" maxlength="256" data-lead-field="email" />
+                @if (Err("Email") is { Length: > 0 } ee) { <span class="form-error">@ee</span> }
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaInterest">@L("leads.capture.field.interest")</label>
+                <select class="select" id="qaInterest" name="InterestType" data-lead-field="interestType">
+                    @foreach (var v in Enum.GetValues<LeadInterestType>())
+                    {
+                        <option value="@((int)v)" selected="@(f.InterestType == v)">@L("leads.interest." + Key(v))</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaTimeline">@L("leads.capture.field.timeline")</label>
+                <select class="select" id="qaTimeline" name="Timeline" data-lead-field="timeline">
+                    @foreach (var v in Enum.GetValues<LeadTimeline>())
+                    {
+                        <option value="@((int)v)" selected="@(f.Timeline == v)">@L("leads.timeline." + Key(v))</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaProperty">@L("leads.capture.field.property")</label>
+                <select class="select" id="qaProperty" name="PropertyId">
+                    <option value="">@L("leads.capture.none")</option>
+                    @foreach (var p in Model.Properties)
+                    {
+                        <option value="@p.Id" selected="@(f.PropertyId == p.Id)">@p.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaProject">@L("leads.capture.field.project")</label>
+                <select class="select" id="qaProject" name="ProjectId">
+                    <option value="">@L("leads.capture.none")</option>
+                    @foreach (var p in Model.Projects)
+                    {
+                        <option value="@p.Id" selected="@(f.ProjectId == p.Id)">@p.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaService">@L("leads.capture.field.service")</label>
+                <select class="select" id="qaService" name="ServiceItemId">
+                    <option value="">@L("leads.capture.none")</option>
+                    @foreach (var p in Model.Services)
+                    {
+                        <option value="@p.Id" selected="@(f.ServiceItemId == p.Id)">@p.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaArea">@L("leads.capture.field.area")</label>
+                <input class="input" id="qaArea" name="PreferredArea" value="@f.PreferredArea" maxlength="200" data-lead-field="preferredArea" />
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaBudgetMin">@L("leads.capture.field.budgetMin")</label>
+                <input class="input" id="qaBudgetMin" name="BudgetMin" type="number" min="0" step="any" value="@f.BudgetMin" data-lead-field="budgetMin" />
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaBudgetMax">@L("leads.capture.field.budgetMax")</label>
+                <input class="input" id="qaBudgetMax" name="BudgetMax" type="number" min="0" step="any" value="@f.BudgetMax" data-lead-field="budgetMax" />
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaLang">@L("leads.capture.field.language")</label>
+                <select class="select" id="qaLang" name="PreferredLanguage" data-lead-field="language">
+                    <option value="en" selected="@(f.PreferredLanguage != "bn")">@L("leads.capture.lang.en")</option>
+                    <option value="bn" selected="@(f.PreferredLanguage == "bn")">@L("leads.capture.lang.bn")</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label" for="qaReferred">@L("leads.capture.field.referredBy")</label>
+                <input class="input" id="qaReferred" name="ReferredBy" value="@f.ReferredBy" maxlength="200" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="label" for="qaMessage">@L("leads.capture.field.message")</label>
+            <textarea class="textarea" id="qaMessage" name="Message" rows="4" maxlength="4000" data-lead-field="message">@f.Message</textarea>
+        </div>
+
+        <div class="form-group">
+            <label class="check" for="qaConsent">
+                <input type="checkbox" id="qaConsent" name="ConsentGiven" value="true" checked="@f.ConsentGiven" />
+                <span>@L("leads.capture.field.consentGiven")</span>
+            </label>
+            <input type="hidden" name="ConsentGiven" value="false" />
+        </div>
+
+        <div class="cluster">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> @L("leads.capture.quickAdd.save")</button>
+            <a class="btn btn-outline" href="/Admin/Leads">@L("shared.cancel")</a>
+        </div>
+    </div>
+</form>

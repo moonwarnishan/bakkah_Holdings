@@ -1,0 +1,117 @@
+@model Agent
+@{
+    ViewData["Title"] = L("legacy.edit-agent");
+}
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@L("legacy.back-to-agents")
+    </a>
+</div>
+
+<form asp-action="Edit" method="post" enctype="multipart/form-data">
+    <input type="hidden" asp-for="Id" />
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.agent-information")</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.name") <span class="text-danger">*</span></label>
+                            <input asp-for="Name" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.address")</label>
+                            <input asp-for="Address" class="form-control" placeholder="@L("legacy.e-g-new-york-ny")" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.email")</label>
+                            <input asp-for="Email" class="form-control" type="email" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">@L("legacy.phone")</label>
+                            <input asp-for="Phone" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">WhatsApp</label>
+                        <input asp-for="WhatsApp" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.description")</label>
+                        <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                        <label class="form-label mt-2">@L("admin.field.descriptionBn")</label>
+                        <textarea asp-for="DescriptionBn" class="form-control" rows="4"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@L("legacy.short-bio")</label>
+                        <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
+                        <label class="form-label mt-2">@L("legacy.short-bio-bangla")</label>
+                        <textarea asp-for="BioBn" class="form-control" rows="3" lang="bn"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.social-media")</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label"><i class="bi bi-facebook me-1"></i>Facebook</label>
+                            <input asp-for="FacebookUrl" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label"><i class="bi bi-twitter-x me-1"></i>Twitter</label>
+                            <input asp-for="TwitterUrl" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label"><i class="bi bi-linkedin me-1"></i>LinkedIn</label>
+                            <input asp-for="LinkedInUrl" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label"><i class="bi bi-instagram me-1"></i>Instagram</label>
+                            <input asp-for="InstagramUrl" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.photo")</h6></div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.Photo))
+                    {
+                        <img src="@Model.Photo" alt="@Model.Name" class="img-fluid rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;" />
+                    }
+                    <input type="file" name="photo" class="form-control" accept="image/*" />
+                    <small class="text-muted">@L("legacy.leave-empty-to-keep-current")</small>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">@L("legacy.status")</h6></div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.active")</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input asp-for="IsFeatured" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">@L("legacy.featured-agent")</label>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-check-lg me-2"></i>@L("legacy.update-agent")
+            </button>
+        </div>
+    </div>
+</form>

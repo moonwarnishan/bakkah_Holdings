@@ -1,0 +1,187 @@
+@model BakkahHolding.Web.Models.Bookings.AdminBookingDetailsViewModel
+@using BakkahHolding.Domain.Enums
+@using BakkahHolding.Infrastructure.Services.BookingInstallments
+@using BakkahHolding.Web.Models.Bookings
+@{
+    var b = Model.Booking;
+    ViewData["Title"] = b.ReferenceNo;
+    var closed = b.Status is BookingStatus.Cancelled or BookingStatus.Expired or BookingStatus.Completed;
+    var flagged = (b.AdminNotes ?? string.Empty).Contains(BookingRules.PaidAfterCloseMarker);
+}
+<link rel="stylesheet" href="~/css/modules/booking.css" asp-append-version="true" />
+
+<div class="page-header">
+    <div>
+        <a class="text-muted" asp-action="Index"><i class="bi bi-arrow-left"></i> @L("booking.admin.bookings")</a>
+        <h1 class="h2">@b.ReferenceNo <partial name="~/Views/Booking/_BookingStatusBadge.cshtml" model="b.Status" /></h1>
+    </div>
+    <div class="cluster">
+        @if (b.Status == BookingStatus.Paid && Can(Permissions.Bookings.Manage))
+        {
+            <form method="post" asp-action="Complete" asp-route-id="@b.Id">
+                <button type="submit" class="btn btn-primary">@L("booking.admin.complete")</button>
+            </form>
+        }
+        @if (!closed && Can(Permissions.Bookings.Manage))
+        {
+            <button type="button" class="btn btn-outline btn-danger" data-modal-open="cancelBookingModal">@L("booking.cancel")</button>
+        }
+    </div>
+</div>
+
+@if (flagged)
+{
+    <div class="alert alert-danger">@L("booking.admin.paidAfterClose")</div>
+}
+
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-header"><h2 class="h4">@L("booking.details.summary")</h2></div>
+        <div class="card-body">
+            <dl class="kv">
+                <dt>@L("booking.col.property")</dt>
+                <dd>@(b.Property == null ? "-" : Pick(b.Property.Title, b.Property.TitleBn))
+                    @if (b.Property != null) { <br /><small class="text-muted">@L("booking.admin.propertyStatus"): @b.Property.Status</small> }
+                </dd>
+                <dt>@L("booking.col.mode")</dt>
+                <dd>@L("booking.mode." + b.PaymentMode)</dd>
+                <dt>@L("booking.col.total")</dt>
+                <dd>@Money(b.TotalPrice, b.Currency)</dd>
+                @if (b.PaymentMode != BookingPaymentMode.Full)
+                {
+                    <dt>@(b.PaymentMode == BookingPaymentMode.Installment ? L("booking.downPayment") : L("booking.col.deposit"))</dt>
+                    <dd>@Money(b.DepositAmount, b.Currency)@(b.DepositPercent > 0 ? " (" + b.DepositPercent.ToString("0.##") + "%)" : "")</dd>
+                }
+                <dt>@L("booking.col.paid")</dt>
+                <dd>@Money(b.PaidAmount, b.Currency)</dd>
+                <dt>@L("booking.col.outstanding")</dt>
+                <dd>@Money(b.OutstandingAmount, b.Currency)</dd>
+                <dt>@L("shared.createdAt")</dt>
+                <dd>@LocalDateTime(b.CreatedAt)</dd>
+                @if (b.ReservedUntil.HasValue)
+                {
+                    <dt>@L("booking.admin.holdUntil")</dt>
+                    <dd>@LocalDateTime(b.ReservedUntil.Value)</dd>
+                }
+                @if (b.ConfirmedAt.HasValue)
+                {
+                    <dt>@L("booking.admin.confirmedAt")</dt>
+                    <dd>@LocalDateTime(b.ConfirmedAt.Value)</dd>
+                }
+                @if (b.CancelledAt.HasValue)
+                {
+                    <dt>@L("booking.admin.closedAt")</dt>
+                    <dd>@LocalDateTime(b.CancelledAt.Value)</dd>
+                }
+            </dl>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><h2 class="h4">@L("booking.details.contact")</h2></div>
+        <div class="card-body">
+            <dl class="kv">
+                <dt>@L("shared.name")</dt>
+                <dd>@b.ContactName</dd>
+                <dt>@L("shared.phone")</dt>
+                <dd>@b.ContactPhone</dd>
+                @if (!string.IsNullOrWhiteSpace(b.ContactEmail))
+                {
+                    <dt>@L("shared.email")</dt>
+                    <dd>@b.ContactEmail</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(b.Notes))
+                {
+                    <dt>@L("shared.notes")</dt>
+                    <dd>@b.Notes</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(b.AdminNotes))
+                {
+                    <dt>@L("booking.admin.notes")</dt>
+                    <dd>@b.AdminNotes</dd>
+                }
+            </dl>
+        </div>
+    </div>
+</div>
+
+@if (b.InstallmentPlan != null)
+{
+    <div class="card mt-3">
+        <div class="card-header between">
+            <h2 class="h4">@L("booking.details.schedule") <partial name="~/Views/Booking/_PlanStatusBadge.cshtml" model="b.InstallmentPlan.Status" /></h2>
+            @if (Can(Permissions.Installments.View))
+            {
+                <a class="btn btn-outline btn-sm" asp-controller="Installments" asp-action="Details" asp-route-id="@b.InstallmentPlan.Id">@L("shared.details")</a>
+            }
+        </div>
+        <div class="card-body">
+            <partial name="~/Views/Booking/_InstallmentSchedule.cshtml" model="new ScheduleViewModel { Plan = b.InstallmentPlan }" />
+        </div>
+    </div>
+}
+
+<div class="card mt-3">
+    <div class="card-header"><h2 class="h4">@L("booking.details.payments")</h2></div>
+    @if (Model.Payments.Count == 0)
+    {
+        <div class="card-body"><p class="text-muted">@L("booking.details.noPayments")</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L("booking.col.reference")</th>
+                        <th>@L("shared.date")</th>
+                        <th>@L("booking.col.purpose")</th>
+                        <th class="text-end">@L("booking.col.amount")</th>
+                        <th>@L("shared.status")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Payments)
+                    {
+                        <tr>
+                            <td class="nowrap">@p.TranId</td>
+                            <td>@LocalDateTime(p.CreatedAt)</td>
+                            <td>@L("booking.due." + p.Purpose)</td>
+                            <td class="text-end nowrap">@Money(p.Amount, p.Currency)</td>
+                            <td>@L("booking.payment.status." + p.Status)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (!closed && Can(Permissions.Bookings.Manage))
+{
+    <div class="modal" id="cancelBookingModal">
+        <div class="modal-backdrop" data-modal-close></div>
+        <div class="modal-dialog">
+            <form method="post" asp-action="Cancel" asp-route-id="@b.Id">
+                <div class="modal-header">
+                    <h3 class="modal-title">@L("booking.cancel")</h3>
+                    <button type="button" class="modal-close" data-modal-close aria-label="@L("shared.close")">&times;</button>
+                </div>
+                <div class="modal-body stack">
+                    <p>@L("booking.admin.cancelConfirm")</p>
+                    @if (b.PaidAmount > 0)
+                    {
+                        <div class="alert alert-warning">@L("booking.admin.cancelPaidWarning", Money(b.PaidAmount, b.Currency))</div>
+                    }
+                    <div class="form-group">
+                        <label class="label" for="reason">@L("booking.admin.reason")</label>
+                        <textarea class="textarea" id="reason" name="reason" rows="3" maxlength="400"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-modal-close>@L("shared.cancel")</button>
+                    <button type="submit" class="btn btn-danger">@L("booking.cancel.yes")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

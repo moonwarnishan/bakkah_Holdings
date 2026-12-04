@@ -1,0 +1,74 @@
+@model BakkahHolding.Web.ViewModels.Payments.UserPaymentDetailsViewModel
+@using BakkahHolding.Domain.Enums
+@{
+    var p = Model.Payment;
+    ViewData["Title"] = L("payments.details.title");
+}
+
+<link rel="stylesheet" href="~/css/modules/payments.css" asp-append-version="true" />
+
+@await Html.PartialAsync("_PaymentsFlash")
+
+<div class="page-header">
+    <div>
+        <h1>@L("payments.details.title")</h1>
+        <p class="pay-mono">@p.TranId</p>
+    </div>
+    <div class="cluster">
+        @await Html.PartialAsync("_PaymentStatusBadge", p.Status)
+        <a class="btn btn-outline btn-sm" asp-action="Index">@L("shared.back")</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="kv">
+            <dt>@L("shared.amount")</dt><dd class="pay-amount">@Money(p.Amount, p.Currency)</dd>
+            <dt>@L("payments.field.purpose")</dt><dd>@L("payments.purpose." + p.PurposeType.ToString().ToLowerInvariant())</dd>
+            <dt>@L("payments.field.method")</dt><dd>@L("payments.method." + p.Method.ToString().ToLowerInvariant())</dd>
+            <dt>@L("shared.description")</dt><dd class="pay-wrap">@(p.Description ?? "-")</dd>
+            <dt>@L("shared.createdAt")</dt><dd>@LocalDateTime(p.CreatedAt)</dd>
+            <dt>@L("payments.field.paidAt")</dt><dd>@(p.PaidAt.HasValue ? LocalDateTime(p.PaidAt.Value) : "-")</dd>
+        </dl>
+
+        @if (p.Status == PaymentStatus.Pending && p.Method == PaymentMethod.SslCommerz)
+        {
+            <p class="pay-note mt-2">@L("payments.result.pending")</p>
+            <a class="btn btn-outline btn-sm" href="@Url.Content("~/payments/result/" + Uri.EscapeDataString(p.TranId))?refresh=true">@L("payments.result.checkAgain")</a>
+        }
+        @if (p.Status == PaymentStatus.Pending && p.Method == PaymentMethod.BankTransfer)
+        {
+            <p class="pay-note mt-2">@L("payments.bank.awaiting")</p>
+        }
+        @if (p.Status == PaymentStatus.Review)
+        {
+            <p class="pay-note mt-2">@L("payments.result.review")</p>
+        }
+    </div>
+</div>
+
+@if (Model.BankTransfer != null)
+{
+    var bt = Model.BankTransfer;
+    <h2 class="pay-section-title">@L("payments.details.bankTransfer")</h2>
+    <div class="card">
+        <div class="card-body">
+            <dl class="kv">
+                <dt>@L("payments.bank.reference")</dt><dd class="pay-mono">@bt.ReferenceNo</dd>
+                <dt>@L("payments.bank.bankName")</dt><dd class="pay-wrap">@(bt.BankName ?? "-")</dd>
+                <dt>@L("payments.bank.transferDate")</dt><dd>@(bt.TransferDate.HasValue ? Date(bt.TransferDate, "d") : "-")</dd>
+                <dt>@L("shared.status")</dt><dd>@L("payments.bank.status." + bt.Status.ToString().ToLowerInvariant())</dd>
+                @if (bt.Status == BankTransferStatus.Rejected && !string.IsNullOrEmpty(bt.ReviewNote))
+                {
+                    <dt>@L("payments.bank.reviewNote")</dt><dd class="pay-wrap">@bt.ReviewNote</dd>
+                }
+            </dl>
+            @if (!string.IsNullOrEmpty(bt.ReceiptFile))
+            {
+                <a class="btn btn-outline btn-sm mt-2" href="@Url.Action("Receipt", new { id = bt.Id })" target="_blank" rel="noopener">
+                    <i class="bi bi-paperclip"></i> @L("payments.bank.openProof")
+                </a>
+            }
+        </div>
+    </div>
+}

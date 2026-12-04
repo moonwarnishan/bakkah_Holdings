@@ -1,0 +1,35 @@
+@model IEnumerable<FAQ>
+@{
+    ViewData["Title"] = L("public.faq.title");
+    var categories = (ViewBag.Categories as IEnumerable<FAQCategory> ?? new List<FAQCategory>()).ToList();
+    var selectedCategoryId = ViewBag.SelectedCategoryId as int?;
+    var faqs = Model.ToList();
+}
+
+@await Html.PartialAsync("Components/_PageHeader", new PageHeaderModel(L("public.faq.title"),
+    new[] { new Crumb(L("public.nav.home"), "/"), new Crumb(L("public.nav.faq")) }, null, L("public.faq.lead")))
+
+<section class="section">
+    <div class="container container-narrow">
+        @if (categories.Count > 0)
+        {
+            <nav class="chip-row" aria-label="@L("public.faq.categories")">
+                <a class="chip @(selectedCategoryId == null ? "active" : "")" asp-action="Index">@L("public.faq.all")</a>
+                @foreach (var c in categories) { <a class="chip @(selectedCategoryId == c.Id ? "active" : "")" asp-action="Index" asp-route-categoryId="@c.Id">@Pick(c.Name, c.NameBn)</a> }
+            </nav>
+        }
+        @if (faqs.Count == 0)
+        {
+            <div class="empty-state card"><i class="bi bi-question-circle empty-icon" aria-hidden="true"></i><p>@L("public.faq.empty")</p></div>
+        }
+        else
+        {
+            @await Html.PartialAsync("_FaqAccordion", faqs)
+        }
+        <div class="card card-body mt-4 text-center">
+            <h2 class="h4">@L("public.faq.stillTitle")</h2>
+            <p class="text-muted">@L("public.faq.stillText")</p>
+            <div><a class="btn btn-primary" asp-controller="Contact" asp-action="Index">@L("shared.contactUs")</a></div>
+        </div>
+    </div>
+</section>

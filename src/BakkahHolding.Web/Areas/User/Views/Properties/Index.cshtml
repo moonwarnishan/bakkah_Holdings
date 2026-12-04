@@ -1,0 +1,261 @@
+@model IEnumerable<Property>
+@{
+    ViewData["Title"] = L("legacy.my-properties");
+    var propertyTypes = ViewBag.PropertyTypes as IEnumerable<PropertyType> ?? new List<PropertyType>();
+    var propertyLimit = (int)(ViewBag.PropertyLimit ?? 3);
+    var propertyCount = (int)(ViewBag.PropertyCount ?? 0);
+    var canAddProperty = (bool)(ViewBag.CanAddProperty ?? true);
+    var remaining = propertyLimit == 0 ? -1 : propertyLimit - propertyCount;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <p class="text-muted mb-0">@L("legacy.manage-your-property-listings")</p>
+    </div>
+    @if (canAddProperty)
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-property")
+        </a>
+    }
+    else
+    {
+        <button class="btn btn-secondary" disabled title="@L("legacy.you-have-reached-the-maximum-limit")">
+            <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-property")
+        </button>
+    }
+</div>
+
+<!-- Property Limit Info -->
+@if (propertyLimit > 0)
+{
+    <div class="alert @(canAddProperty ? "alert-info" : "alert-warning") mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <i class="bi @(canAddProperty ? "bi-info-circle" : "bi-exclamation-triangle") me-2"></i>
+                @if (canAddProperty)
+                {
+                    <span>@L("legacy.you-can-list-up-to") <strong>@propertyLimit</strong> @L("legacy.properties-61ee") <strong>@remaining</strong> @L("legacy.remaining")</span>
+                }
+                else
+                {
+                    <span><strong>@L("legacy.limit-reached")</strong> @L("legacy.you-have-used-all-0-property-slots-contact-us-to-u", (object?)(propertyLimit))</span>
+                }
+            </div>
+            <div class="progress" style="width: 120px; height: 8px;">
+                @{
+                    var percentage = propertyLimit > 0 ? (int)((double)propertyCount / propertyLimit * 100) : 0;
+                    var progressClass = percentage >= 100 ? "bg-danger" : percentage >= 75 ? "bg-warning" : "bg-success";
+                }
+                <div class="progress-bar @progressClass" style="width: @percentage%"></div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-info mb-4">
+        <i class="bi bi-infinity me-2"></i>
+        @L("legacy.you-have") <strong>@L("legacy.unlimited-958f")</strong> @L("legacy.property-listings-new-properties-will-be-reviewed")
+    </div>
+}
+
+<!-- Properties List -->
+<div class="admin-card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h5 class="mb-0"><i class="bi bi-building me-2"></i>@L("legacy.my-properties-0", (object?)(ViewBag.TotalItems))</h5>
+        <form method="get" class="d-flex gap-2 flex-wrap">
+            <input type="text" name="search" class="form-control form-control-sm" style="width: 180px;" placeholder="@L("legacy.search-2a37")" value="@ViewBag.Search">
+            <select name="typeId" class="form-select form-select-sm" style="width: 130px;">
+                <option value="">@L("legacy.all-types")</option>
+                @foreach (var type in propertyTypes)
+                {
+                    <option value="@type.Id" selected="@(ViewBag.TypeId == type.Id)">@type.Name</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
+            @if (!string.IsNullOrEmpty(ViewBag.Search as string) || ViewBag.TypeId != null)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg"></i></a>
+            }
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <!-- Desktop Table -->
+            <div class="table-responsive d-none d-md-block">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>@L("legacy.property")</th>
+                            <th>@L("legacy.type")</th>
+                            <th>@L("legacy.price")</th>
+                            <th>@L("legacy.status")</th>
+                            <th>@L("legacy.actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var property in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="@(property.FeaturedImage ?? "/images/property-placeholder.jpg")" alt="@property.Title" class="table-img">
+                                        <div>
+                                            <h6 class="mb-0">@property.Title</h6>
+                                            <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>@property.City, @property.State</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-light text-dark">@property.PropertyType?.Name</span></td>
+                                <td><strong>@Money(property.Price)</strong></td>
+                                <td>
+                                    @if (property.IsActive)
+                                    {
+                                        <span class="badge bg-success">@L("legacy.published")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">@L("legacy.pending-review-00b3")</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Edit" asp-route-id="@property.Id" class="btn btn-outline-primary" title="@L("legacy.edit")"><i class="bi bi-pencil"></i></a>
+                                        @if (property.IsActive)
+                                        {
+                                            <a asp-controller="Property" asp-action="Details" asp-route-id="@property.Id" asp-area="" class="btn btn-outline-secondary" target="_blank" title="@L("legacy.view")"><i class="bi bi-eye"></i></a>
+                                        }
+                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-@property.Id" title="@L("legacy.delete")"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Cards -->
+            <div class="d-md-none p-3">
+                @foreach (var property in Model)
+                {
+                    <div class="border rounded-3 mb-3 overflow-hidden bg-white shadow-sm">
+                        <div class="d-flex gap-0">
+                            <img src="@(property.FeaturedImage ?? "/images/property-placeholder.jpg")"
+                                 alt="@property.Title"
+                                 style="width:100px;min-width:100px;height:90px;object-fit:cover;">
+                            <div class="p-2 flex-grow-1 min-width-0">
+                                <div class="fw-semibold text-truncate">@property.Title</div>
+                                <small class="text-muted d-block text-truncate"><i class="bi bi-geo-alt me-1"></i>@property.City</small>
+                                <div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
+                                    <strong class="text-primary small">@Money(property.Price)</strong>
+                                    @if (property.IsActive)
+                                    {
+                                        <span class="badge bg-success" style="font-size:0.7rem;">@L("legacy.published")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark" style="font-size:0.7rem;">@L("legacy.pending")</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex border-top">
+                            <a asp-action="Edit" asp-route-id="@property.Id"
+                               class="flex-fill text-center py-2 text-primary text-decoration-none border-end small fw-semibold">
+                                <i class="bi bi-pencil me-1"></i>@L("legacy.edit")
+                            </a>
+                            @if (property.IsActive)
+                            {
+                                <a asp-controller="Property" asp-action="Details" asp-route-id="@property.Id" asp-area=""
+                                   class="flex-fill text-center py-2 text-secondary text-decoration-none border-end small fw-semibold" target="_blank">
+                                    <i class="bi bi-eye me-1"></i>@L("legacy.view")
+                                </a>
+                            }
+                            <button type="button" class="flex-fill py-2 text-danger border-0 bg-transparent small fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#deleteModal-@property.Id">
+                                <i class="bi bi-trash me-1"></i>@L("legacy.delete")
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Delete Modals (shared for both layouts) -->
+            @foreach (var property in Model)
+            {
+                <div class="modal fade" id="deleteModal-@property.Id" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">@L("legacy.delete-property")</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p>@L("legacy.are-you-sure-you-want-to-delete")<strong>@property.Title</strong>"?</p>
+                                <p class="text-muted small">@L("legacy.this-action-can-be-undone-by-contacting-support")</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L("legacy.cancel")</button>
+                                <form asp-action="Delete" asp-route-id="@property.Id" method="post">
+                                    <button type="submit" class="btn btn-danger">@L("legacy.delete")</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Pagination -->
+            @if (ViewBag.TotalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav>
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            @{
+                                int curPage = (int)ViewBag.CurrentPage;
+                                int totalPages = (int)ViewBag.TotalPages;
+                                int startPage = Math.Max(1, curPage - 2);
+                                int endPage = Math.Min(totalPages, curPage + 2);
+                            }
+                            <li class="page-item @(curPage == 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(curPage - 1)" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId"><i class="bi bi-chevron-left"></i></a>
+                            </li>
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="1" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId">1</a></li>
+                                if (startPage > 2) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                            }
+                            @for (int i = startPage; i <= endPage; i++)
+                            {
+                                <li class="page-item @(i == curPage ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId">@i</a>
+                                </li>
+                            }
+                            @if (endPage < totalPages)
+                            {
+                                if (endPage < totalPages - 1) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@totalPages" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId">@totalPages</a></li>
+                            }
+                            <li class="page-item @(curPage == totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(curPage + 1)" asp-route-search="@ViewBag.Search" asp-route-typeId="@ViewBag.TypeId"><i class="bi bi-chevron-right"></i></a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-building text-muted" style="font-size: 4rem;"></i>
+                <h5 class="mt-3">@L("legacy.no-properties-found-413e")</h5>
+                <p class="text-muted">@L("legacy.start-by-adding-your-first-property-listing")</p>
+                <a asp-action="Create" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>@L("legacy.add-property")
+                </a>
+            </div>
+        }
+    </div>
+</div>

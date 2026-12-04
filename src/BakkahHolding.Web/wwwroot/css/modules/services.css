@@ -1,0 +1,51 @@
+/* M6 Services module. Tokens only (var(--...)); logical properties so it works in LTR and RTL. */
+
+.svc-category-head { display: flex; align-items: center; gap: .75rem; margin-block-end: 1.25rem; }
+.svc-category-head .svc-icon { inline-size: 2.75rem; block-size: 2.75rem; }
+
+.svc-icon {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    inline-size: 3rem; block-size: 3rem; border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font-size: 1.35rem;
+}
+
+.svc-card { display: flex; flex-direction: column; block-size: 100%; text-decoration: none; color: inherit; }
+.svc-card .card-media { aspect-ratio: 16 / 10; }
+.svc-card-placeholder {
+    display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 10; inline-size: 100%;
+    background: var(--surface-alt); color: var(--primary); font-size: 2.4rem;
+}
+.svc-card .card-body { display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+.svc-card-title { font-size: 1.1rem; font-weight: 700; margin: 0; color: var(--ink); }
+.svc-card-summary { color: var(--ink-soft); font-size: .92rem; margin: 0; flex: 1; }
+.svc-card-foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-block-start: .5rem; }
+
+.svc-price { font-weight: 800; color: var(--primary); font-size: 1.05rem; }
+.svc-price small { font-weight: 600; color: var(--ink-soft); font-size: .75rem; }
+.svc-price-quote { font-weight: 600; color: var(--ink-soft); font-size: .9rem; }
+
+.svc-detail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+@media (max-width: 900px) { .svc-detail { grid-template-columns: minmax(0, 1fr); } }
+.svc-detail-image { inline-size: 100%; border-radius: var(--radius); aspect-ratio: 16 / 9; object-fit: cover; background: var(--surface-alt); }
+.svc-rich { line-height: 1.75; white-space: pre-line; }
+.svc-rich img { max-inline-size: 100%; border-radius: var(--radius-sm); }
+.svc-sticky { position: sticky; inset-block-start: calc(var(--header-h) + 1rem); }
+
+.svc-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; }
+.svc-form-grid .full { grid-column: 1 / -1; }
+@media (max-width: 720px) { .svc-form-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.svc-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+@media (max-width: 1000px) { .svc-two-col { grid-template-columns: minmax(0, 1fr); } }
+
+.svc-thumb { inline-size: 3rem; block-size: 3rem; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-alt); }
+.svc-filter { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-block-end: 1.25rem; }
+.svc-filter .form-group { margin: 0; min-inline-size: 11rem; }
+.svc-inline-form { display: inline; }
+.svc-note { white-space: pre-line; color: var(--ink-soft); font-size: .88rem; }
+.svc-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.svc-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.svc-steps li { display: flex; align-items: center; gap: .6rem; color: var(--ink-soft); font-size: .9rem; }
+.svc-steps li.done { color: var(--ink); font-weight: 600; }
+.svc-steps li .bi { color: var(--ink-soft); }
+.svc-steps li.done .bi { color: var(--success); }
